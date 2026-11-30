@@ -1058,16 +1058,29 @@ function createSyntheticEvents(baseMs: number): DemoUsageEvent[] {
       idx === offsetsMs.length - 41 ||
       (idx < offsetsMs.length - 45 && idx % 17 === 3);
 
-    if (idx === offsetsMs.length - 4) profileIndex = 4; // gpt-5.3-codex 429 quota
+    if (idx > offsetsMs.length - 41 && profileIndex === 8) profileIndex = 0; // kimi disabled after -41
+    if (idx === offsetsMs.length - 1) profileIndex = 4; // newest: Codex Plus #1
+    if (idx === offsetsMs.length - 2) profileIndex = 0; // 2nd: Claude Pro #1
+    if (idx === offsetsMs.length - 3) profileIndex = 5; // 3rd: Antigravity #1
+    if (idx === offsetsMs.length - 4) profileIndex = 4; // 4th: gpt-5.3-codex 429 quota
+    if (idx === offsetsMs.length - 5) profileIndex = 1; // 5th: Claude Team #2
     if (idx === offsetsMs.length - 11) profileIndex = 1; // claude-opus-4-1 429 rate_limit
     if (idx === offsetsMs.length - 23) profileIndex = 5; // gemini-2.5-pro 502 upstream
     if (idx === offsetsMs.length - 41) profileIndex = 8; // kimi/deepseek 401 auth
 
     const profile = MODEL_TRAFFIC_PROFILES[profileIndex];
     const credIdx =
-      idx === offsetsMs.length - 4
-        ? 3
-        : profile.credIndices[Math.floor(rng() * profile.credIndices.length)];
+      idx === offsetsMs.length - 1
+        ? 2
+        : idx === offsetsMs.length - 2
+          ? 0
+          : idx === offsetsMs.length - 3
+            ? 5
+            : idx === offsetsMs.length - 4
+              ? 3
+              : idx === offsetsMs.length - 5
+                ? 1
+                : profile.credIndices[Math.floor(rng() * profile.credIndices.length)];
     const cred = DEMO_CREDENTIALS[credIdx];
     const apiKeySeed = DEMO_API_KEYS[pickWeightedIndex(DEMO_API_KEYS, rng)];
 

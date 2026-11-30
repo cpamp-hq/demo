@@ -208,7 +208,7 @@ function createInitialCredentialsAndProvidersState(): CredentialsAndProvidersSta
       modtime: minutesAgoIso(18, now),
       created_at: daysAgoIso(24, now),
       updated_at: minutesAgoIso(18, now),
-      last_refresh: minutesAgoIso(18, now),
+      last_refresh: hoursAgoIso(3, now),
       expired: isoAhead(6 * 3_600_000, now),
       priority: 10,
       weight: 100,
@@ -236,7 +236,7 @@ function createInitialCredentialsAndProvidersState(): CredentialsAndProvidersSta
       modtime: minutesAgoIso(9, now),
       created_at: daysAgoIso(19, now),
       updated_at: minutesAgoIso(9, now),
-      last_refresh: minutesAgoIso(9, now),
+      last_refresh: hoursAgoIso(2, now),
       expired: isoAhead(7 * 3_600_000, now),
       priority: 10,
       weight: 120,
@@ -264,7 +264,7 @@ function createInitialCredentialsAndProvidersState(): CredentialsAndProvidersSta
       modtime: minutesAgoIso(14, now),
       created_at: daysAgoIso(31, now),
       updated_at: minutesAgoIso(14, now),
-      last_refresh: minutesAgoIso(14, now),
+      last_refresh: hoursAgoIso(3, now),
       expired: isoAhead(18 * 3_600_000, now),
       priority: 10,
       weight: 100,
@@ -291,7 +291,7 @@ function createInitialCredentialsAndProvidersState(): CredentialsAndProvidersSta
       modtime: minutesAgoIso(12, now),
       created_at: daysAgoIso(15, now),
       updated_at: minutesAgoIso(12, now),
-      last_refresh: minutesAgoIso(12, now),
+      last_refresh: hoursAgoIso(2, now),
       expired: isoAhead(20 * 3_600_000, now),
       priority: 8,
       weight: 80,
@@ -500,7 +500,7 @@ function createInitialCredentialsAndProvidersState(): CredentialsAndProvidersSta
     meta: [],
   };
 
-  const run1Started = now - 28 * 60_000;
+  const run1Started = now - 5 * 60_000;
   const run1Finished = run1Started + 4_200;
 
   return {
@@ -598,8 +598,8 @@ function createInitialCredentialsAndProvidersState(): CredentialsAndProvidersSta
             quotaInventoryObserved: true,
             quotaWindows: [
               {
-                id: 'five_hour',
-                labelKey: 'codex.five_hour',
+                id: 'five-hour',
+                labelKey: 'codex_quota.primary_window',
                 usedPercent: 61,
                 resetAtMs: now + 2 * 3_600_000,
                 resetAccuracy: 'exact',
@@ -607,7 +607,7 @@ function createInitialCredentialsAndProvidersState(): CredentialsAndProvidersSta
               },
               {
                 id: 'weekly',
-                labelKey: 'codex.weekly',
+                labelKey: 'codex_quota.secondary_window',
                 usedPercent: 54,
                 resetAtMs: now + 4 * 86_400_000,
                 resetAccuracy: 'exact',
@@ -641,8 +641,8 @@ function createInitialCredentialsAndProvidersState(): CredentialsAndProvidersSta
             quotaInventoryObserved: true,
             quotaWindows: [
               {
-                id: 'five_hour',
-                labelKey: 'codex.five_hour',
+                id: 'five-hour',
+                labelKey: 'codex_quota.primary_window',
                 usedPercent: 100,
                 resetAtMs: now + 94 * 60_000,
                 resetAccuracy: 'exact',
@@ -650,7 +650,7 @@ function createInitialCredentialsAndProvidersState(): CredentialsAndProvidersSta
               },
               {
                 id: 'weekly',
-                labelKey: 'codex.weekly',
+                labelKey: 'codex_quota.secondary_window',
                 usedPercent: 79,
                 resetAtMs: now + 3 * 86_400_000,
                 resetAccuracy: 'exact',
@@ -1165,31 +1165,148 @@ export function createCredentialsAndProvidersHandlers(): RequestHandler[] {
       });
       return jsonOk({ generated_at_ms: now, items });
     }),
-    http.post(cpampUrl('/v0/management/api-call'), ({ request }) => {
+    http.post(cpampUrl('/v0/management/api-call'), async ({ request }) => {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
+      const reqBody = await readJsonBody<{
+        url?: string;
+        auth_index?: string;
+        authIndex?: string;
+      }>(request);
+      const targetUrl = String(reqBody.url ?? '');
+      const authIndex = String(reqBody.authIndex ?? reqBody.auth_index ?? '');
       const now = nowMs();
+      const dateHeader = new Date(now).toUTCString();
+      const baseHeader = { 'content-type': ['application/json'], date: [dateHeader] };
+
+      let payload: unknown;
+      if (targetUrl.includes('/api/oauth/profile')) {
+        const isTeam = authIndex === 'auth_idx_claude_02';
+        payload = isTeam
+          ? {
+              account: { has_claude_pro: false, has_claude_max: false },
+              organization: { organization_type: 'claude_team', subscription_status: 'active' },
+            }
+          : {
+              account: { has_claude_pro: true, has_claude_max: false },
+              organization: { organization_type: 'personal', subscription_status: 'active' },
+            };
+      } else if (targetUrl.includes('/api/oauth/usage')) {
+        const isTeam = authIndex === 'auth_idx_claude_02';
+        payload = {
+          five_hour: {
+            utilization: isTeam ? 84 : 42,
+            resets_at: new Date(now + (isTeam ? 78 * 60_000 : 145 * 60_000)).toISOString(),
+          },
+          seven_day: {
+            utilization: isTeam ? 68 : 38,
+            resets_at: new Date(now + (isTeam ? 3 * 86_400_000 : 4 * 86_400_000)).toISOString(),
+          },
+          seven_day_sonnet: {
+            utilization: isTeam ? 72 : 51,
+            resets_at: new Date(now + 4 * 86_400_000).toISOString(),
+          },
+        };
+      } else if (targetUrl.includes(':loadCodeAssist')) {
+        payload = {
+          paidTier: { id: 'g1-pro-tier', name: 'Google AI Pro' },
+          currentTier: { id: 'g1-pro-tier', name: 'Google AI Pro' },
+        };
+      } else if (
+        targetUrl.includes(':retrieveUserQuotaSummary') ||
+        targetUrl.includes(':fetchAvailableModels')
+      ) {
+        payload = {
+          models: {
+            'claude-sonnet-4-6': {
+              displayName: 'Claude Sonnet 4.6',
+              quotaInfo: {
+                remainingFraction: 0.64,
+                resetTime: new Date(now + 135 * 60_000).toISOString(),
+              },
+            },
+            'gemini-3-pro-high': {
+              displayName: 'Gemini 3 Pro',
+              quotaInfo: {
+                remainingFraction: 0.78,
+                resetTime: new Date(now + 190 * 60_000).toISOString(),
+              },
+            },
+            'gemini-2.5-flash': {
+              displayName: 'Gemini 2.5 Flash',
+              quotaInfo: {
+                remainingFraction: 0.88,
+                resetTime: new Date(now + 220 * 60_000).toISOString(),
+              },
+            },
+          },
+        };
+      } else if (targetUrl.includes('/coding/v1/usages')) {
+        payload = {
+          usage: {
+            used: 312,
+            limit: 400,
+            resetTime: new Date(now + 2 * 86_400_000).toISOString(),
+          },
+          limits: [
+            {
+              window: { duration: 5, timeUnit: 'TIME_UNIT_HOUR' },
+              detail: {
+                used: 68,
+                limit: 100,
+                resetTime: new Date(now + 95 * 60_000).toISOString(),
+              },
+            },
+          ],
+        };
+      } else if (targetUrl.includes('/rate-limit-reset-credits')) {
+        const isExhausted = authIndex === 'auth_idx_codex_02';
+        payload = {
+          available_count: isExhausted ? 0 : 2,
+          credits: isExhausted
+            ? []
+            : [
+                {
+                  id: 'rc_demo_01',
+                  status: 'available',
+                  expires_at: new Date(now + 14 * 86_400_000).toISOString(),
+                },
+                {
+                  id: 'rc_demo_02',
+                  status: 'available',
+                  expires_at: new Date(now + 21 * 86_400_000).toISOString(),
+                },
+              ],
+        };
+      } else {
+        const isExhausted = authIndex === 'auth_idx_codex_02';
+        payload = {
+          plan_type: isExhausted ? 'team' : 'plus',
+          rate_limit: {
+            allowed: !isExhausted,
+            limit_reached: isExhausted,
+            primary_window: {
+              used_percent: isExhausted ? 100 : 61,
+              limit_window_seconds: 18_000,
+              reset_at: Math.floor((now + (isExhausted ? 94 * 60_000 : 120 * 60_000)) / 1000),
+            },
+            secondary_window: {
+              used_percent: isExhausted ? 79 : 54,
+              limit_window_seconds: 604_800,
+              reset_at: Math.floor((now + (isExhausted ? 3 * 86_400_000 : 4 * 86_400_000)) / 1000),
+            },
+          },
+          rate_limit_reset_credits: {
+            available_count: isExhausted ? 0 : 2,
+          },
+        };
+      }
+
       return jsonOk(
         {
           status_code: 200,
-          header: { 'content-type': ['application/json'] },
-          body: JSON.stringify({
-            plan_type: 'plus',
-            rate_limit: {
-              allowed: true,
-              limit_reached: false,
-              primary_window: {
-                used_percent: 48,
-                limit_window_seconds: 18_000,
-                reset_at: Math.floor((now + 2 * 3_600_000) / 1000),
-              },
-              secondary_window: {
-                used_percent: 41,
-                limit_window_seconds: 604_800,
-                reset_at: Math.floor((now + 4 * 86_400_000) / 1000),
-              },
-            },
-          }),
+          header: baseHeader,
+          body: JSON.stringify(payload),
         },
         200,
         CPA_MANAGEMENT_HEADERS
