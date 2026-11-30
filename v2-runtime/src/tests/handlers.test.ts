@@ -154,4 +154,35 @@ describe('CPAMP v2 demo MSW handlers', () => {
     const monBody = (await monRes.json()) as { events?: { items?: unknown[] } };
     expect((monBody.events?.items ?? []).length).toBeGreaterThan(0);
   });
+
+  it('dispatches provider-specific quota payloads on /v0/management/api-call', async () => {
+    const claudeRes = await fetch(`${ORIGIN}/v2/api/v2/cpamp/v0/management/api-call`, {
+      method: 'POST',
+      headers: AUTH_HEADERS,
+      body: JSON.stringify({
+        authIndex: 'auth_idx_claude_01',
+        method: 'GET',
+        url: 'https://api.anthropic.com/api/oauth/usage',
+      }),
+    });
+    expect(claudeRes.status).toBe(200);
+    const claudeWrap = (await claudeRes.json()) as { status_code: number; body: string };
+    expect(claudeWrap.status_code).toBe(200);
+    const claudeBody = JSON.parse(claudeWrap.body) as { five_hour?: { utilization?: number } };
+    expect(claudeBody.five_hour?.utilization).toBe(42);
+
+    const agRes = await fetch(`${ORIGIN}/v2/api/v2/cpamp/v0/management/api-call`, {
+      method: 'POST',
+      headers: AUTH_HEADERS,
+      body: JSON.stringify({
+        authIndex: 'auth_idx_ag_01',
+        method: 'POST',
+        url: 'https://daily-cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary',
+      }),
+    });
+    expect(agRes.status).toBe(200);
+    const agWrap = (await agRes.json()) as { status_code: number; body: string };
+    const agBody = JSON.parse(agWrap.body) as { models?: Record<string, unknown> };
+    expect(Object.keys(agBody.models ?? {}).length).toBeGreaterThan(0);
+  });
 });
