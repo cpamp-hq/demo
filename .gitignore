@@ -1,2 +1,4 @@
 .DS_Store
 *.log
+v2-runtime/node_modules/
+v2-runtime/dist/

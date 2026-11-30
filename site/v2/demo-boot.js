@@ -1,0 +1,16360 @@
+var Jo = /(%?)(%([sdijo]))/g;
+function Qo(t, e) {
+  switch (e) {
+    case "s":
+      return t;
+    case "d":
+    case "i":
+      return Number(t);
+    case "j":
+      return JSON.stringify(t);
+    case "o": {
+      if (typeof t == "string")
+        return t;
+      const a = JSON.stringify(t);
+      return a === "{}" || a === "[]" || /^\[object .+?\]$/.test(a) ? t : a;
+    }
+  }
+}
+function mt(t, ...e) {
+  if (e.length === 0)
+    return t;
+  let a = 0, s = t.replace(
+    Jo,
+    (n, r, o, i) => {
+      const l = e[a], c = Qo(l, i);
+      return r ? n : (a++, c);
+    }
+  );
+  return a < e.length && (s += ` ${e.slice(a).join(" ")}`), s = s.replace(/%{2,2}/g, "%"), s;
+}
+var Xo = 2;
+function Zo(t) {
+  if (!t.stack)
+    return;
+  const e = t.stack.split(`
+`);
+  e.splice(1, Xo), t.stack = e.join(`
+`);
+}
+var ei = class extends Error {
+  constructor(e, ...a) {
+    super(e), this.message = e, this.name = "Invariant Violation", this.message = mt(e, ...a), Zo(this);
+  }
+}, te = (t, e, ...a) => {
+  if (!t)
+    throw new ei(e, ...a);
+};
+te.as = (t, e, a, ...s) => {
+  if (!e) {
+    const n = s.length === 0 ? a : mt(a, ...s);
+    let r;
+    try {
+      r = Reflect.construct(t, [
+        n
+      ]);
+    } catch {
+      r = t(n);
+    }
+    throw r;
+  }
+};
+var Hs = class {
+  #e;
+  #t;
+  constructor() {
+    this.#e = [], this.#t = /* @__PURE__ */ new Map();
+  }
+  get [Symbol.iterator]() {
+    return this.#e[Symbol.iterator].bind(this.#e);
+  }
+  entries() {
+    return this.#t.entries();
+  }
+  /**
+  * Return an order-sensitive list of values by the given key.
+  */
+  get(e) {
+    return this.#t.get(e) || [];
+  }
+  /**
+  * Return an order-sensitive list of all values.
+  */
+  getAll() {
+    return this.#e.map(([, e]) => e);
+  }
+  /**
+  * Append a new value to the given key.
+  */
+  append(e, a) {
+    this.#e.push([e, a]), this.#a(e, (s) => s.push(a));
+  }
+  /**
+  * Prepend a new value to the given key.
+  */
+  prepend(e, a) {
+    this.#e.unshift([e, a]), this.#a(e, (s) => s.unshift(a));
+  }
+  /**
+  * Delete the value belonging to the given key.
+  * Returns `true` if the value was present and removed, `false` otherwise.
+  */
+  delete(e, a) {
+    if (this.size === 0) return !1;
+    const s = this.#t.get(e);
+    if (!s) return !1;
+    const n = s.indexOf(a);
+    return n === -1 ? !1 : (s.splice(n, 1), this.#e.splice(this.#e.findIndex((r) => r[0] === e && r[1] === a), 1), !0);
+  }
+  /**
+  * Delete all values belogning to the given key.
+  */
+  deleteAll(e) {
+    this.size !== 0 && (this.#e = this.#e.filter((a) => a[0] !== e), this.#t.delete(e));
+  }
+  get size() {
+    return this.#e.length;
+  }
+  clear() {
+    this.size !== 0 && (this.#e.length = 0, this.#t.clear());
+  }
+  #a(e, a) {
+    a(this.#t.get(e) || this.#t.set(e, []).get(e));
+  }
+};
+const Gt = Symbol("kDefaultPrevented"), Ne = Symbol("kPropagationStopped"), At = Symbol("kImmediatePropagationStopped");
+var ft = class extends MessageEvent {
+  /**
+  * @note Keep a placeholder property with the return type
+  * because the type must be set somewhere in order to be
+  * correctly associated and inferred from the event.
+  */
+  #e;
+  [Gt];
+  [Ne];
+  [At];
+  constructor(...e) {
+    super(e[0], e[1] ?? {}), this[Gt] = !1;
+  }
+  get defaultPrevented() {
+    return this[Gt];
+  }
+  preventDefault() {
+    super.preventDefault(), this[Gt] = !0;
+  }
+  stopImmediatePropagation() {
+    super.stopImmediatePropagation(), this[At] = !0;
+  }
+}, _s = class {
+  #e;
+  #t;
+  #a;
+  #n;
+  #s;
+  #i;
+  #r;
+  hooks;
+  constructor() {
+    this.#e = new Hs(), this.#t = /* @__PURE__ */ new WeakMap(), this.#a = /* @__PURE__ */ new WeakMap(), this.#n = /* @__PURE__ */ new WeakSet(), this.#s = new Hs(), this.#i = /* @__PURE__ */ new WeakMap(), this.#r = /* @__PURE__ */ new WeakMap(), this.hooks = {
+      on: (e, a, s) => {
+        if (!s?.signal?.aborted) {
+          if (s?.once) {
+            const n = a, r = ((...o) => (this.#o(e, r), n(...o)));
+            a = r;
+          }
+          if (this.#s.append(e, a), s && this.#i.set(a, s), s?.signal) {
+            const { signal: n } = s, r = () => {
+              this.#o(e, a);
+            };
+            n.addEventListener("abort", r, { once: !0 }), this.#r.set(a, () => {
+              n.removeEventListener("abort", r);
+            });
+          }
+        }
+      },
+      removeListener: (e, a) => {
+        this.#o(e, a);
+      }
+    };
+  }
+  #o(e, a) {
+    this.#s.delete(e, a);
+    const s = this.#r.get(a);
+    s && (s(), this.#r.delete(a));
+  }
+  #h(e, a) {
+    const s = this.#e.delete(e, a), n = this.#a.get(a);
+    return n && (n(), this.#a.delete(a)), s;
+  }
+  /**
+  * Adds a listener for the given event type.
+  */
+  on(e, a, s) {
+    return this.#p(e, a, s), this;
+  }
+  /**
+  * Adds a one-time listener for the given event type.
+  */
+  once(e, a, s) {
+    return this.on(e, a, {
+      ...s || {},
+      once: !0
+    });
+  }
+  /**
+  * Prepends a listener for the given event type.
+  */
+  earlyOn(e, a, s) {
+    return this.#p(e, a, s, "prepend"), this;
+  }
+  /**
+  * Prepends a one-time listener for the given event type.
+  */
+  earlyOnce(e, a, s) {
+    return this.earlyOn(e, a, {
+      ...s || {},
+      once: !0
+    });
+  }
+  /**
+  * Emits the given typed event.
+  *
+  * @returns {boolean} Returns `true` if the event had any listeners, `false` otherwise.
+  */
+  emit(e) {
+    if (this.#e.size === 0) return !1;
+    const a = this.listenerCount(e.type) > 0, s = this.#c(e);
+    for (const n of this.#u(e.type)) {
+      if (s.event[Ne] != null && s.event[Ne] !== this)
+        return s.revoke(), !1;
+      if (s.event[At]) break;
+      this.#l(s.event, n);
+    }
+    return s.revoke(), a;
+  }
+  /**
+  * Emits the given typed event and returns a promise that resolves
+  * when all the listeners for that event have settled.
+  *
+  * @returns {Promise<Array<Emitter.ListenerReturnType>>} A promise that resolves
+  * with the return values of all listeners.
+  */
+  async emitAsPromise(e) {
+    if (this.#e.size === 0) return [];
+    const a = [], s = this.#c(e);
+    for (const n of this.#u(e.type)) {
+      if (s.event[Ne] != null && s.event[Ne] !== this)
+        return s.revoke(), [];
+      if (s.event[At]) break;
+      const r = await Promise.resolve(this.#l(s.event, n));
+      this.#d(n) || a.push(r);
+    }
+    return s.revoke(), Promise.allSettled(a).then((n) => n.map((r) => r.status === "fulfilled" ? r.value : r.reason));
+  }
+  /**
+  * Emits the given event and returns a generator that yields
+  * the result of each listener in the order of their registration.
+  * This way, you stop exhausting the listeners once you get the expected value.
+  */
+  *emitAsGenerator(e) {
+    if (this.#e.size === 0) return;
+    const a = this.#c(e);
+    for (const s of this.#u(e.type)) {
+      if (a.event[Ne] != null && a.event[Ne] !== this) {
+        a.revoke();
+        return;
+      }
+      if (a.event[At]) break;
+      const n = this.#l(a.event, s);
+      this.#d(s) || (yield n);
+    }
+    a.revoke();
+  }
+  /**
+  * Removes a listener for the given event type.
+  */
+  removeListener(e, a) {
+    const s = this.#t.get(a);
+    if (this.#h(e, a))
+      for (const n of this.#s.get("removeListener").slice()) n(e, a, s);
+  }
+  /**
+  * Removes all listeners for the given event type.
+  * If no event type is provided, removes all existing listeners.
+  */
+  removeAllListeners(e) {
+    if (e == null) {
+      for (const [s, n] of this.#e.entries()) for (; n.length > 0; ) this.removeListener(s, n[0]);
+      for (const [s, n] of [...this.#s]) this.#i.get(n)?.persist || this.#o(s, n);
+      return;
+    }
+    const a = this.listeners(e);
+    for (; a.length > 0; ) this.removeListener(e, a[0]);
+  }
+  /**
+  * Returns the list of listeners for the given event type.
+  * If no even type is provided, returns all listeners.
+  */
+  listeners(e) {
+    return e == null ? this.#e.getAll() : this.#e.get(e);
+  }
+  /**
+  * Returns the number of listeners for the given event type.
+  * If no even type is provided, returns the total number of listeners.
+  */
+  listenerCount(e) {
+    return e == null ? this.#e.size : this.listeners(e).length;
+  }
+  #p(e, a, s, n = "append") {
+    if (!s?.signal?.aborted) {
+      for (const r of this.#s.get("newListener").slice()) r(e, a, s);
+      if (e === "*" && this.#n.add(a), n === "prepend" ? this.#e.prepend(e, a) : this.#e.append(e, a), s && (this.#t.set(a, s), s.signal)) {
+        const { signal: r } = s, o = () => {
+          this.removeListener(e, a);
+        };
+        r.addEventListener("abort", o, { once: !0 }), this.#a.set(a, () => {
+          r.removeEventListener("abort", o);
+        });
+      }
+    }
+  }
+  #c(e) {
+    const { stopPropagation: a } = e;
+    return e.stopPropagation = () => {
+      e[Ne] = this, a.call(e);
+    }, {
+      event: e,
+      revoke() {
+        e.stopPropagation = a;
+      }
+    };
+  }
+  #l(e, a) {
+    for (const n of this.#s.get("beforeEmit").slice()) if (n(e) === !1) return;
+    const s = this.#t.get(a);
+    if (s?.once) {
+      const n = this.#d(a) ? "*" : e.type;
+      if (this.#h(n, a)) for (const r of this.#s.get("removeListener").slice()) r(n, a, s);
+    }
+    return a.call(this, e);
+  }
+  /**
+  * Return a list of all event listeners relevant for the given event type.
+  * This includes the explicit event listeners and also typeless event listeners.
+  *
+  * @note Snapshot the matching listeners before yielding. Listeners can add or
+  * remove other listeners during emission (e.g. `earlyOn` unshifts `#list`),
+  * which would otherwise shift the live iterator and re-yield prior entries.
+  */
+  *#u(e) {
+    const a = [];
+    for (const [s, n] of this.#e) (s === "*" || s === e) && a.push(n);
+    yield* a;
+  }
+  #d(e) {
+    return this.#n.has(e);
+  }
+};
+class dr {
+  constructor(e, a) {
+    this.protocol = e, this.data = a, this.events = new _s();
+  }
+  protocol;
+  data;
+  events;
+}
+class ti extends ft {
+  frame;
+  constructor(e, a) {
+    super(e, {}), this.frame = a;
+  }
+}
+class ks {
+  emitter;
+  constructor() {
+    this.emitter = new _s();
+  }
+  async queue(e) {
+    await this.emitter.emitAsPromise(
+      // @ts-expect-error Trouble handling a conditional type parameter.
+      new ti("frame", e)
+    );
+  }
+  on(e, a, s) {
+    this.emitter.on(e, a, s);
+  }
+  disable() {
+    this.emitter.removeAllListeners();
+  }
+}
+function ai(t) {
+  const e = new URL(t.url);
+  return e.protocol === "file:" || /(fonts\.googleapis\.com)/.test(e.hostname) || /node_modules/.test(e.pathname) || e.pathname.includes("@vite") ? !0 : /\.(s?css|less|m?jsx?|m?tsx?|html|ttf|otf|woff|woff2|eot|gif|jpe?g|png|avif|webp|svg|mp4|webm|ogg|mov|mp3|wav|ogg|flac|aac|pdf|txt|csv|json|xml|md|zip|tar|gz|rar|7z)$/i.test(
+    e.pathname
+  );
+}
+const si = "[MSW]";
+function bs(t, ...e) {
+  const a = mt(t, ...e);
+  return `${si} ${a}`;
+}
+function ni(t, ...e) {
+  console.warn(bs(t, ...e));
+}
+function ri(t, ...e) {
+  console.error(bs(t, ...e));
+}
+const Q = {
+  formatMessage: bs,
+  warn: ni,
+  error: ri
+};
+class Ka extends Error {
+  constructor(e) {
+    super(e), this.name = "InternalError";
+  }
+}
+async function oi(t) {
+  try {
+    return [null, await t().catch((e) => {
+      throw e;
+    })];
+  } catch (e) {
+    return [e, null];
+  }
+}
+function hr() {
+  if (typeof navigator < "u" && navigator.product === "ReactNative")
+    return !0;
+  if (typeof process < "u") {
+    const t = process.type;
+    return t === "renderer" || t === "worker" ? !1 : !!(process.versions && process.versions.node);
+  }
+  return !1;
+}
+var ii = Object.defineProperty, ci = (t, e) => {
+  for (var a in e)
+    ii(t, a, { get: e[a], enumerable: !0 });
+}, Va = {};
+ci(Va, {
+  blue: () => ui,
+  gray: () => Ya,
+  green: () => hi,
+  red: () => di,
+  yellow: () => li
+});
+function li(t) {
+  return `\x1B[33m${t}\x1B[0m`;
+}
+function ui(t) {
+  return `\x1B[34m${t}\x1B[0m`;
+}
+function Ya(t) {
+  return `\x1B[90m${t}\x1B[0m`;
+}
+function di(t) {
+  return `\x1B[31m${t}\x1B[0m`;
+}
+function hi(t) {
+  return `\x1B[32m${t}\x1B[0m`;
+}
+var ba = hr(), pr = class {
+  constructor(e) {
+    this.name = e, this.prefix = `[${this.name}]`;
+    const a = Bs("DEBUG"), s = Bs("LOG_LEVEL");
+    a === "1" || a === "true" || typeof a < "u" && this.name.startsWith(a) ? (this.debug = gt(s, "debug") ? be : this.debug, this.info = gt(s, "info") ? be : this.info, this.success = gt(s, "success") ? be : this.success, this.warning = gt(s, "warning") ? be : this.warning, this.error = gt(s, "error") ? be : this.error) : (this.info = be, this.success = be, this.warning = be, this.error = be, this.only = be);
+  }
+  prefix;
+  extend(e) {
+    return new pr(`${this.name}:${e}`);
+  }
+  /**
+   * Print a debug message.
+   * @example
+   * logger.debug('no duplicates found, creating a document...')
+   */
+  debug(e, ...a) {
+    this.logEntry({
+      level: "debug",
+      message: Ya(e),
+      positionals: a,
+      prefix: this.prefix,
+      colors: {
+        prefix: "gray"
+      }
+    });
+  }
+  /**
+   * Print an info message.
+   * @example
+   * logger.info('start parsing...')
+   */
+  info(e, ...a) {
+    this.logEntry({
+      level: "info",
+      message: e,
+      positionals: a,
+      prefix: this.prefix,
+      colors: {
+        prefix: "blue"
+      }
+    });
+    const s = new pi();
+    return (n, ...r) => {
+      s.measure(), this.logEntry({
+        level: "info",
+        message: `${n} ${Ya(`${s.deltaTime}ms`)}`,
+        positionals: r,
+        prefix: this.prefix,
+        colors: {
+          prefix: "blue"
+        }
+      });
+    };
+  }
+  /**
+   * Print a success message.
+   * @example
+   * logger.success('successfully created document')
+   */
+  success(e, ...a) {
+    this.logEntry({
+      level: "info",
+      message: e,
+      positionals: a,
+      prefix: `✔ ${this.prefix}`,
+      colors: {
+        timestamp: "green",
+        prefix: "green"
+      }
+    });
+  }
+  /**
+   * Print a warning.
+   * @example
+   * logger.warning('found legacy document format')
+   */
+  warning(e, ...a) {
+    this.logEntry({
+      level: "warning",
+      message: e,
+      positionals: a,
+      prefix: `⚠ ${this.prefix}`,
+      colors: {
+        timestamp: "yellow",
+        prefix: "yellow"
+      }
+    });
+  }
+  /**
+   * Print an error message.
+   * @example
+   * logger.error('something went wrong')
+   */
+  error(e, ...a) {
+    this.logEntry({
+      level: "error",
+      message: e,
+      positionals: a,
+      prefix: `✖ ${this.prefix}`,
+      colors: {
+        timestamp: "red",
+        prefix: "red"
+      }
+    });
+  }
+  /**
+   * Execute the given callback only when the logging is enabled.
+   * This is skipped in its entirety and has no runtime cost otherwise.
+   * This executes regardless of the log level.
+   * @example
+   * logger.only(() => {
+   *   logger.info('additional info')
+   * })
+   */
+  only(e) {
+    e();
+  }
+  createEntry(e, a) {
+    return {
+      timestamp: /* @__PURE__ */ new Date(),
+      level: e,
+      message: a
+    };
+  }
+  logEntry(e) {
+    const {
+      level: a,
+      message: s,
+      prefix: n,
+      colors: r,
+      positionals: o = []
+    } = e, i = this.createEntry(a, s), l = r?.timestamp || "gray", c = r?.prefix || "gray", u = {
+      timestamp: Va[l],
+      prefix: Va[c]
+    };
+    this.getWriter(a)(
+      [u.timestamp(this.formatTimestamp(i.timestamp))].concat(n != null ? u.prefix(n) : []).concat(Gs(s)).join(" "),
+      ...o.map(Gs)
+    );
+  }
+  formatTimestamp(e) {
+    return `${e.toLocaleTimeString(
+      "en-GB"
+    )}:${e.getMilliseconds()}`;
+  }
+  getWriter(e) {
+    switch (e) {
+      case "debug":
+      case "success":
+      case "info":
+        return mi;
+      case "warning":
+        return fi;
+      case "error":
+        return gi;
+    }
+  }
+}, pi = class {
+  startTime;
+  endTime;
+  deltaTime;
+  constructor() {
+    this.startTime = performance.now();
+  }
+  measure() {
+    this.endTime = performance.now();
+    const e = this.endTime - this.startTime;
+    this.deltaTime = e.toFixed(2);
+  }
+}, be = () => {
+};
+function mi(t, ...e) {
+  if (ba) {
+    process.stdout.write(mt(t, ...e) + `
+`);
+    return;
+  }
+  console.log(t, ...e);
+}
+function fi(t, ...e) {
+  if (ba) {
+    process.stderr.write(mt(t, ...e) + `
+`);
+    return;
+  }
+  console.warn(t, ...e);
+}
+function gi(t, ...e) {
+  if (ba) {
+    process.stderr.write(mt(t, ...e) + `
+`);
+    return;
+  }
+  console.error(t, ...e);
+}
+function Bs(t) {
+  return ba ? process.env[t] : globalThis[t]?.toString();
+}
+function gt(t, e) {
+  return t !== void 0 && t !== e;
+}
+function Gs(t) {
+  return typeof t > "u" ? "undefined" : t === null ? "null" : typeof t == "string" ? t : typeof t == "object" ? JSON.stringify(t) : t.toString();
+}
+var yi = class extends Error {
+  constructor(e, a, s) {
+    super(
+      `Possible EventEmitter memory leak detected. ${s} ${a.toString()} listeners added. Use emitter.setMaxListeners() to increase limit`
+    ), this.emitter = e, this.type = a, this.count = s, this.name = "MaxListenersExceededWarning";
+  }
+}, mr = class {
+  static listenerCount(e, a) {
+    return e.listenerCount(a);
+  }
+  constructor() {
+    this.events = /* @__PURE__ */ new Map(), this.maxListeners = mr.defaultMaxListeners, this.hasWarnedAboutPotentialMemoryLeak = !1;
+  }
+  _emitInternalEvent(e, a, s) {
+    this.emit(
+      e,
+      a,
+      s
+    );
+  }
+  _getListeners(e) {
+    return Array.prototype.concat.apply([], this.events.get(e)) || [];
+  }
+  _removeListener(e, a) {
+    const s = e.indexOf(a);
+    return s > -1 && e.splice(s, 1), [];
+  }
+  _wrapOnceListener(e, a) {
+    const s = (...n) => (this.removeListener(e, s), a.apply(this, n));
+    return Object.defineProperty(s, "name", { value: a.name }), s;
+  }
+  setMaxListeners(e) {
+    return this.maxListeners = e, this;
+  }
+  /**
+   * Returns the current max listener value for the `Emitter` which is
+   * either set by `emitter.setMaxListeners(n)` or defaults to
+   * `Emitter.defaultMaxListeners`.
+   */
+  getMaxListeners() {
+    return this.maxListeners;
+  }
+  /**
+   * Returns an array listing the events for which the emitter has registered listeners.
+   * The values in the array will be strings or Symbols.
+   */
+  eventNames() {
+    return Array.from(this.events.keys());
+  }
+  /**
+   * Synchronously calls each of the listeners registered for the event named `eventName`,
+   * in the order they were registered, passing the supplied arguments to each.
+   * Returns `true` if the event has listeners, `false` otherwise.
+   *
+   * @example
+   * const emitter = new Emitter<{ hello: [string] }>()
+   * emitter.emit('hello', 'John')
+   */
+  emit(e, ...a) {
+    const s = this._getListeners(e);
+    return s.forEach((n) => {
+      n.apply(this, a);
+    }), s.length > 0;
+  }
+  addListener(e, a) {
+    this._emitInternalEvent("newListener", e, a);
+    const s = this._getListeners(e).concat(a);
+    if (this.events.set(e, s), this.maxListeners > 0 && this.listenerCount(e) > this.maxListeners && !this.hasWarnedAboutPotentialMemoryLeak) {
+      this.hasWarnedAboutPotentialMemoryLeak = !0;
+      const n = new yi(
+        this,
+        e,
+        this.listenerCount(e)
+      );
+      console.warn(n);
+    }
+    return this;
+  }
+  on(e, a) {
+    return this.addListener(e, a);
+  }
+  once(e, a) {
+    return this.addListener(
+      e,
+      this._wrapOnceListener(e, a)
+    );
+  }
+  prependListener(e, a) {
+    const s = this._getListeners(e);
+    if (s.length > 0) {
+      const n = [a].concat(s);
+      this.events.set(e, n);
+    } else
+      this.events.set(e, s.concat(a));
+    return this;
+  }
+  prependOnceListener(e, a) {
+    return this.prependListener(
+      e,
+      this._wrapOnceListener(e, a)
+    );
+  }
+  removeListener(e, a) {
+    const s = this._getListeners(e);
+    return s.length > 0 && (this._removeListener(s, a), this.events.set(e, s), this._emitInternalEvent("removeListener", e, a)), this;
+  }
+  /**
+   * Alias for `emitter.removeListener()`.
+   *
+   * @example
+   * emitter.off('hello', listener)
+   */
+  off(e, a) {
+    return this.removeListener(e, a);
+  }
+  removeAllListeners(e) {
+    return e ? this.events.delete(e) : this.events.clear(), this;
+  }
+  /**
+   * Returns a copy of the array of listeners for the event named `eventName`.
+   */
+  listeners(e) {
+    return Array.from(this._getListeners(e));
+  }
+  /**
+   * Returns the number of listeners listening to the event named `eventName`.
+   */
+  listenerCount(e) {
+    return this._getListeners(e).length;
+  }
+  rawListeners(e) {
+    return this.listeners(e);
+  }
+}, fr = mr;
+fr.defaultMaxListeners = 10;
+function Ks(t) {
+  return globalThis[t] || void 0;
+}
+function _i(t, e) {
+  globalThis[t] = e;
+}
+function ki(t) {
+  delete globalThis[t];
+}
+let ve = /* @__PURE__ */ (function(t) {
+  return t.INACTIVE = "INACTIVE", t.APPLYING = "APPLYING", t.APPLIED = "APPLIED", t.DISPOSING = "DISPOSING", t.DISPOSED = "DISPOSED", t;
+})({});
+var gr = class {
+  constructor(e) {
+    this.symbol = e, this.readyState = ve.INACTIVE, this.emitter = new fr(), this.subscriptions = [], this.logger = new pr(e.description), this.emitter.setMaxListeners(0), this.logger.info("constructing the interceptor...");
+  }
+  /**
+  * Determine if this interceptor can be applied
+  * in the current environment.
+  */
+  checkEnvironment() {
+    return !0;
+  }
+  /**
+  * Apply this interceptor to the current process.
+  * Returns an already running interceptor instance if it's present.
+  */
+  apply() {
+    const e = this.logger.extend("apply");
+    if (e.info("applying the interceptor..."), this.readyState === ve.APPLIED) {
+      e.info("intercepted already applied!");
+      return;
+    }
+    if (!this.checkEnvironment()) {
+      e.info("the interceptor cannot be applied in this environment!");
+      return;
+    }
+    this.readyState = ve.APPLYING;
+    const a = this.getInstance();
+    if (a) {
+      e.info("found a running instance, reusing..."), this.on = (s, n) => (e.info('proxying the "%s" listener', s), a.emitter.addListener(s, n), this.subscriptions.push(() => {
+        a.emitter.removeListener(s, n), e.info('removed proxied "%s" listener!', s);
+      }), this), this.readyState = ve.APPLIED;
+      return;
+    }
+    e.info("no running instance found, setting up a new instance..."), this.setup(), this.setInstance(), this.readyState = ve.APPLIED;
+  }
+  /**
+  * Setup the module augments and stubs necessary for this interceptor.
+  * This method is not run if there's a running interceptor instance
+  * to prevent instantiating an interceptor multiple times.
+  */
+  setup() {
+  }
+  /**
+  * Listen to the interceptor's public events.
+  */
+  on(e, a) {
+    const s = this.logger.extend("on");
+    return this.readyState === ve.DISPOSING || this.readyState === ve.DISPOSED ? (s.info("cannot listen to events, already disposed!"), this) : (s.info('adding "%s" event listener:', e, a), this.emitter.on(e, a), this);
+  }
+  once(e, a) {
+    return this.emitter.once(e, a), this;
+  }
+  off(e, a) {
+    return this.emitter.off(e, a), this;
+  }
+  removeAllListeners(e) {
+    return this.emitter.removeAllListeners(e), this;
+  }
+  /**
+  * Disposes of any side-effects this interceptor has introduced.
+  */
+  dispose() {
+    const e = this.logger.extend("dispose");
+    if (this.readyState === ve.DISPOSED) {
+      e.info("cannot dispose, already disposed!");
+      return;
+    }
+    if (e.info("disposing the interceptor..."), this.readyState = ve.DISPOSING, !this.getInstance()) {
+      e.info("no interceptors running, skipping dispose...");
+      return;
+    }
+    if (this.clearInstance(), e.info("global symbol deleted:", Ks(this.symbol)), this.subscriptions.length > 0) {
+      e.info("disposing of %d subscriptions...", this.subscriptions.length);
+      for (const a of this.subscriptions) a();
+      this.subscriptions = [], e.info("disposed of all subscriptions!", this.subscriptions.length);
+    }
+    this.emitter.removeAllListeners(), e.info("destroyed the listener!"), this.readyState = ve.DISPOSED;
+  }
+  getInstance() {
+    const e = Ks(this.symbol);
+    return this.logger.info("retrieved global instance:", e?.constructor?.name), e;
+  }
+  setInstance() {
+    _i(this.symbol, this), this.logger.info("set global instance!", this.symbol.description);
+  }
+  clearInstance() {
+    ki(this.symbol), this.logger.info("cleared global instance!", this.symbol.description);
+  }
+};
+function yr() {
+  return Math.random().toString(16).slice(2);
+}
+function bi() {
+  const t = (e, a) => {
+    t.state = "pending", t.resolve = (s) => {
+      if (t.state !== "pending")
+        return;
+      t.result = s;
+      const n = (r) => (t.state = "fulfilled", r);
+      return e(
+        s instanceof Promise ? s : Promise.resolve(s).then(n)
+      );
+    }, t.reject = (s) => {
+      if (t.state === "pending")
+        return queueMicrotask(() => {
+          t.state = "rejected";
+        }), a(t.rejectionReason = s);
+    };
+  };
+  return t;
+}
+var vi = class extends Promise {
+  #e;
+  resolve;
+  reject;
+  constructor(e = null) {
+    const a = bi();
+    super((s, n) => {
+      a(s, n), e?.(a.resolve, a.reject);
+    }), this.#e = a, this.resolve = this.#e.resolve, this.reject = this.#e.reject;
+  }
+  get state() {
+    return this.#e.state;
+  }
+  get rejectionReason() {
+    return this.#e.rejectionReason;
+  }
+  then(e, a) {
+    return this.#t(super.then(e, a));
+  }
+  catch(e) {
+    return this.#t(super.catch(e));
+  }
+  finally(e) {
+    return this.#t(super.finally(e));
+  }
+  #t(e) {
+    return Object.defineProperties(e, {
+      resolve: { configurable: !0, value: this.resolve },
+      reject: { configurable: !0, value: this.reject }
+    });
+  }
+};
+function wi(t) {
+  try {
+    return new URL(t), !0;
+  } catch {
+    return !1;
+  }
+}
+function Vs(t, e) {
+  const a = Object.getOwnPropertySymbols(e).find((s) => s.description === t);
+  if (a) return Reflect.get(e, a);
+}
+const Ys = Symbol("kStatus"), Js = Symbol("kUrl");
+var _r = class je extends Response {
+  static {
+    this.STATUS_CODES_WITHOUT_BODY = [
+      101,
+      103,
+      204,
+      205,
+      304
+    ];
+  }
+  static {
+    this.STATUS_CODES_WITH_REDIRECT = [
+      301,
+      302,
+      303,
+      307,
+      308
+    ];
+  }
+  static isConfigurableStatusCode(e) {
+    return e >= 200 && e <= 599;
+  }
+  static isRedirectResponse(e) {
+    return je.STATUS_CODES_WITH_REDIRECT.includes(e);
+  }
+  /**
+  * Returns a boolean indicating whether the given response status
+  * code represents a response that can have a body.
+  */
+  static isResponseWithBody(e) {
+    return !je.STATUS_CODES_WITHOUT_BODY.includes(e);
+  }
+  static setStatus(e, a) {
+    const s = Vs("state", a);
+    s ? s.status = e : Object.defineProperty(a, "status", {
+      value: e,
+      enumerable: !0,
+      configurable: !0,
+      writable: !1
+    }), Object.defineProperty(a, Ys, {
+      value: e,
+      enumerable: !1
+    });
+  }
+  static setUrl(e, a) {
+    if (!e || e === "about:" || !wi(e)) return;
+    const s = Vs("state", a);
+    s ? s.urlList.push(new URL(e)) : Object.defineProperty(a, "url", {
+      value: e,
+      enumerable: !0,
+      configurable: !0,
+      writable: !1
+    }), Object.defineProperty(a, Js, {
+      value: e,
+      enumerable: !1
+    });
+  }
+  /**
+  * Parses the given raw HTTP headers into a Fetch API `Headers` instance.
+  */
+  static parseRawHeaders(e) {
+    const a = new Headers();
+    for (let s = 0; s < e.length; s += 2) a.append(e[s], e[s + 1]);
+    return a;
+  }
+  /**
+  * Safely clones the given `Response`.
+  * Coerces response clone exceptions into 500 mocked responses.
+  * Handy in the environments that introduce arbitrary response
+  * cloning restrictions, like "101 Switching Protocols" cloning
+  * in "miniflare".
+  */
+  static clone(e) {
+    try {
+      return e.clone();
+    } catch (a) {
+      return Response.json(a instanceof Error ? {
+        name: a.name,
+        message: a.message,
+        stack: a.stack
+      } : {}, {
+        status: 500,
+        statusText: "Unclonable Response"
+      });
+    }
+  }
+  constructor(e, a = {}) {
+    const s = a.status ?? 200, n = je.isConfigurableStatusCode(s) ? s : 200, r = je.isResponseWithBody(s) ? e : null;
+    super(r, {
+      status: n,
+      statusText: a.statusText,
+      headers: a.headers
+    }), s !== n && je.setStatus(s, this), je.setUrl(a.url, this);
+  }
+  clone() {
+    const e = super.clone(), a = Reflect.get(this, Ys);
+    a && je.setStatus(a, e);
+    const s = Reflect.get(this, Js);
+    return s && je.setUrl(s, e), e;
+  }
+};
+new TextEncoder();
+function kr(t) {
+  if (typeof t == "string") return kr(new URL(t, typeof location < "u" ? location.href : void 0));
+  if (t.protocol === "http:" ? t.protocol = "ws:" : t.protocol === "https:" && (t.protocol = "wss:"), t.protocol !== "ws:" && t.protocol !== "wss:")
+    throw new SyntaxError(`Failed to construct 'WebSocket': The URL's scheme must be either 'http', 'https', 'ws', or 'wss'. '${t.protocol}' is not allowed.`);
+  if (t.hash !== "") throw new SyntaxError(`Failed to construct 'WebSocket': The URL contains a fragment identifier ('${t.hash}'). Fragment identifiers are not allowed in WebSocket URLs.`);
+  return t.href;
+}
+var xi = class Ja extends gr {
+  constructor(e) {
+    Ja.symbol = Symbol.for(e.name), super(Ja.symbol), this.interceptors = e.interceptors;
+  }
+  setup() {
+    const e = this.logger.extend("setup");
+    e.info("applying all %d interceptors...", this.interceptors.length);
+    for (const a of this.interceptors)
+      e.info('applying "%s" interceptor...', a.constructor.name), a.apply(), e.info("adding interceptor dispose subscription"), this.subscriptions.push(() => a.dispose());
+  }
+  on(e, a) {
+    for (const s of this.interceptors) s.on(e, a);
+    return this;
+  }
+  once(e, a) {
+    for (const s of this.interceptors) s.once(e, a);
+    return this;
+  }
+  off(e, a) {
+    for (const s of this.interceptors) s.off(e, a);
+    return this;
+  }
+  removeAllListeners(e) {
+    for (const a of this.interceptors) a.removeAllListeners(e);
+    return this;
+  }
+};
+function Si(t, e = !0) {
+  return [e && t.origin, t.pathname].filter(Boolean).join("");
+}
+function br(t) {
+  const e = t instanceof URL ? t : new URL(t);
+  return typeof location < "u" && e.origin === location.origin ? e.pathname : e.origin + e.pathname;
+}
+var ia = {
+  decodeValues: !0,
+  map: !1,
+  silent: !1,
+  split: "auto"
+  // auto = split strings but not arrays
+};
+function Qs(t) {
+  return typeof t != "string" || t in {};
+}
+function Qa() {
+  return /* @__PURE__ */ Object.create(null);
+}
+function vr(t) {
+  return typeof t == "string" && !!t.trim();
+}
+function Xa(t, e) {
+  var a = t.split(";"), s = a.shift();
+  if (!vr(s))
+    return null;
+  var n = Ci(s), r = n.name, o = n.value;
+  if (!r && !o)
+    return null;
+  if (e = e ? Object.assign({}, ia, e) : ia, Qs(r))
+    return e.silent || console.warn("set-cookie-parser: dropping cookie due to name:", r), null;
+  try {
+    o = e.decodeValues ? decodeURIComponent(o) : o;
+  } catch (l) {
+    e.silent || console.error(
+      "set-cookie-parser: failed to decode cookie value. Set options.decodeValues=false to disable decoding.",
+      l
+    );
+  }
+  var i = Qa();
+  return i.name = r, i.value = o, a.forEach(function(l) {
+    var c = l.split("="), u = c.shift().trim().toLowerCase();
+    if (Qs(u) || u === "name" || u === "value") {
+      e.silent || console.warn("set-cookie-parser: ignoring attribute:", l);
+      return;
+    }
+    var d = c.join("=").trim();
+    if (u === "expires") {
+      var p = new Date(d);
+      Number.isNaN(p.getTime()) ? e.silent || console.error(
+        "set-cookie-parser: failed to parse expires time:",
+        d
+      ) : i.expires = p;
+    } else u === "max-age" ? /^-?\d+$/.test(d) ? i.maxAge = parseInt(d, 10) : e.silent || console.error("set-cookie-parser: failed to parse max-age:", d) : u === "secure" ? i.secure = !0 : u === "httponly" ? i.httpOnly = !0 : u === "samesite" ? i.sameSite = d : u === "partitioned" ? i.partitioned = !0 : u && (i[u] = d);
+  }), i;
+}
+function Ci(t) {
+  var e = "", a = "", s = t.split("=");
+  return s.length > 1 ? (e = s.shift(), a = s.join("=")) : a = t, { name: Xs(e), value: Xs(a) };
+}
+function Xs(t) {
+  for (var e = 0, a = t.length; e < a && Zs(t.charCodeAt(e)); )
+    e += 1;
+  for (; a > e && Zs(t.charCodeAt(a - 1)); )
+    a -= 1;
+  return t.substring(e, a);
+}
+function Zs(t) {
+  return t === 32 || t === 9;
+}
+function ht(t, e) {
+  if (e = e ? Object.assign({}, ia, e) : ia, !t)
+    return e.map ? Qa() : [];
+  if (t.headers)
+    if (typeof t.headers.getSetCookie == "function")
+      t = t.headers.getSetCookie();
+    else if (t.headers["set-cookie"])
+      t = t.headers["set-cookie"];
+    else {
+      var a = t.headers[Object.keys(t.headers).find(function(o) {
+        return o.toLowerCase() === "set-cookie";
+      })];
+      !a && t.headers.cookie && !e.silent && console.warn(
+        "Warning: set-cookie-parser appears to have been called on a request object. It is designed to parse Set-Cookie headers from responses, not Cookie headers from requests."
+      ), t = a;
+    }
+  var s = e.split, n = Array.isArray(t);
+  if (s === "auto" && (s = !n), n || (t = [t]), t = t.filter(vr), s && (t = t.map(vs).flat()), e.map) {
+    var r = Qa();
+    return t.reduce(function(o, i) {
+      var l = Xa(i, e);
+      return l && (o[l.name] = l), o;
+    }, r);
+  } else
+    return t.map(function(o) {
+      return Xa(o, e);
+    }).filter(Boolean);
+}
+function vs(t) {
+  if (Array.isArray(t))
+    return t;
+  if (typeof t != "string")
+    return [];
+  var e = [], a = 0, s, n, r, o, i;
+  function l() {
+    for (; a < t.length && /\s/.test(t.charAt(a)); )
+      a += 1;
+    return a < t.length;
+  }
+  function c() {
+    return n = t.charAt(a), n !== "=" && n !== ";" && n !== ",";
+  }
+  for (; a < t.length; ) {
+    for (s = a, i = !1; l(); )
+      if (n = t.charAt(a), n === ",") {
+        for (r = a, a += 1, l(), o = a; a < t.length && c(); )
+          a += 1;
+        a < t.length && t.charAt(a) === "=" ? (i = !0, a = o, e.push(t.substring(s, r)), s = a) : a = r + 1;
+      } else
+        a += 1;
+    (!i || a >= t.length) && e.push(t.substring(s, t.length));
+  }
+  return e;
+}
+ht.parseSetCookie = ht;
+ht.parse = ht;
+ht.parseString = Xa;
+ht.splitCookiesString = vs;
+const Ei = /[^a-z0-9\-#$%&'*+.^_`|~]/i;
+function yt(t) {
+  if (Ei.test(t) || t.trim() === "") throw new TypeError("Invalid character in header field name");
+  return t.trim().toLowerCase();
+}
+const en = [
+  `
+`,
+  "\r",
+  "	",
+  " "
+], Ii = new RegExp(`(^[${en.join("")}]|$[${en.join("")}])`, "g");
+function Ma(t) {
+  return t.replace(Ii, "");
+}
+function _t(t) {
+  if (typeof t != "string" || t.length === 0) return !1;
+  for (let e = 0; e < t.length; e++) {
+    const a = t.charCodeAt(e);
+    if (a > 127 || !Ai(a)) return !1;
+  }
+  return !0;
+}
+function Ai(t) {
+  return ![
+    127,
+    32,
+    "(",
+    ")",
+    "<",
+    ">",
+    "@",
+    ",",
+    ";",
+    ":",
+    "\\",
+    '"',
+    "/",
+    "[",
+    "]",
+    "?",
+    "=",
+    "{",
+    "}"
+  ].includes(t);
+}
+function tn(t) {
+  if (typeof t != "string" || t.trim() !== t) return !1;
+  for (let e = 0; e < t.length; e++) {
+    const a = t.charCodeAt(e);
+    if (a === 0 || a === 10 || a === 13) return !1;
+  }
+  return !0;
+}
+let an;
+const st = Symbol("normalizedHeaders"), Ta = Symbol("rawHeaderNames"), sn = ", ";
+var Pi = class wr {
+  constructor(e) {
+    this[st] = {}, this[Ta] = /* @__PURE__ */ new Map(), this[an] = "Headers", ["Headers", "HeadersPolyfill"].includes(e?.constructor?.name) || e instanceof wr || typeof globalThis.Headers < "u" && e instanceof globalThis.Headers ? e.forEach((a, s) => {
+      this.append(s, a);
+    }, this) : Array.isArray(e) ? e.forEach(([a, s]) => {
+      this.append(a, Array.isArray(s) ? s.join(sn) : s);
+    }) : e && Object.getOwnPropertyNames(e).forEach((a) => {
+      const s = e[a];
+      this.append(a, Array.isArray(s) ? s.join(sn) : s);
+    });
+  }
+  [(an = Symbol.toStringTag, Symbol.iterator)]() {
+    return this.entries();
+  }
+  *keys() {
+    for (const [e] of this.entries()) yield e;
+  }
+  *values() {
+    for (const [, e] of this.entries()) yield e;
+  }
+  *entries() {
+    let e = Object.keys(this[st]).sort((a, s) => a.localeCompare(s));
+    for (const a of e) if (a === "set-cookie") for (const s of this.getSetCookie()) yield [a, s];
+    else yield [a, this.get(a)];
+  }
+  /**
+  * Returns a boolean stating whether a `Headers` object contains a certain header.
+  */
+  has(e) {
+    if (!_t(e)) throw new TypeError(`Invalid header name "${e}"`);
+    return this[st].hasOwnProperty(yt(e));
+  }
+  /**
+  * Returns a `ByteString` sequence of all the values of a header with a given name.
+  */
+  get(e) {
+    if (!_t(e)) throw TypeError(`Invalid header name "${e}"`);
+    return this[st][yt(e)] ?? null;
+  }
+  /**
+  * Sets a new value for an existing header inside a `Headers` object, or adds the header if it does not already exist.
+  */
+  set(e, a) {
+    if (!_t(e) || !tn(a)) return;
+    const s = yt(e), n = Ma(a);
+    this[st][s] = Ma(n), this[Ta].set(s, e);
+  }
+  /**
+  * Appends a new value onto an existing header inside a `Headers` object, or adds the header if it does not already exist.
+  */
+  append(e, a) {
+    if (!_t(e) || !tn(a)) return;
+    const s = yt(e), n = Ma(a);
+    let r = this.has(s) ? `${this.get(s)}, ${n}` : n;
+    this.set(e, r);
+  }
+  /**
+  * Deletes a header from the `Headers` object.
+  */
+  delete(e) {
+    if (!_t(e) || !this.has(e)) return;
+    const a = yt(e);
+    delete this[st][a], this[Ta].delete(a);
+  }
+  /**
+  * Traverses the `Headers` object,
+  * calling the given callback for each header.
+  */
+  forEach(e, a) {
+    for (const [s, n] of this.entries()) e.call(a, n, s, this);
+  }
+  /**
+  * Returns an array containing the values
+  * of all Set-Cookie headers associated
+  * with a response
+  */
+  getSetCookie() {
+    const e = this.get("set-cookie");
+    return e === null ? [] : e === "" ? [""] : vs(e);
+  }
+};
+const ji = /[/\\]msw[/\\]src[/\\](.+)/, Mi = /(node_modules)?[/\\]lib[/\\](core|browser|node|native|iife)[/\\]|^[^/\\]*$/;
+function Ti(t) {
+  const e = t.stack;
+  if (!e)
+    return;
+  const s = e.split(`
+`).slice(1).find((r) => !(ji.test(r) || Mi.test(r)));
+  return s ? s.replace(/\s*at [^()]*\(([^)]+)\)/, "$1").replace(/^@/, "") : void 0;
+}
+function Ri(t) {
+  return t ? Reflect.has(t, Symbol.iterator) || Reflect.has(t, Symbol.asyncIterator) : !1;
+}
+var qi = Object.create, xr = Object.defineProperty, Li = Object.getOwnPropertyDescriptor, Sr = Object.getOwnPropertyNames, Oi = Object.getPrototypeOf, zi = Object.prototype.hasOwnProperty, Cr = (t, e) => function() {
+  return e || (0, t[Sr(t)[0]])((e = { exports: {} }).exports, e), e.exports;
+}, Di = (t, e, a, s) => {
+  if (e && typeof e == "object" || typeof e == "function")
+    for (let n of Sr(e))
+      !zi.call(t, n) && n !== a && xr(t, n, { get: () => e[n], enumerable: !(s = Li(e, n)) || s.enumerable });
+  return t;
+}, $i = (t, e, a) => (a = t != null ? qi(Oi(t)) : {}, Di(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  xr(a, "default", { value: t, enumerable: !0 }),
+  t
+)), Ni = Cr({
+  "node_modules/.pnpm/statuses@2.0.2/node_modules/statuses/codes.json"(t, e) {
+    e.exports = {
+      100: "Continue",
+      101: "Switching Protocols",
+      102: "Processing",
+      103: "Early Hints",
+      200: "OK",
+      201: "Created",
+      202: "Accepted",
+      203: "Non-Authoritative Information",
+      204: "No Content",
+      205: "Reset Content",
+      206: "Partial Content",
+      207: "Multi-Status",
+      208: "Already Reported",
+      226: "IM Used",
+      300: "Multiple Choices",
+      301: "Moved Permanently",
+      302: "Found",
+      303: "See Other",
+      304: "Not Modified",
+      305: "Use Proxy",
+      307: "Temporary Redirect",
+      308: "Permanent Redirect",
+      400: "Bad Request",
+      401: "Unauthorized",
+      402: "Payment Required",
+      403: "Forbidden",
+      404: "Not Found",
+      405: "Method Not Allowed",
+      406: "Not Acceptable",
+      407: "Proxy Authentication Required",
+      408: "Request Timeout",
+      409: "Conflict",
+      410: "Gone",
+      411: "Length Required",
+      412: "Precondition Failed",
+      413: "Payload Too Large",
+      414: "URI Too Long",
+      415: "Unsupported Media Type",
+      416: "Range Not Satisfiable",
+      417: "Expectation Failed",
+      418: "I'm a Teapot",
+      421: "Misdirected Request",
+      422: "Unprocessable Entity",
+      423: "Locked",
+      424: "Failed Dependency",
+      425: "Too Early",
+      426: "Upgrade Required",
+      428: "Precondition Required",
+      429: "Too Many Requests",
+      431: "Request Header Fields Too Large",
+      451: "Unavailable For Legal Reasons",
+      500: "Internal Server Error",
+      501: "Not Implemented",
+      502: "Bad Gateway",
+      503: "Service Unavailable",
+      504: "Gateway Timeout",
+      505: "HTTP Version Not Supported",
+      506: "Variant Also Negotiates",
+      507: "Insufficient Storage",
+      508: "Loop Detected",
+      509: "Bandwidth Limit Exceeded",
+      510: "Not Extended",
+      511: "Network Authentication Required"
+    };
+  }
+}), Ui = Cr({
+  "node_modules/.pnpm/statuses@2.0.2/node_modules/statuses/index.js"(t, e) {
+    var a = Ni();
+    e.exports = i, i.message = a, i.code = s(a), i.codes = n(a), i.redirect = {
+      300: !0,
+      301: !0,
+      302: !0,
+      303: !0,
+      305: !0,
+      307: !0,
+      308: !0
+    }, i.empty = {
+      204: !0,
+      205: !0,
+      304: !0
+    }, i.retry = {
+      502: !0,
+      503: !0,
+      504: !0
+    };
+    function s(l) {
+      var c = {};
+      return Object.keys(l).forEach(function(d) {
+        var p = l[d], h = Number(d);
+        c[p.toLowerCase()] = h;
+      }), c;
+    }
+    function n(l) {
+      return Object.keys(l).map(function(u) {
+        return Number(u);
+      });
+    }
+    function r(l) {
+      var c = l.toLowerCase();
+      if (!Object.prototype.hasOwnProperty.call(i.code, c))
+        throw new Error('invalid status message: "' + l + '"');
+      return i.code[c];
+    }
+    function o(l) {
+      if (!Object.prototype.hasOwnProperty.call(i.message, l))
+        throw new Error("invalid status code: " + l);
+      return i.message[l];
+    }
+    function i(l) {
+      if (typeof l == "number")
+        return o(l);
+      if (typeof l != "string")
+        throw new TypeError("code must be a number or string");
+      var c = parseInt(l, 10);
+      return isNaN(c) ? r(l) : o(c);
+    }
+  }
+}), nn = $i(Ui()), Er = nn.default || nn;
+Er.message;
+var Ir = Er;
+/*! Bundled license information:
+
+statuses/index.js:
+  (*!
+   * statuses
+   * Copyright(c) 2014 Jonathan Ong
+   * Copyright(c) 2016 Douglas Christopher Wilson
+   * MIT Licensed
+   *)
+*/
+const { message: Wi } = Ir, Ar = /* @__PURE__ */ Symbol("kSetCookie");
+function Ve(t = {}) {
+  const e = t?.status || 200, a = t?.statusText || Wi[e] || "", s = new Headers(t?.headers);
+  return {
+    ...t,
+    headers: s,
+    status: e,
+    statusText: a
+  };
+}
+function Fi(t, e) {
+  e.type && Object.defineProperty(t, "type", {
+    value: e.type,
+    enumerable: !0,
+    writable: !1
+  });
+  const a = e.headers.get("set-cookie");
+  return a && Object.defineProperty(t, Ar, {
+    value: a,
+    enumerable: !1,
+    writable: !1
+  }), t;
+}
+function Pr(t) {
+  return Reflect.get(t, Ar);
+}
+function Hi(t, e) {
+  for (const a of Reflect.ownKeys(t)) {
+    const s = Object.getOwnPropertyDescriptor(t, a), n = Object.getOwnPropertyDescriptor(
+      e,
+      a
+    );
+    s && n == null && Object.defineProperty(e, a, s);
+  }
+}
+const Bi = /* @__PURE__ */ Symbol("bodyType"), kt = /* @__PURE__ */ Symbol.for("kDefaultContentType");
+class me extends _r {
+  [Bi] = null;
+  constructor(e, a) {
+    const s = Ve(a);
+    super(e, s), Fi(this, s);
+  }
+  static error() {
+    return super.error();
+  }
+  /**
+   * Create a `Response` with a `Content-Type: "text/plain"` body.
+   * @example
+   * HttpResponse.text('hello world')
+   * HttpResponse.text('Error', { status: 500 })
+   */
+  static text(e, a) {
+    const s = Ve(a), n = s.headers.has("Content-Type");
+    n || s.headers.set("Content-Type", "text/plain"), s.headers.has("Content-Length") || s.headers.set(
+      "Content-Length",
+      e ? new Blob([e]).size.toString() : "0"
+    );
+    const r = new me(e, s);
+    return n || Object.defineProperty(r, kt, {
+      value: !0,
+      enumerable: !1
+    }), r;
+  }
+  /**
+   * Create a `Response` with a `Content-Type: "application/json"` body.
+   * @example
+   * HttpResponse.json({ firstName: 'John' })
+   * HttpResponse.json({ error: 'Not Authorized' }, { status: 401 })
+   */
+  static json(e, a) {
+    const s = Ve(a), n = s.headers.has("Content-Type");
+    n || s.headers.set("Content-Type", "application/json");
+    const r = JSON.stringify(e);
+    s.headers.has("Content-Length") || s.headers.set(
+      "Content-Length",
+      r ? new Blob([r]).size.toString() : "0"
+    );
+    const o = new me(r, s);
+    return n || Object.defineProperty(o, kt, {
+      value: !0,
+      enumerable: !1
+    }), o;
+  }
+  /**
+   * Create a `Response` with a `Content-Type: "application/xml"` body.
+   * @example
+   * HttpResponse.xml(`<user name="John" />`)
+   * HttpResponse.xml(`<article id="abc-123" />`, { status: 201 })
+   */
+  static xml(e, a) {
+    const s = Ve(a), n = s.headers.has("Content-Type");
+    n || s.headers.set("Content-Type", "text/xml");
+    const r = new me(e, s);
+    return n || Object.defineProperty(r, kt, {
+      value: !0,
+      enumerable: !1
+    }), r;
+  }
+  /**
+   * Create a `Response` with a `Content-Type: "text/html"` body.
+   * @example
+   * HttpResponse.html(`<p class="author">Jane Doe</p>`)
+   * HttpResponse.html(`<main id="abc-123">Main text</main>`, { status: 201 })
+   */
+  static html(e, a) {
+    const s = Ve(a), n = s.headers.has("Content-Type");
+    n || s.headers.set("Content-Type", "text/html");
+    const r = new me(e, s);
+    return n || Object.defineProperty(r, kt, {
+      value: !0,
+      enumerable: !1
+    }), r;
+  }
+  /**
+   * Create a `Response` with an `ArrayBuffer` body.
+   * @example
+   * const buffer = new ArrayBuffer(3)
+   * const view = new Uint8Array(buffer)
+   * view.set([1, 2, 3])
+   *
+   * HttpResponse.arrayBuffer(buffer)
+   */
+  static arrayBuffer(e, a) {
+    const s = Ve(a), n = s.headers.has("Content-Type");
+    n || s.headers.set("Content-Type", "application/octet-stream"), e && !s.headers.has("Content-Length") && s.headers.set("Content-Length", e.byteLength.toString());
+    const r = new me(e, s);
+    return n || Object.defineProperty(r, kt, {
+      value: !0,
+      enumerable: !1
+    }), r;
+  }
+  /**
+   * Create a `Response` with a `FormData` body.
+   * @example
+   * const data = new FormData()
+   * data.set('name', 'Alice')
+   *
+   * HttpResponse.formData(data)
+   */
+  static formData(e, a) {
+    return new me(e, Ve(a));
+  }
+}
+function Gi() {
+  const t = ((e, a) => {
+    t.state = "pending", t.resolve = (s) => {
+      if (t.state !== "pending") return;
+      t.result = s;
+      const n = (r) => (t.state = "fulfilled", r);
+      return e(s instanceof Promise ? s : Promise.resolve(s).then(n));
+    }, t.reject = (s) => {
+      if (t.state === "pending")
+        return queueMicrotask(() => {
+          t.state = "rejected";
+        }), a(t.rejectionReason = s);
+    };
+  });
+  return t;
+}
+var Ki = class extends Promise {
+  #e;
+  resolve;
+  reject;
+  constructor(e = null) {
+    const a = Gi();
+    super((s, n) => {
+      a(s, n), e?.(a.resolve, a.reject);
+    }), this.#e = a, this.resolve = this.#e.resolve, this.reject = this.#e.reject;
+  }
+  get state() {
+    return this.#e.state;
+  }
+  get rejectionReason() {
+    return this.#e.rejectionReason;
+  }
+  then(e, a) {
+    return this.#t(super.then(e, a));
+  }
+  catch(e) {
+    return this.#t(super.catch(e));
+  }
+  finally(e) {
+    return this.#t(super.finally(e));
+  }
+  #t(e) {
+    return Object.defineProperties(e, {
+      resolve: {
+        configurable: !0,
+        value: this.resolve
+      },
+      reject: {
+        configurable: !0,
+        value: this.reject
+      }
+    });
+  }
+};
+function Vi(t) {
+  if (t.body == null || t.bodyUsed || t.body.locked)
+    return null;
+  const e = new Ki(), a = t.body.getReader(), s = new ReadableStream({
+    async pull(r) {
+      try {
+        const o = await a.read();
+        if (o.done) {
+          e.resolve(), r.close();
+          return;
+        }
+        r.enqueue(o.value);
+      } catch (o) {
+        throw e.resolve(), o;
+      }
+    },
+    async cancel(r) {
+      e.resolve(), await a.cancel(r);
+    }
+  }), n = new _r(s, {
+    status: t.status,
+    statusText: t.statusText,
+    headers: t.headers
+  });
+  return Hi(t, n), {
+    response: n,
+    settled: e
+  };
+}
+class qt {
+  static cache = /* @__PURE__ */ new WeakMap();
+  kind = "request";
+  resolver;
+  resolverIterator;
+  resolverIteratorResult;
+  resolverIteratorCleanups;
+  options;
+  scheduledCleanups;
+  info;
+  /**
+   * Indicates whether this request handler has been used
+   * (its resolver has successfully executed).
+   */
+  isUsed;
+  constructor(e) {
+    this.resolver = e.resolver, this.options = e.options, this.scheduledCleanups = /* @__PURE__ */ new Map();
+    const a = Ti(new Error());
+    this.info = {
+      ...e.info,
+      callFrame: a
+    }, this.isUsed = !1;
+  }
+  /**
+   * Reset the runtime state accumulated during response resolution,
+   * such as generator iterator progress. Called when this handler is
+   * removed from the active handlers list so re-adding it later starts
+   * from a clean state.
+   */
+  reset() {
+    this.scheduledCleanups.clear();
+    const e = this.resolverIterator;
+    this.resolverIterator = void 0, this.resolverIteratorResult = void 0, this.resolverIteratorCleanups = void 0, typeof e?.return == "function" && Promise.resolve(e.return());
+  }
+  /**
+   * Restore this handler so it can match requests again after being
+   * exhausted (e.g. via `{ once: true }`). Also clears any accumulated
+   * resolution state.
+   */
+  restore() {
+    this.options?.once && (this.reset(), this.isUsed = !1);
+  }
+  /**
+   * Parse the intercepted request to extract additional information from it.
+   * Parsed result is then exposed to other methods of this request handler.
+   */
+  async parse(e) {
+    return {};
+  }
+  /**
+   * Test if this handler matches the given request.
+   *
+   * This method is not used internally but is exposed
+   * as a convenience method for consumers writing custom
+   * handlers.
+   */
+  async test(e) {
+    const a = await this.parse({
+      request: e.request,
+      resolutionContext: e.resolutionContext
+    });
+    return this.predicate({
+      request: e.request,
+      parsedResult: a,
+      resolutionContext: e.resolutionContext
+    });
+  }
+  extendResolverArgs(e) {
+    return {};
+  }
+  // Clone the request instance before it's passed to the handler phases
+  // and the response resolver so we can always read it for logging.
+  // We only clone it once per request to avoid unnecessary overhead.
+  cloneRequestOrGetFromCache(e) {
+    const a = qt.cache.get(e);
+    if (typeof a < "u")
+      return a;
+    const s = e.clone();
+    return qt.cache.set(e, s), s;
+  }
+  /**
+   * Execute this request handler and produce a mocked response
+   * using the given resolver function.
+   */
+  async run(e) {
+    if (this.isUsed && this.options?.once)
+      return null;
+    const a = this.cloneRequestOrGetFromCache(e.request), s = await this.parse({
+      request: e.request,
+      resolutionContext: e.resolutionContext
+    });
+    if (!await this.predicate({
+      request: e.request,
+      parsedResult: s,
+      resolutionContext: e.resolutionContext
+    }) || this.isUsed && this.options?.once)
+      return null;
+    this.isUsed = !0;
+    const r = this.wrapResolver(this.resolver), o = this.extendResolverArgs({
+      request: e.request,
+      parsedResult: s
+    }), i = new AbortController();
+    let l;
+    const c = () => (l == null && (e.request.signal.aborted || e.request.signal.addEventListener(
+      "abort",
+      () => this.runScheduledCleanups(e.requestId),
+      {
+        once: !0,
+        signal: i.signal
+      }
+    ), l = (h) => {
+      this.scheduleCleanup(e.requestId, h), e.request.signal.aborted && this.runScheduledCleanups(e.requestId);
+    }), l), d = await r({
+      ...o,
+      get finalize() {
+        return c();
+      },
+      requestId: e.requestId,
+      request: e.request
+    }).catch((h) => {
+      if (h instanceof Response)
+        return h;
+      throw h;
+    }).finally(() => {
+      i.abort();
+    });
+    return d && Yi(d), this.createExecutionResult({
+      // Pass the cloned request to the result so that logging
+      // and other consumers could read its body once more.
+      request: a,
+      requestId: e.requestId,
+      response: d,
+      parsedResult: s
+    });
+  }
+  wrapResolver(e) {
+    return async (a) => {
+      if (!this.resolverIterator) {
+        let o;
+        try {
+          o = await e(a);
+        } catch (l) {
+          throw await this.runScheduledCleanups(a.requestId), l;
+        }
+        if (!Ri(o))
+          return this.complete({
+            request: a.request,
+            requestId: a.requestId,
+            response: o
+          });
+        const i = this.scheduledCleanups.get(a.requestId);
+        i != null && i.length > 0 && (this.resolverIteratorCleanups = i, this.scheduledCleanups.delete(a.requestId)), this.resolverIterator = Symbol.iterator in o ? o[Symbol.iterator]() : o[Symbol.asyncIterator]();
+      }
+      this.isUsed = !1;
+      const { done: s, value: n } = await this.resolverIterator.next(), r = await n;
+      return r && (this.resolverIteratorResult = r.clone()), s ? (this.isUsed = !0, this.complete({
+        request: a.request,
+        requestId: a.requestId,
+        response: this.resolverIteratorResult?.clone()
+      })) : r;
+    };
+  }
+  createExecutionResult(e) {
+    return {
+      handler: this,
+      request: e.request,
+      requestId: e.requestId,
+      response: e.response,
+      parsedResult: e.parsedResult
+    };
+  }
+  scheduleCleanup(e, a) {
+    if (this.resolverIterator) {
+      (this.resolverIteratorCleanups ||= []).unshift(a);
+      return;
+    }
+    const s = this.scheduledCleanups.get(e) || [];
+    s.unshift(a), this.scheduledCleanups.set(e, s);
+  }
+  async exhaustCleanups(e) {
+    const a = [];
+    for (const s of e)
+      try {
+        await s();
+      } catch (n) {
+        n instanceof Error && a.push(n);
+      }
+    a.length > 0 && Q.error(
+      'Failed to execute cleanup for request handler "%s"',
+      this.info.header,
+      new AggregateError(
+        a,
+        `Failed to execute cleanup for request handler "${this.info.header}"`
+      )
+    );
+  }
+  /**
+   * Remove and return the cleanups scheduled for the given request
+   * (or the pending iterator cleanups for generator resolvers).
+   */
+  takeScheduledCleanups(e) {
+    if (this.resolverIterator && this.resolverIteratorCleanups != null && this.resolverIteratorCleanups.length > 0) {
+      const s = this.resolverIteratorCleanups;
+      return this.resolverIteratorCleanups = void 0, s;
+    }
+    const a = this.scheduledCleanups.get(e);
+    if (!(!a || a.length === 0))
+      return this.scheduledCleanups.delete(e), a;
+  }
+  async runScheduledCleanups(e) {
+    const a = this.takeScheduledCleanups(e);
+    a && await this.exhaustCleanups(a);
+  }
+  /**
+   * Conclude the response resolution for the given request.
+   * Runs the scheduled cleanups immediately for responses without a
+   * `ReadableStream` body. For streamed responses, returns an observed
+   * copy of the response and defers the cleanups until its body settles
+   * (is read to completion, errored, or canceled) or the request is
+   * aborted, whichever comes first.
+   */
+  async complete(e) {
+    const a = this.takeScheduledCleanups(e.requestId);
+    if (!a)
+      return e.response;
+    const s = e.response ? Vi(e.response) : null;
+    if (!s)
+      return await this.exhaustCleanups(a), e.response;
+    const n = new AbortController(), r = () => {
+      n.signal.aborted || (n.abort(), this.exhaustCleanups(a));
+    };
+    return s.settled.then(r), e.request.signal.aborted ? r() : e.request.signal.addEventListener("abort", r, {
+      once: !0,
+      signal: n.signal
+    }), s.response;
+  }
+}
+function Yi(t) {
+  if (typeof document > "u")
+    return;
+  const e = Pr(t);
+  if (!e)
+    return;
+  const a = Pi.prototype.getSetCookie.call(
+    new Headers([["set-cookie", e]])
+  );
+  for (const s of a)
+    document.cookie = s;
+}
+const Ji = async ({
+  request: t,
+  requestId: e,
+  handlers: a,
+  resolutionContext: s
+}) => {
+  let n = null, r = null;
+  for (const o of a)
+    if (r = await o.run({ request: t, requestId: e, resolutionContext: s }), r !== null && (n = o), r?.response)
+      break;
+  return n ? {
+    handler: n,
+    parsedResult: r?.parsedResult,
+    response: r?.response
+  } : null;
+};
+function jr(t, e) {
+  return t.endsWith(e) ? t.length === e.length || t[t.length - e.length - 1] === "." : !1;
+}
+function Qi(t, e) {
+  const a = t.length - e.length - 2, s = t.lastIndexOf(".", a);
+  return s === -1 ? t : t.slice(s + 1);
+}
+function Xi(t, e, a) {
+  if (a.validHosts !== null) {
+    const n = a.validHosts;
+    for (const r of n)
+      if (
+        /*@__INLINE__*/
+        jr(e, r)
+      )
+        return r;
+  }
+  let s = 0;
+  if (e.startsWith("."))
+    for (; s < e.length && e[s] === "."; )
+      s += 1;
+  return t.length === e.length - s ? null : (
+    /*@__INLINE__*/
+    Qi(e, t)
+  );
+}
+const q = String.prototype.charCodeAt, ta = /[\t\n\r]/g, Zi = /[\t\n\r]/, ec = /[\x00-\x20#%/:<>?@[\\\]^|\x7f]/;
+let Za = !1, es = !1;
+function rn(t) {
+  return t >= 97 && t <= 122 || // a-z
+  t >= 48 && t <= 57 || // 0-9
+  t > 127 || // non-ASCII (accepted, not punycode-checked)
+  t >= 65 && t <= 90 || // A-Z (becomes valid once lowercased)
+  t === 45 || // '-'
+  t === 95;
+}
+function nt(t, e, a) {
+  return Zi.test(t) ? ct(t.replace(ta, ""), e, a) : null;
+}
+function Mr(t) {
+  return (t | 32) >= 97 && (t | 32) <= 122 || // [a-zA-Z] (fold letters only)
+  t >= 48 && t <= 57 || // [0, 9]
+  t === 46 || // '.'
+  t === 45 || // '-'
+  t === 43;
+}
+function tc(t) {
+  let e;
+  try {
+    e = decodeURIComponent(t);
+  } catch {
+    return null;
+  }
+  if (ec.test(e))
+    return null;
+  let a = e.length;
+  for (; a > 1 && q.call(e, a - 1) === 46; )
+    a -= 1;
+  return e.slice(0, a).toLowerCase();
+}
+function on(t, e, a) {
+  const s = q.call(t, e) | 32;
+  if (e === a || s < 97 || s > 122)
+    return !1;
+  for (let n = e + 1; n < a; n += 1)
+    if (!Mr(q.call(t, n)))
+      return !1;
+  return !0;
+}
+function Ra(t, e, a) {
+  const s = a - e, n = q.call(t, e) | 32;
+  if (s === 2)
+    return n === 119 && (q.call(t, e + 1) | 32) === 115 ? 1 : 0;
+  if (s === 3) {
+    const r = q.call(t, e + 1) | 32, o = q.call(t, e + 2) | 32;
+    return n === 119 && r === 115 && o === 115 || n === 102 && r === 116 && o === 112 ? 1 : 0;
+  } else if (s === 4) {
+    const r = q.call(t, e + 1) | 32, o = q.call(t, e + 2) | 32, i = q.call(t, e + 3) | 32;
+    return n === 104 && r === 116 && o === 116 && i === 112 ? 1 : n === 102 && r === 105 && o === 108 && i === 101 ? 2 : 0;
+  } else if (s === 5)
+    return n === 104 && (q.call(t, e + 1) | 32) === 116 && (q.call(t, e + 2) | 32) === 116 && (q.call(t, e + 3) | 32) === 112 && (q.call(t, e + 4) | 32) === 115 ? 1 : 0;
+  return 0;
+}
+function ct(t, e, a = !1) {
+  let s = 0, n = t.length, r = !1, o = !1, i = !0;
+  if (Za = !1, es = !1, !e) {
+    for (; s < t.length && q.call(t, s) <= 32; )
+      s += 1;
+    if (q.call(t, s + 4) === 58 && (q.call(t, s) | 32) === 100 && (q.call(t, s + 1) | 32) === 97 && (q.call(t, s + 2) | 32) === 116 && (q.call(t, s + 3) | 32) === 97 || q.call(t, s + 10) === 58 && (q.call(t, s) | 32) === 106 && (q.call(t, s + 1) | 32) === 97 && (q.call(t, s + 2) | 32) === 118 && (q.call(t, s + 3) | 32) === 97 && (q.call(t, s + 4) | 32) === 115 && (q.call(t, s + 5) | 32) === 99 && (q.call(t, s + 6) | 32) === 114 && (q.call(t, s + 7) | 32) === 105 && (q.call(t, s + 8) | 32) === 112 && (q.call(t, s + 9) | 32) === 116)
+      return null;
+    for (; n > s + 1 && q.call(t, n - 1) <= 32; )
+      n -= 1;
+    if ((q.call(t, s) === 47 || q.call(t, s) === 92) && (q.call(t, s + 1) === 47 || q.call(t, s + 1) === 92))
+      for (s += 2; q.call(t, s) === 47 || q.call(t, s) === 92; )
+        s += 1;
+    else {
+      let y = q.call(t, s + 4) === 115 ? s + 5 : s + 4;
+      if ((q.call(t, s) !== 104 || q.call(t, s + 1) !== 116 || q.call(t, s + 2) !== 116 || q.call(t, s + 3) !== 112 || q.call(t, y) !== 58 || q.call(t, y + 1) !== 47) && (y = t.indexOf(":/", s)), y !== -1) {
+        const f = Ra(t, s, y);
+        if (f === 1)
+          for (s = y + 2; q.call(t, s) === 47 || q.call(t, s) === 92; )
+            s += 1;
+        else if (f === 2) {
+          s = y + 1;
+          let b = 0;
+          for (; (q.call(t, s) === 47 || q.call(t, s) === 92) && b < 2; )
+            s += 1, b += 1;
+          if (b < 2)
+            return nt(t, e, a);
+        } else if (!on(t, s, s + 1))
+          y = -1;
+        else {
+          for (let b = s; b < y; b += 1) {
+            const x = q.call(t, b);
+            if (!Mr(x)) {
+              if (x === 9 || x === 10 || x === 13)
+                return ct(t.replace(ta, ""), e, a);
+              if (x === 58 && Ra(t, s, b) !== 1) {
+                for (let g = b; g < y; g += 1) {
+                  const P = q.call(t, g);
+                  if (P === 47 || P === 92 || P === 63 || P === 35) {
+                    y = -1;
+                    break;
+                  }
+                }
+                if (y !== -1)
+                  return nt(t, e, a);
+              }
+              y = -1;
+              break;
+            }
+          }
+          if (y !== -1)
+            if (q.call(t, y + 2) === 47)
+              i = !1, s = y + 3;
+            else
+              return nt(t, e, a);
+        }
+      }
+      if (y === -1 && q.call(t, s) !== 91) {
+        let f = -1;
+        for (let b = s; b < n; b += 1) {
+          const x = q.call(t, b);
+          if (x === 9 || x === 10 || x === 13)
+            return ct(t.replace(ta, ""), e, a);
+          if (x === 58) {
+            f = b;
+            break;
+          }
+          if (x === 47 || x === 92 || x === 63 || x === 35)
+            break;
+        }
+        if (f !== -1) {
+          const b = Ra(t, s, f);
+          let x = !1;
+          for (let g = b === 2 ? n : f + 1; g < n; g += 1) {
+            const P = q.call(t, g);
+            if (P === 47 || P === 92 || P === 63 || P === 35)
+              break;
+            if (P === 64) {
+              x = !0;
+              break;
+            }
+          }
+          if (!x) {
+            let g = b === 0, P = f + 1;
+            for (; P < n; P += 1) {
+              const R = q.call(t, P);
+              if (R === 47 || R === 92 || R === 63 || R === 35)
+                break;
+              if (R < 48 || R > 57) {
+                g = !1;
+                break;
+              }
+            }
+            if (P === f + 1 && (g = !1), !g)
+              if (b === 0) {
+                let R = !1;
+                for (let D = f + 1; D < n; D += 1) {
+                  const z = q.call(t, D);
+                  if (z === 47 || z === 92 || z === 63 || z === 35)
+                    break;
+                  if (z === 58) {
+                    R = !0;
+                    break;
+                  }
+                }
+                const L = q.call(t, P);
+                if (!R && (on(t, s, f) || P < n && L !== 47 && L !== 92 && L !== 63 && L !== 35))
+                  return nt(t, e, a);
+              } else if (s = f + 1, b === 2) {
+                let R = 0;
+                for (; (q.call(t, s) === 47 || q.call(t, s) === 92) && R < 2; )
+                  s += 1, R += 1;
+                if (R < 2)
+                  return nt(t, e, a);
+              } else
+                for (; q.call(t, s) === 47 || q.call(t, s) === 92; )
+                  s += 1;
+          }
+        }
+      }
+    }
+    let c = -1, u = -1, d = -1, p = !1, h = a, _ = s - 1, C = -1;
+    if (a && s < n) {
+      const y = q.call(t, s);
+      // Keep these parens: they scope /*@__INLINE__*/ for terser.
+      // prettier-ignore
+      (!/*@__INLINE__*/
+      (rn(y) || y === 46 || y === 95) || y === 45) && (h = !1);
+    }
+    for (let y = s; y < n; y += 1) {
+      const f = q.call(t, y);
+      if (f < 64)
+        if (f === 47 || f === 35 || f === 63) {
+          n = y;
+          break;
+        } else f === 58 ? (d === -1 && (d = y), u = y) : f === 9 || f === 10 || f === 13 ? p = !0 : a && (f === 46 ? ((y - _ > 64 || C === 46 || C === 45) && (h = !1), _ = y) : (f < 48 || f > 57) && (f !== 45 || C === 46) && (h = !1));
+      else if (i && f === 92) {
+        n = y;
+        break;
+      } else f === 64 ? (c = y, d = -1) : f >= 65 && f <= 90 ? r = !0 : a && !/*@__INLINE__*/
+      rn(f) && (h = !1);
+      a && (C = f);
+    }
+    if (p)
+      return ct(t.replace(ta, ""), e, a);
+    if (c !== -1 && c >= s && c < n && (s = c + 1), q.call(t, s) === 91) {
+      const y = t.indexOf("]", s);
+      return y !== -1 && y < n && (y + 1 === n || q.call(t, y + 1) === 58) ? (es = !0, t.slice(s + 1, y).toLowerCase()) : null;
+    } else u !== -1 && u > s && u < n && // A host:port has exactly one ':' in the host (so its first ':' is its
+    // last); a bare, unbracketed IPv6 literal ("2a01:e35::1") has >= 2, so
+    // its first ':' precedes the last. Only the former has a ':port' to trim.
+    d === u && (n = u);
+    if (s >= n)
+      return nt(t, e, a);
+    a && h && c === -1 && u === -1 && q.call(t, n - 1) !== 46 && n - s <= 255 && // total length
+    n - _ - 1 <= 63 && // last label length
+    C !== 45 && (Za = !0), o = a && !h;
+  }
+  for (; n > s + 1 && q.call(t, n - 1) === 46; )
+    n -= 1;
+  const l = s !== 0 || n !== t.length ? t.slice(s, n) : t;
+  return o && i && l.includes("%") ? tc(l) : r ? l.toLowerCase() : l;
+}
+const qa = /* @__PURE__ */ new Uint32Array([170, 173, 178, 185, 739, 847, 4447, 6068, 6155, 7468, 7470, 7472, 7491, 7495, 7496, 7580, 7584, 8203, 8288, 8298, 8304, 8308, 8320, 8336, 8337, 8339, 8450, 8492, 8495, 8496, 8517, 8518, 8553, 8557, 8569, 8573, 9312, 9321, 9398, 9421, 9424, 9447, 9450, 12290, 12644, 12881, 12977, 13170, 13252, 13253, 13256, 42994, 42995, 64256, 65024, 65279, 65294, 65296, 65313, 65336, 65345, 65368, 65377, 65440, 113824, 117974, 117997, 118e3, 119155, 119808, 119831, 119834, 119857, 119860, 119883, 119886, 119909, 119912, 119935, 119938, 119961, 119964, 119966, 119987, 119990, 119995, 120013, 120016, 120039, 120042, 120065, 120068, 120071, 120091, 120094, 120117, 120120, 120123, 120143, 120146, 120169, 120172, 120195, 120198, 120221, 120224, 120247, 120250, 120273, 120276, 120299, 120302, 120325, 120328, 120351, 120354, 120377, 120380, 120403, 120406, 120429, 120432, 120455, 120458, 120481, 120782, 120792, 120802, 120812, 120822, 127275, 127277, 127280, 127303, 130032, 917760]), ac = /* @__PURE__ */ new Uint32Array([170, 173, 179, 185, 739, 847, 4448, 6069, 6159, 7468, 7470, 7473, 7491, 7495, 7497, 7580, 7584, 8203, 8292, 8303, 8304, 8313, 8329, 8336, 8337, 8339, 8450, 8493, 8495, 8497, 8517, 8519, 8553, 8558, 8569, 8574, 9320, 9331, 9403, 9421, 9429, 9447, 9450, 12290, 12644, 12895, 12991, 13170, 13252, 13253, 13256, 42994, 42995, 64256, 65039, 65279, 65294, 65305, 65318, 65336, 65350, 65368, 65377, 65440, 113827, 117979, 117997, 118009, 119162, 119813, 119831, 119839, 119857, 119865, 119883, 119891, 119909, 119917, 119935, 119943, 119961, 119964, 119967, 119987, 119993, 119995, 120013, 120021, 120039, 120047, 120065, 120069, 120073, 120091, 120099, 120117, 120121, 120125, 120143, 120151, 120169, 120177, 120195, 120203, 120221, 120229, 120247, 120255, 120273, 120281, 120299, 120307, 120325, 120333, 120351, 120359, 120377, 120385, 120403, 120411, 120429, 120437, 120455, 120463, 120481, 120791, 120801, 120811, 120821, 120831, 127275, 127277, 127285, 127303, 130041, 917999]), sc = /* @__PURE__ */ new Uint16Array([97, 0, 50, 49, 120, 0, 0, 0, 0, 97, 98, 100, 97, 98, 100, 99, 102, 0, 0, 0, 48, 52, 48, 97, 101, 120, 99, 98, 101, 101, 100, 100, 120, 99, 120, 99, 49, 1010, 97, 120, 97, 120, 48, 46, 0, 1021, 1036, 25697, 25443, 25444, 25698, 99, 102, 26214, 0, 0, 46, 48, 97, 120, 97, 120, 46, 0, 0, 97, 120, 48, 0, 97, 120, 97, 120, 97, 120, 97, 120, 97, 120, 97, 120, 97, 99, 120, 97, 102, 120, 97, 120, 97, 120, 97, 100, 120, 97, 120, 97, 100, 120, 97, 120, 97, 120, 97, 120, 97, 120, 97, 120, 97, 120, 97, 120, 97, 120, 97, 120, 97, 120, 97, 120, 97, 120, 97, 120, 48, 48, 48, 48, 48, 99, 25444, 97, 120, 48, 0]), Tr = /* @__PURE__ */ new Uint32Array([562167821, 983059, 0, 0, 0, 128, 0, 3355443200]);
+function va(t) {
+  if (t >= 48 && t <= 57)
+    return t - 48;
+  const e = t | 32;
+  return e >= 97 && e <= 102 ? e - 87 : 16;
+}
+function nc(t) {
+  const e = t.length;
+  let a = 0;
+  for (let s = 1; s <= 4; s += 1) {
+    let n = 10;
+    a + 1 < e && t.charCodeAt(a) === 48 && (n = 8, (t.charCodeAt(a + 1) | 32) === 120 && (n = 16, a += 2));
+    const r = a;
+    let o = 0;
+    for (; a < e; a += 1) {
+      const i = t.charCodeAt(a);
+      if (i === 46)
+        break;
+      const l = va(i);
+      if (l >= n)
+        return !1;
+      o = o * n + l;
+    }
+    if (a === r && n !== 16)
+      return !1;
+    if (a === e)
+      return o <= 4294967295 >>> 8 * (s - 1);
+    if (o > 255)
+      return !1;
+    a += 1;
+  }
+  return !1;
+}
+function rc(t, e, a) {
+  for (let s = 1; s <= 4; s += 1) {
+    const n = e;
+    let r = 0;
+    for (; e < a; e += 1) {
+      const o = t.charCodeAt(e) - 48;
+      if (o < 0 || o > 9)
+        break;
+      if (r = r * 10 + o, r > 255 || r < 10 && e !== n)
+        return !1;
+    }
+    if (e === n)
+      return !1;
+    if (s < 4) {
+      if (t.charCodeAt(e) !== 46)
+        return !1;
+      e += 1;
+    }
+  }
+  return e === a;
+}
+function cn(t) {
+  let e = 0, a = t.length;
+  if (t.charCodeAt(0) === 91) {
+    if (t.charCodeAt(a - 1) !== 93)
+      return !1;
+    e = 1, a -= 1;
+  }
+  if (e < a && t.charCodeAt(e) === 58) {
+    if (e + 1 === a || t.charCodeAt(e + 1) !== 58)
+      return !1;
+    e += 1;
+  }
+  let s = 0, n = !1;
+  for (; e < a && s < 8; ) {
+    if (t.charCodeAt(e) === 58) {
+      if (n)
+        return !1;
+      n = !0, s += 1, e += 1;
+      continue;
+    }
+    const r = e;
+    for (; e < a && e - r < 4 && va(t.charCodeAt(e)) !== 16; )
+      e += 1;
+    if (e === r)
+      return !1;
+    if (e === a)
+      return n || s === 7;
+    if (t.charCodeAt(e) === 46)
+      return (n ? s <= 6 : s === 6) && rc(t, r, a);
+    if (t.charCodeAt(e) !== 58 || e + 1 === a)
+      return !1;
+    s += 1, e += 1;
+  }
+  return n && e === a;
+}
+function ln(t) {
+  if (t < 65536 && (Tr[t >> 13] >>> (t >> 8 & 31) & 1) === 0)
+    return "g";
+  let e = 0, a = qa.length - 1;
+  for (; e <= a; ) {
+    const s = e + a >>> 1;
+    if (t < qa[s])
+      a = s - 1;
+    else if (t > ac[s])
+      e = s + 1;
+    else {
+      const n = sc[s], r = t - qa[s];
+      return n === 0 ? "" : n < 128 ? String.fromCharCode(n + r) : n < 2e3 ? String(n - 1e3 + r) : String.fromCharCode(n >> 8, n & 255);
+    }
+  }
+  return "g";
+}
+function Rr(t) {
+  for (let s = t.length - 1; s >= 0; s -= 1) {
+    let n = t.charCodeAt(s);
+    if (n === 46)
+      break;
+    if (n < 128) {
+      if (va(n) === 16 && (n | 32) !== 120)
+        return !1;
+      continue;
+    }
+    if (n < 55296 && (Tr[n >> 13] >>> (n >> 8 & 31) & 1) === 0)
+      return !1;
+    if (n >= 56320 && n <= 57343 && s > 0) {
+      const o = t.charCodeAt(s - 1);
+      o >= 55296 && o <= 56319 && (n = (o - 55296) * 1024 + (n - 56320) + 65536, s -= 1);
+    }
+    const r = ln(n);
+    if (r === "g")
+      return !1;
+    if (r === ".")
+      break;
+  }
+  if (t.includes(":"))
+    return !1;
+  let e = "";
+  for (let s = 0; s < t.length; s += 1) {
+    const n = t.charCodeAt(s);
+    if (n < 128)
+      e += t.charAt(s);
+    else {
+      let r = n;
+      if (n >= 55296 && n <= 56319) {
+        const o = t.charCodeAt(s + 1);
+        o >= 56320 && o <= 57343 && (r = (n - 55296) * 1024 + (o - 56320) + 65536, s += 1);
+      }
+      e += ln(r);
+    }
+  }
+  let a = e.length;
+  for (; a > 1 && e.charCodeAt(a - 1) === 46; )
+    a -= 1;
+  return ts(e.slice(0, a));
+}
+function oc(t) {
+  for (let e = 0; e < t.length; e += 1)
+    if (t.charCodeAt(e) >= 128)
+      return Rr(t);
+  return null;
+}
+function ts(t) {
+  const e = t.length - 1;
+  let a = e, s = t.charCodeAt(a);
+  for (; s >= 48 && s <= 57; )
+    a -= 1, s = t.charCodeAt(a);
+  const n = a;
+  for (; va(s) !== 16; )
+    a -= 1, s = t.charCodeAt(a);
+  return s === 58 || s === 93 ? cn(t) : a === n && a !== e && (s === 46 || a === -1) || (s | 32) === 120 && t.charCodeAt(a - 1) === 48 && (a === 1 || t.charCodeAt(a - 2) === 46) ? nc(t) || cn(t) ? !0 : oc(t) : s >= 128 || (s | 32) === 120 && (t.charCodeAt(a - 1) >= 128 || t.charCodeAt(a - 2) >= 128) ? Rr(t) : !1;
+}
+const Kt = String.prototype.charCodeAt;
+function un(t) {
+  return t >= 97 && t <= 122 || t >= 48 && t <= 57 || t > 127;
+}
+function dn(t) {
+  if (t.length > 255 || t.length === 0 || /*@__INLINE__*/
+  !un(Kt.call(t, 0)) && Kt.call(t, 0) !== 46 && // '.' (dot)
+  Kt.call(t, 0) !== 95)
+    return !1;
+  let e = -1, a = -1;
+  const s = t.length;
+  for (let n = 0; n < s; n += 1) {
+    const r = Kt.call(t, n);
+    if (r === 46) {
+      if (
+        // Check that previous label is < 63 bytes long (64 = 63 + '.')
+        n - e > 64 || // Check that previous character was not already a '.'
+        a === 46 || // Check that the previous label does not end with '-' (RFC 1035 §2.3.1 LDH).
+        // '_' is intentionally NOT restricted: DNS allows any octet (RFC 2181 §11) and
+        // WHATWG URL does not treat '_' as a forbidden host code point.
+        a === 45
+      )
+        return !1;
+      e = n;
+    } else if (
+      // A forbidden character in the label...
+      // Keep these parens: they scope /*@__INLINE__*/ for terser.
+      // prettier-ignore
+      !/*@__INLINE__*/
+      (un(r) || r === 45 || r === 95) || // ...or a '-' starting a label (the byte right after a '.'). A label must
+      // not begin with a hyphen (RFC 1034 §3.5 / RFC 1035 §2.3.1 LDH, as amended
+      // by RFC 1123 §2.1; cf. UTS #46 CheckHyphens). The first label is covered by
+      // the leading-character guard above; mirrors the trailing-'-' rule below.
+      r === 45 && a === 46
+    )
+      return !1;
+    a = r;
+  }
+  return (
+    // Check that last label is shorter than 63 chars
+    s - e - 1 <= 63 && // Check that the last character is an allowed trailing label character.
+    // Since we already checked that the char is a valid hostname character,
+    // we only need to check that it's different from '-'.
+    a !== 45
+  );
+}
+function ic(t, e, a, s) {
+  const n = s.publicSuffix;
+  if (n === null)
+    return;
+  const r = t.length + 1;
+  let o = r, i = !1, l = r, c = !1;
+  const u = e.extraSuffixes;
+  for (let h = 0; h < 2; h += 1) {
+    const _ = h === 0, C = _ ? e.allowIcannDomains && u.icann : e.allowPrivateDomains && u.private;
+    if (Array.isArray(C))
+      for (const y of C) {
+        if (typeof y != "string")
+          continue;
+        const f = y.startsWith("!"), b = y.startsWith("*."), x = f ? y.slice(1) : b ? y.slice(2) : y;
+        if (x === "" || f && !x.includes(".") || !jr(t, x))
+          continue;
+        let g = t.length - x.length;
+        if (f) {
+          g < o && (o = g, i = _);
+          continue;
+        }
+        b && g > 1 && t.charCodeAt(g - 2) !== 46 && (g = t.lastIndexOf(".", g - 2) + 1), g < l && (l = g, c = _);
+      }
+  }
+  const d = t.length - n.length, p = a ? t.lastIndexOf(".", d - 2) + 1 : d;
+  o <= l && (a ? o < p : o <= p) ? (s.publicSuffix = t.slice(t.indexOf(".", o) + 1), s.isIcann = i, s.isPrivate = !i) : (l < p || l === p && !s.isIcann && !s.isPrivate) && (s.publicSuffix = t.slice(l), s.isIcann = c, s.isPrivate = !c);
+}
+function qr({ allowIcannDomains: t = !0, allowPrivateDomains: e = !1, detectIp: a = !0, detectSpecialUse: s = !1, extraSuffixes: n = null, extractHostname: r = !0, mixedInputs: o = !0, validHosts: i = null, validateHostname: l = !0 }) {
+  return {
+    allowIcannDomains: t,
+    allowPrivateDomains: e,
+    detectIp: a,
+    detectSpecialUse: s,
+    extraSuffixes: n,
+    extractHostname: r,
+    mixedInputs: o,
+    validHosts: i,
+    validateHostname: l
+  };
+}
+const cc = (
+  /*@__INLINE__*/
+  qr({})
+);
+function lc(t) {
+  return t == null ? cc : (
+    /*@__INLINE__*/
+    qr(t)
+  );
+}
+function uc() {
+  return {
+    domain: null,
+    domainWithoutSuffix: null,
+    hostname: null,
+    isIcann: null,
+    isIp: null,
+    isPrivate: null,
+    isSpecialUse: null,
+    publicSuffix: null,
+    subdomain: null
+  };
+}
+function dc(t) {
+  t.domain = null, t.domainWithoutSuffix = null, t.hostname = null, t.isIcann = null, t.isIp = null, t.isPrivate = null, t.isSpecialUse = null, t.publicSuffix = null, t.subdomain = null;
+}
+function hc(t, e, a, s, n) {
+  const r = (
+    /*@__INLINE__*/
+    lc(s)
+  );
+  if (typeof t != "string")
+    return n;
+  let o = !1;
+  if (r.extractHostname)
+    r.mixedInputs ? (o = dn(t), n.hostname = ct(t, o, r.validateHostname)) : n.hostname = ct(t, !1, r.validateHostname);
+  else {
+    let l = t.length;
+    for (; l > 1 && t.charCodeAt(l - 1) === 46; )
+      l -= 1;
+    n.hostname = l === t.length ? t : t.slice(0, l);
+  }
+  if (r.extractHostname && es && n.hostname !== null) {
+    if (ts(n.hostname) !== !0 || !n.hostname.includes(":"))
+      return n.hostname = null, n;
+    if (r.detectIp)
+      return n.isIp = !0, n;
+  }
+  if (r.detectIp && n.hostname !== null) {
+    const l = ts(n.hostname);
+    if (n.isIp = l === !0, n.isIp)
+      return n;
+    if (l === null && r.validateHostname && r.extractHostname)
+      return n.hostname = null, n;
+  }
+  if (r.validateHostname && r.extractHostname && n.hostname !== null && // Skip the re-scan when `url` was already validated and extractHostname
+  // returned it unchanged (same reference => identical string, still valid).
+  !(o && n.hostname === t) && // Skip the re-scan when extractHostname already validated the host inline
+  // (a confirmed-valid simple authority — see extract-hostname.ts).
+  !Za && !dn(n.hostname))
+    return n.hostname = null, n;
+  if (n.hostname === null)
+    return n;
+  const i = a(n.hostname, r, n);
+  return r.extraSuffixes !== null && ic(n.hostname, r, i === !0, n), n.publicSuffix === null || (n.domain = Xi(n.publicSuffix, n.hostname, r)), n;
+}
+function pc(t, e, a) {
+  if (!e.allowPrivateDomains && e.allowIcannDomains && t.length > 3) {
+    const s = t.length - 1, n = t.charCodeAt(s), r = t.charCodeAt(s - 1), o = t.charCodeAt(s - 2), i = t.charCodeAt(s - 3);
+    if (n === 109 && r === 111 && o === 99 && i === 46)
+      return a.isIcann = !0, a.isPrivate = !1, a.publicSuffix = "com", !0;
+    if (n === 103 && r === 114 && o === 111 && i === 46)
+      return a.isIcann = !0, a.isPrivate = !1, a.publicSuffix = "org", !0;
+    if (n === 117 && r === 100 && o === 101 && i === 46)
+      return a.isIcann = !0, a.isPrivate = !1, a.publicSuffix = "edu", !0;
+    if (n === 118 && r === 111 && o === 103 && i === 46)
+      return a.isIcann = !0, a.isPrivate = !1, a.publicSuffix = "gov", !0;
+    if (n === 116 && r === 101 && o === 110 && i === 46)
+      return a.isIcann = !0, a.isPrivate = !1, a.publicSuffix = "net", !0;
+    if (n === 101 && r === 100 && o === 46)
+      return a.isIcann = !0, a.isPrivate = !1, a.publicSuffix = "de", !0;
+  }
+  return !1;
+}
+const Xe = /* @__PURE__ */ new Uint8Array([1, 2, 1, 1, 1, 1, 1, 1, 2, 0, 1, 1, 1, 1, 2, 2, 2, 0, 2, 2, 2, 2, 0, 2, 2, 2, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 0, 2, 0, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 2, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 0, 0, 2, 0, 0, 0, 1, 1, 1, 0, 2, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2, 2, 0, 0, 2, 2, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 2, 1, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 2, 2, 0, 0, 2, 0, 0, 2, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 1, 0, 2, 2, 0, 0, 0, 2, 0, 1, 1, 0, 2, 0, 2, 2, 2, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 2, 2, 0, 2, 2, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 0, 2, 2, 0, 2, 2, 2, 2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 2, 2, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 2, 2, 0, 0, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 1, 2, 1, 1, 1, 2, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 2, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0]), ca = /* @__PURE__ */ new Uint16Array([0, 0, 0, 10, 11, 18, 106, 111, 117, 118, 119, 129, 135, 142, 151, 152, 153, 154, 155, 156, 158, 159, 161, 162, 163, 165, 167, 250, 263, 265, 266, 267, 282, 284, 291, 292, 295, 296, 297, 300, 302, 321, 322, 324, 333, 338, 355, 356, 359, 360, 362, 364, 400, 401, 403, 406, 407, 411, 413, 417, 420, 452, 455, 468, 469, 477, 478, 480, 490, 504, 505, 506, 507, 516, 517, 554, 559, 575, 595, 601, 643, 645, 646, 647, 648, 675, 702, 703, 851, 857, 860, 861, 862, 870, 875, 884, 906, 907, 908, 909, 910, 911, 912, 932, 934, 935, 938, 940, 941, 943, 945, 960, 977, 982, 983, 985, 986, 987, 988, 989, 991, 994, 999, 1e3, 1001, 1003, 1004, 1007, 1010, 1011, 1012, 1025, 1027, 1039, 1050, 1058, 1060, 1102, 1105, 1109, 1110, 1112, 1115, 1126, 1128, 1138, 1140, 1146, 1148, 1149, 1151, 1154, 1155, 1156, 1209, 1211, 1213, 1233, 1234, 1235, 1236, 1238, 1249, 1280, 1291, 1292, 1305, 1315, 1324, 1332, 1333, 1338, 1352, 1363, 1375, 1387, 1401, 1402, 1413, 1447, 1448, 1449, 1465, 1481, 1493, 1566, 1567, 1569, 1570, 1606, 1625, 1626, 1627, 1628, 1630, 1631, 1632, 1635, 1639, 1642, 1644, 1678, 1679, 1687, 1688, 1689, 1690, 1691, 1693, 1695, 1697, 1698, 1702, 1703, 1704, 1706, 1708, 1709, 1711, 1712, 1713, 1724, 1726, 1727, 1731, 1732, 1735, 1742, 1743, 1748, 1752, 1753, 1755, 1756, 1757, 1758, 1759, 1760, 1761, 1762, 1763, 1764, 1765, 1766, 1767, 1768, 1770, 1771, 1772, 1773, 2242, 2245, 2246, 2248, 2255, 2262, 2272, 2276, 2287, 2288, 2289, 2301, 2302, 2304, 2306, 2307, 2314, 2315, 2317, 2318, 2320, 2321, 2322, 2323, 2324, 2399, 2401, 2422, 2423, 2424, 2426, 2427, 2429, 2430, 2485, 2486, 2487, 2494, 2500, 2510, 2520, 2573, 2574, 2575, 2585, 2599, 2600, 2603, 2610, 2611, 2619, 2621, 2622, 2623, 2624, 2635, 2636, 2637, 2639, 2640, 2642, 2643, 2652, 2664, 2670, 2672, 2704, 2705, 2709, 2711, 2712, 2714, 2715, 2727, 2728, 2730, 2738, 2745, 2751, 2756, 2757, 2763, 2766, 2772, 2779, 2786, 2794, 2795, 2796, 2834, 2840, 2844, 2861, 2862, 2867, 2885, 2916, 2934, 2936, 2939, 2947, 2949, 2956, 3008, 3032, 3033, 3034, 3035, 3036, 3037, 3038, 3045, 3046, 3047, 3048, 3049, 3050, 3052, 3053, 3057, 3141, 3154, 3155, 3592, 3596, 3610, 3662, 3690, 3712, 3770, 3792, 3807, 3870, 3921, 3959, 3995, 4020, 4162, 4208, 4259, 4278, 4312, 4327, 4347, 4377, 4408, 4431, 4462, 4492, 4524, 4551, 4626, 4648, 4686, 4696, 4730, 4749, 4775, 4817, 4867, 4893, 4962, 4963, 4965, 4988, 5011, 5047, 5078, 5095, 5152, 5165, 5189, 5218, 5220, 5254, 5270, 5298, 5603, 5612, 5623, 5630, 5647, 5651, 5657, 5658, 5697, 5699, 5706, 5713, 5722, 5729, 5730, 5731, 5744, 5748, 5763, 5764, 5773, 5774, 5783, 5792, 5798, 5800, 5801, 5802, 5840, 5841, 5843, 5851, 5858, 5871, 5875, 5877, 5878, 5884, 5891, 5905, 5915, 5920, 5928, 5936, 5942, 5943, 5947, 5949, 5950, 5962, 6034, 6035, 6036, 6037, 6039, 6040, 6043, 6045, 6048, 6052, 6053, 6054, 6060, 6061, 6062, 6064, 6066, 6068, 6069, 6070, 6073, 6075, 6078, 6079, 6081, 6281, 6288, 6289, 6290, 6300, 6305, 6322, 6336, 6345, 6346, 6347, 6351, 6352, 6354, 6356, 6362, 6363, 6366, 6367, 6369, 6370, 6371, 7271, 7274, 7278, 7296, 7305, 7308, 7315, 7316, 7318, 7319, 7320, 7322, 7374, 7375, 7378, 7379, 7498, 7499, 7510, 7530, 7537, 7540, 7549, 7550, 7551, 7566, 7621, 7813, 7815, 7817, 7818, 7820, 7825, 7838, 7839, 7855, 7862, 7871, 7874, 7877, 7884, 7892, 7896, 7897, 7898, 7912, 7917, 7926, 7927, 7928, 7932, 7967, 7968, 7989, 7996, 8004, 8005, 8010, 8018, 8062, 8063, 8069, 8072, 8086, 8091, 8092, 8095, 8097, 8141, 8142, 8148, 8155, 8156, 8166, 8175, 8190, 8194, 8196, 8248, 8249, 8254, 8255, 8258, 8260, 8261, 8262, 8271, 8285, 8293, 8307, 8318, 8319, 8321, 8323, 8345, 8356, 8362, 8363, 8375, 8387, 8474, 8486, 8493, 8496, 8502, 8527, 8530, 8531, 8532, 8533, 8535, 8538, 8541, 8552, 8554, 8556, 8584, 8658, 8665, 8669, 8670, 8679, 8701, 8702, 8707, 8708, 8790, 8792, 8793, 8794, 8795, 8804, 8808, 8814, 8820, 8826, 8836, 8841, 8842, 8860, 8871, 8877, 8882, 8892, 8898, 8902, 8908, 8914, 10520, 10521, 10522, 10529, 10531]), la = /* @__PURE__ */ new Uint8Array([3, 3, 3, 3, 3, 3, 3, 3, 5, 8, 8, 2, 2, 3, 3, 3, 3, 3, 8, 5, 5, 5, 5, 5, 3, 3, 5, 5, 9, 12, 19, 8, 19, 8, 11, 9, 9, 8, 7, 7, 6, 8, 9, 16, 10, 7, 7, 11, 8, 6, 6, 9, 7, 11, 7, 14, 4, 4, 4, 4, 4, 4, 10, 7, 6, 6, 6, 6, 10, 10, 6, 10, 10, 22, 11, 9, 10, 10, 10, 9, 10, 8, 7, 7, 7, 8, 21, 13, 11, 11, 9, 10, 9, 13, 10, 8, 8, 9, 12, 9, 7, 10, 7, 7, 13, 7, 3, 3, 3, 3, 3, 2, 3, 3, 3, 3, 3, 1, 4, 3, 3, 3, 3, 3, 8, 10, 7, 4, 6, 3, 3, 3, 3, 3, 3, 2, 5, 3, 3, 3, 3, 7, 2, 2, 2, 2, 2, 2, 3, 3, 3, 1, 7, 8, 5, 2, 2, 7, 4, 5, 7, 2, 2, 1, 4, 1, 11, 9, 9, 5, 5, 8, 5, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 5, 5, 5, 11, 9, 9, 8, 9, 9, 9, 13, 7, 7, 14, 7, 6, 6, 6, 6, 7, 6, 6, 6, 6, 6, 6, 10, 7, 11, 9, 4, 4, 4, 4, 4, 4, 6, 6, 6, 6, 10, 13, 6, 6, 8, 7, 10, 10, 9, 9, 7, 9, 8, 8, 9, 8, 7, 10, 6, 9, 9, 10, 9, 10, 7, 8, 1, 9, 10, 12, 12, 12, 10, 9, 9, 10, 10, 9, 9, 1, 1, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 6, 6, 6, 4, 2, 3, 3, 3, 3, 7, 4, 4, 4, 3, 3, 6, 7, 3, 4, 1, 2, 2, 2, 6, 1, 2, 2, 2, 2, 2, 12, 5, 3, 8, 9, 13, 4, 4, 13, 9, 9, 11, 7, 3, 12, 9, 2, 2, 2, 3, 3, 3, 3, 3, 8, 2, 2, 3, 3, 3, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 3, 7, 10, 15, 15, 7, 15, 20, 15, 9, 10, 10, 12, 14, 14, 14, 12, 12, 12, 12, 12, 14, 14, 10, 10, 10, 10, 14, 9, 9, 9, 9, 10, 14, 14, 14, 13, 13, 14, 9, 9, 9, 9, 9, 9, 7, 8, 6, 8, 8, 6, 8, 13, 8, 8, 6, 13, 8, 11, 13, 8, 6, 13, 8, 6, 9, 10, 10, 12, 14, 14, 14, 12, 12, 12, 12, 14, 14, 10, 10, 10, 10, 9, 9, 9, 10, 14, 14, 11, 13, 13, 9, 9, 9, 9, 9, 9, 2, 6, 9, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 2, 3, 3, 3, 3, 3, 3, 7, 7, 2, 3, 2, 2, 5, 3, 3, 3, 3, 3, 3, 4, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 5, 7, 4, 2, 2, 12, 8, 10, 8, 10, 7, 18, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 2, 2, 3, 3, 3, 5, 5, 3, 8, 8, 6, 8, 6, 6, 4, 6, 7, 7, 7, 10, 11, 2, 5, 5, 3, 3, 3, 3, 3, 3, 5, 5, 6, 11, 10, 7, 7, 7, 4, 4, 4, 2, 3, 3, 3, 3, 3, 2, 2, 7, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 7, 7, 7, 11, 7, 6, 9, 6, 6, 8, 10, 8, 6, 8, 13, 4, 4, 4, 4, 4, 10, 8, 11, 8, 8, 8, 10, 10, 7, 5, 4, 4, 4, 10, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2, 2, 2, 2, 5, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 7, 10, 13, 7, 8, 7, 11, 8, 8, 6, 9, 8, 8, 6, 6, 6, 8, 8, 6, 6, 6, 6, 6, 9, 7, 6, 4, 4, 4, 4, 4, 4, 4, 6, 6, 6, 9, 7, 8, 10, 8, 8, 2, 3, 3, 3, 3, 3, 2, 8, 9, 9, 2, 2, 2, 2, 5, 3, 3, 3, 4, 2, 3, 3, 3, 9, 2, 2, 3, 3, 3, 3, 3, 3, 5, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 12, 5, 5, 3, 5, 4, 2, 3, 2, 4, 3, 9, 2, 2, 2, 2, 2, 5, 5, 3, 3, 3, 8, 8, 13, 6, 10, 9, 4, 7, 9, 11, 2, 3, 7, 3, 3, 4, 1, 3, 4, 2, 9, 3, 3, 12, 5, 3, 7, 10, 10, 7, 4, 4, 6, 14, 7, 9, 7, 13, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 8, 15, 4, 4, 2, 3, 3, 3, 7, 4, 9, 9, 2, 3, 3, 3, 5, 3, 2, 2, 7, 2, 7, 6, 6, 7, 2, 4, 2, 2, 2, 2, 2, 2, 8, 8, 8, 9, 5, 2, 3, 3, 3, 3, 3, 3, 10, 7, 4, 4, 4, 4, 3, 4, 2, 3, 3, 3, 3, 3, 10, 7, 4, 4, 4, 4, 2, 3, 3, 3, 3, 10, 7, 4, 4, 4, 4, 3, 9, 6, 6, 6, 9, 13, 9, 2, 2, 2, 8, 7, 9, 5, 3, 3, 3, 5, 5, 13, 12, 9, 10, 7, 7, 8, 7, 8, 6, 11, 12, 7, 10, 4, 4, 4, 7, 8, 11, 6, 7, 9, 8, 7, 10, 8, 9, 15, 7, 11, 8, 5, 4, 7, 2, 3, 3, 3, 2, 14, 10, 2, 14, 10, 2, 14, 3, 9, 13, 13, 10, 14, 16, 17, 11, 2, 14, 2, 14, 3, 9, 13, 10, 14, 16, 17, 11, 14, 10, 14, 2, 7, 3, 10, 7, 14, 10, 2, 14, 10, 9, 9, 17, 6, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 10, 10, 10, 12, 9, 4, 10, 10, 11, 8, 8, 8, 7, 9, 5, 3, 3, 3, 3, 3, 3, 3, 3, 5, 8, 4, 4, 4, 4, 4, 4, 6, 16, 3, 3, 14, 3, 14, 2, 14, 9, 13, 10, 10, 14, 16, 17, 11, 6, 9, 10, 10, 12, 14, 14, 14, 12, 12, 12, 12, 14, 14, 10, 10, 10, 10, 14, 9, 9, 9, 10, 14, 14, 14, 9, 9, 9, 9, 9, 9, 2, 14, 9, 13, 10, 10, 14, 16, 17, 11, 6, 14, 2, 14, 9, 17, 13, 10, 10, 14, 17, 16, 17, 11, 6, 2, 14, 9, 13, 10, 14, 17, 16, 17, 11, 2, 14, 9, 13, 10, 14, 16, 17, 11, 2, 14, 9, 13, 10, 17, 16, 11, 17, 2, 14, 10, 19, 7, 2, 14, 9, 13, 10, 19, 10, 7, 14, 17, 16, 17, 11, 6, 2, 14, 9, 13, 10, 19, 7, 14, 16, 17, 11, 2, 14, 9, 13, 10, 10, 14, 17, 16, 17, 11, 6, 2, 14, 9, 13, 10, 10, 14, 17, 16, 17, 11, 6, 2, 14, 9, 13, 17, 13, 10, 10, 14, 17, 16, 17, 11, 6, 3, 2, 14, 9, 13, 10, 10, 14, 16, 17, 11, 6, 9, 10, 12, 14, 14, 14, 12, 12, 12, 12, 12, 14, 14, 14, 10, 10, 10, 14, 9, 9, 9, 9, 14, 14, 14, 13, 13, 14, 9, 9, 9, 9, 9, 9, 4, 11, 2, 14, 9, 13, 17, 13, 10, 19, 10, 7, 14, 17, 16, 17, 11, 6, 2, 14, 9, 13, 17, 13, 10, 19, 10, 7, 14, 17, 16, 17, 11, 6, 2, 14, 9, 13, 10, 19, 7, 14, 17, 16, 17, 11, 2, 9, 10, 10, 7, 17, 3, 3, 12, 12, 16, 15, 15, 12, 14, 14, 14, 20, 20, 13, 12, 12, 12, 12, 12, 12, 20, 25, 14, 14, 12, 12, 10, 10, 10, 10, 14, 9, 9, 9, 25, 4, 9, 17, 10, 7, 14, 16, 21, 13, 13, 14, 20, 14, 13, 17, 24, 9, 12, 13, 25, 13, 21, 20, 17, 9, 9, 9, 9, 9, 9, 12, 17, 4, 4, 9, 9, 9, 10, 10, 12, 14, 14, 14, 12, 12, 12, 12, 12, 14, 14, 10, 10, 10, 10, 14, 9, 9, 9, 9, 10, 14, 14, 14, 13, 13, 14, 9, 9, 9, 9, 9, 9, 9, 10, 14, 12, 12, 14, 14, 10, 9, 9, 9, 10, 14, 14, 14, 9, 9, 9, 9, 2, 1, 5, 1, 6, 5, 8, 7, 11, 11, 1, 3, 3, 3, 5, 3, 3, 4, 8, 9, 10, 10, 12, 14, 14, 14, 12, 12, 12, 12, 14, 14, 10, 10, 10, 10, 14, 9, 9, 9, 10, 14, 14, 14, 13, 13, 14, 9, 9, 9, 9, 9, 9, 7, 4, 4, 4, 4, 4, 4, 4, 4, 10, 2, 2, 6, 7, 6, 2, 3, 2, 3, 6, 2, 7, 6, 10, 7, 4, 9, 12, 6, 14, 4, 12, 7, 2, 2, 1, 2, 7, 6, 4, 4, 4, 6, 8, 8, 7, 2, 2, 13, 2, 2, 2, 2, 6, 2, 8, 12, 2, 7, 7, 6, 8, 10, 12, 2, 2, 2, 3, 3, 13, 2, 2, 3, 3, 6, 7, 6, 4, 5, 6, 3, 3, 3, 3, 4, 16, 8, 5, 4, 3, 3, 3, 5, 7, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 11, 12, 7, 7, 13, 9, 10, 17, 12, 8, 9, 7, 17, 17, 8, 5, 12, 10, 13, 14, 5, 5, 5, 13, 5, 5, 5, 3, 3, 3, 5, 16, 5, 5, 5, 5, 7, 12, 14, 8, 12, 8, 10, 12, 9, 11, 7, 9, 7, 10, 7, 13, 13, 9, 7, 12, 8, 17, 7, 7, 16, 10, 13, 13, 8, 10, 10, 14, 17, 7, 16, 16, 15, 8, 10, 10, 12, 17, 17, 7, 17, 14, 7, 10, 17, 8, 7, 7, 7, 8, 15, 15, 7, 14, 10, 10, 10, 11, 11, 7, 7, 13, 8, 10, 7, 16, 7, 8, 7, 14, 17, 12, 10, 11, 21, 8, 9, 7, 13, 9, 8, 6, 13, 6, 12, 7, 6, 13, 10, 10, 10, 8, 18, 9, 17, 13, 10, 12, 6, 13, 6, 11, 8, 13, 10, 13, 18, 10, 13, 11, 13, 8, 16, 7, 10, 8, 16, 12, 10, 8, 8, 14, 11, 8, 15, 8, 8, 7, 7, 12, 7, 8, 9, 14, 15, 8, 9, 10, 9, 15, 7, 8, 8, 12, 13, 12, 9, 10, 15, 13, 7, 10, 10, 20, 7, 6, 9, 6, 6, 14, 11, 14, 11, 16, 12, 9, 10, 16, 16, 12, 7, 11, 28, 8, 11, 10, 7, 21, 8, 7, 9, 4, 4, 4, 17, 7, 8, 6, 9, 6, 6, 13, 6, 6, 6, 6, 18, 20, 14, 8, 11, 12, 9, 10, 13, 15, 15, 19, 8, 9, 12, 7, 10, 16, 12, 9, 9, 9, 14, 12, 11, 10, 9, 12, 11, 18, 9, 9, 9, 10, 7, 7, 16, 8, 9, 7, 13, 12, 10, 14, 18, 7, 8, 11, 10, 7, 7, 8, 8, 13, 7, 7, 7, 11, 15, 13, 11, 7, 8, 15, 11, 7, 8, 18, 8, 14, 13, 18, 15, 10, 12, 12, 9, 7, 11, 11, 8, 7, 10, 8, 14, 12, 10, 18, 7, 10, 9, 7, 8, 13, 10, 14, 10, 8, 8, 23, 7, 7, 11, 12, 12, 17, 7, 7, 11, 11, 17, 16, 16, 25, 7, 8, 11, 14, 14, 8, 10, 7, 15, 7, 16, 16, 13, 9, 11, 9, 15, 15, 11, 11, 7, 7, 14, 7, 9, 7, 7, 16, 10, 13, 10, 11, 14, 7, 11, 10, 11, 7, 11, 10, 11, 15, 10, 11, 15, 10, 12, 10, 14, 13, 11, 11, 12, 13, 10, 7, 13, 16, 12, 21, 15, 9, 10, 10, 7, 11, 14, 17, 7, 7, 8, 11, 13, 12, 8, 15, 14, 14, 8, 17, 12, 10, 10, 7, 9, 19, 11, 7, 10, 7, 11, 18, 7, 11, 7, 12, 11, 8, 8, 14, 12, 7, 8, 15, 3, 7, 7, 5, 2, 9, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 2, 5, 3, 3, 3, 3, 3, 3, 4, 4, 3, 3, 3, 3, 3, 3, 5, 11, 6, 4, 7, 10, 7, 7, 11, 1, 10, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 5, 7, 3, 5, 6, 3, 3, 5, 2, 2, 5, 3, 4, 13, 11, 3, 3, 6, 3, 5, 14, 2, 2, 3, 8, 2, 2, 12, 5, 18, 5, 3, 3, 3, 3, 16, 5, 5, 5, 10, 7, 13, 12, 13, 9, 12, 14, 19, 9, 9, 21, 9, 9, 10, 6, 9, 6, 15, 10, 6, 12, 8, 6, 10, 15, 4, 4, 6, 6, 9, 9, 12, 16, 14, 23, 7, 7, 7, 14, 9, 7, 7, 11, 14, 10, 7, 10, 10, 10, 12, 6, 11, 10, 13, 11, 15, 11, 7, 12, 10, 3, 7, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 4, 3, 7, 5, 1, 5, 2, 2, 2, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 5, 5, 10, 9, 11, 8, 7, 12, 8, 9, 7, 6, 13, 11, 6, 13, 7, 9, 9, 4, 4, 4, 4, 4, 6, 10, 7, 8, 13, 11, 8, 8, 9, 14, 7, 14, 10, 7, 9, 7, 7, 9, 6, 9, 2, 12, 5, 3, 3, 13, 4, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 5, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 9, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 2, 2, 2, 5, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 1, 7, 6, 4, 12, 3, 3, 3, 3, 3, 8, 7, 3, 3, 3, 3, 3, 3, 4, 4, 11, 15, 14, 2, 8, 3, 5, 5, 8, 10, 8, 6, 4, 7, 17, 7, 4, 5, 2, 6, 3, 5, 4, 2, 2, 12, 5, 5, 3, 15, 13, 8, 11, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 5, 3, 3, 3, 3, 4, 2, 3, 18, 2, 12, 5, 3, 3, 3, 3, 3, 5, 16, 8, 8, 9, 6, 6, 4, 4, 4, 4, 31, 6, 6, 10, 11, 21, 10, 9, 7, 10, 7, 7, 5, 2, 4, 4, 4, 4, 6, 5, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 6, 6, 4, 6, 2, 2, 2, 5, 3, 3, 3, 7, 7, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 3, 3, 3, 3, 8, 2, 3, 3, 3, 3, 3, 5, 9, 11, 3, 3, 3, 3, 4, 4, 3, 3, 3, 3, 3, 5, 10, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 2, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 11, 10, 10, 10, 10, 10, 11, 10, 11, 10, 11, 10, 9, 9, 11, 3, 3, 3, 3, 3, 3, 2, 2, 3, 3, 5, 5, 5, 3, 7, 8, 7, 6, 6, 11, 4, 4, 4, 4, 7, 8, 9, 9, 2, 3, 7, 4, 4, 2, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 2, 2, 5, 5, 5, 5, 5, 3, 3, 5, 5, 5, 7, 7, 6, 6, 6, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 6, 6, 8, 8, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 6, 9, 12, 3, 7, 10, 7, 2, 2, 3, 3, 3, 3, 3, 4, 3, 3, 2, 2, 2, 2, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 8, 8, 6, 6, 8, 6, 7, 4, 4, 4, 4, 4, 4, 6, 7, 5, 5, 20, 19, 8, 10, 9, 7, 10, 6, 8, 11, 6, 6, 6, 6, 13, 12, 8, 6, 7, 14, 11, 9, 2, 5, 3, 6, 2, 3, 2, 2, 2, 2, 2, 2, 2, 5, 4, 3, 7, 6, 4, 7, 4, 3, 6, 4, 7, 2, 2, 7, 7, 7, 5, 5, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 9, 10, 10, 10, 11, 7, 8, 20, 7, 9, 8, 9, 8, 12, 6, 6, 6, 8, 9, 8, 12, 6, 6, 8, 13, 10, 12, 6, 6, 7, 7, 9, 6, 4, 4, 4, 4, 4, 4, 10, 6, 6, 6, 7, 14, 11, 10, 7, 8, 10, 8, 11, 14, 11, 11, 9, 7, 9, 8, 11, 13, 9, 17, 10, 9, 2, 2, 2, 9, 3, 3, 3, 3, 15, 14, 9, 5, 5, 2, 8, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 15, 12, 22, 19, 17, 18, 18, 19, 21, 7, 16, 16, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 9, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 7, 16, 11, 11, 7, 7, 7, 7, 17, 7, 8, 12, 15, 9, 19, 7, 19, 8, 21, 11, 12, 19, 14, 22, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 16, 16, 19, 24, 12, 7, 14, 7, 12, 7, 8, 10, 10, 13, 7, 12, 12, 7, 7, 10, 18, 15, 12, 16, 7, 14, 12, 17, 10, 16, 17, 12, 17, 25, 7, 7, 7, 13, 6, 9, 6, 9, 18, 6, 6, 11, 20, 10, 6, 6, 6, 6, 6, 6, 17, 6, 6, 6, 15, 6, 6, 6, 6, 6, 8, 14, 11, 12, 11, 15, 13, 19, 17, 21, 7, 18, 8, 13, 13, 8, 12, 8, 6, 6, 13, 6, 15, 15, 16, 6, 6, 16, 6, 6, 6, 14, 6, 18, 6, 6, 6, 17, 18, 9, 13, 15, 8, 19, 8, 15, 15, 18, 14, 16, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 6, 11, 10, 11, 6, 21, 23, 12, 17, 12, 11, 14, 13, 22, 15, 15, 11, 12, 14, 12, 7, 12, 8, 12, 14, 12, 18, 10, 8, 16, 19, 17, 12, 14, 15, 8, 19, 17, 12, 13, 13, 15, 18, 13, 23, 24, 23, 21, 17, 24, 8, 21, 8, 14, 14, 16, 20, 14, 8, 8, 15, 20, 8, 19, 21, 9, 8, 13, 12, 13, 15, 11, 8, 11, 9, 9, 8, 11, 8, 21, 14, 21, 15, 15, 13, 7, 19, 7, 7, 7, 7, 7, 7, 16, 12, 17, 18, 7, 7, 11, 11, 7, 9, 9, 2, 2, 3, 3, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 5, 5, 5, 5, 5, 5, 5, 5, 3, 3, 10, 10, 7, 9, 7, 7, 7, 6, 8, 6, 6, 6, 6, 6, 6, 6, 7, 6, 8, 6, 6, 9, 7, 7, 7, 4, 4, 4, 4, 4, 4, 4, 4, 8, 9, 8, 7, 8, 7, 8, 10, 7, 5, 5, 5, 5, 5, 5, 3, 9, 7, 7, 8, 6, 6, 6, 6, 6, 6, 6, 6, 9, 6, 6, 9, 11, 13, 7, 8, 9, 9, 5, 5, 5, 7, 8, 6, 6, 6, 6, 6, 6, 6, 7, 8, 9, 7, 10, 9, 10, 7, 8, 5, 5, 5, 5, 5, 5, 7, 7, 9, 8, 7, 7, 6, 6, 6, 6, 6, 6, 10, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 9, 10, 4, 4, 4, 4, 8, 7, 7, 10, 10, 9, 8, 8, 15, 9, 8, 8, 8, 8, 8, 9, 10, 9, 10, 7, 8, 13, 5, 5, 5, 5, 5, 3, 3, 7, 7, 8, 6, 6, 6, 4, 4, 11, 9, 7, 8, 9, 10, 7, 5, 5, 5, 5, 5, 3, 3, 7, 6, 6, 13, 7, 9, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 7, 8, 7, 8, 13, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 8, 8, 6, 6, 6, 6, 7, 6, 7, 6, 6, 9, 7, 4, 4, 4, 4, 4, 4, 4, 7, 8, 7, 8, 9, 8, 8, 8, 7, 10, 7, 8, 5, 5, 5, 5, 5, 5, 5, 5, 3, 7, 7, 7, 7, 9, 7, 10, 9, 6, 6, 6, 6, 6, 8, 8, 6, 6, 6, 7, 6, 6, 6, 9, 9, 4, 4, 13, 7, 10, 9, 9, 12, 7, 8, 8, 10, 8, 8, 8, 8, 8, 8, 5, 5, 5, 5, 3, 7, 7, 11, 7, 9, 8, 8, 6, 6, 10, 6, 8, 8, 8, 6, 7, 6, 6, 12, 4, 4, 4, 4, 4, 4, 4, 4, 4, 9, 8, 8, 16, 8, 9, 8, 7, 5, 5, 5, 5, 5, 3, 3, 7, 7, 7, 10, 15, 8, 9, 8, 9, 9, 6, 6, 6, 6, 6, 6, 7, 4, 8, 7, 8, 8, 7, 8, 11, 8, 5, 5, 5, 5, 5, 3, 7, 7, 6, 11, 16, 7, 6, 4, 4, 4, 4, 9, 9, 8, 8, 8, 13, 12, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 11, 7, 8, 8, 9, 13, 7, 7, 7, 9, 8, 8, 9, 12, 7, 12, 7, 12, 8, 7, 10, 12, 9, 9, 6, 6, 8, 8, 6, 6, 6, 6, 6, 6, 6, 9, 8, 9, 11, 8, 6, 6, 6, 6, 6, 12, 7, 6, 6, 6, 9, 7, 7, 6, 6, 6, 6, 6, 11, 9, 6, 6, 6, 6, 6, 7, 9, 4, 4, 4, 4, 4, 4, 4, 4, 9, 9, 9, 9, 7, 7, 7, 7, 7, 11, 7, 7, 8, 8, 8, 8, 8, 8, 9, 8, 9, 9, 7, 7, 11, 11, 7, 12, 8, 8, 8, 8, 8, 7, 8, 8, 8, 8, 8, 13, 12, 8, 8, 8, 8, 7, 7, 7, 9, 5, 5, 5, 5, 5, 5, 5, 3, 3, 7, 7, 11, 7, 8, 8, 8, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 10, 11, 6, 7, 9, 4, 4, 4, 4, 4, 4, 9, 9, 8, 9, 8, 8, 8, 7, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 3, 11, 7, 7, 7, 9, 6, 6, 11, 8, 10, 6, 6, 6, 12, 8, 8, 7, 6, 6, 8, 7, 4, 4, 4, 4, 4, 4, 4, 4, 9, 10, 9, 9, 8, 10, 9, 11, 8, 5, 5, 5, 7, 6, 6, 8, 7, 4, 4, 4, 4, 8, 7, 7, 8, 7, 8, 8, 5, 5, 5, 5, 7, 7, 8, 8, 8, 6, 6, 6, 6, 6, 10, 8, 9, 13, 6, 7, 6, 6, 8, 7, 8, 4, 4, 4, 4, 11, 8, 8, 8, 10, 5, 5, 8, 7, 8, 13, 8, 7, 6, 8, 6, 9, 7, 8, 7, 5, 5, 5, 5, 5, 5, 3, 3, 7, 8, 9, 6, 4, 8, 10, 10, 8, 12, 9, 13, 2, 7, 5, 5, 5, 5, 5, 7, 7, 10, 6, 6, 6, 6, 6, 6, 6, 8, 4, 4, 9, 8, 8, 8, 14, 8, 8, 8, 9, 8, 5, 5, 5, 5, 5, 3, 3, 9, 6, 6, 6, 6, 10, 12, 6, 6, 6, 6, 6, 6, 6, 4, 4, 4, 4, 11, 8, 7, 8, 8, 8, 5, 5, 3, 3, 3, 3, 7, 7, 6, 8, 6, 8, 11, 7, 6, 6, 6, 7, 4, 8, 11, 9, 10, 5, 5, 5, 3, 3, 3, 7, 7, 8, 9, 8, 15, 9, 6, 6, 6, 6, 6, 6, 11, 11, 4, 4, 4, 4, 4, 7, 9, 9, 10, 8, 7, 5, 5, 5, 5, 5, 5, 3, 3, 8, 6, 6, 6, 6, 6, 6, 6, 6, 6, 9, 7, 4, 4, 4, 4, 4, 9, 9, 8, 8, 10, 13, 5, 5, 5, 3, 17, 7, 7, 7, 7, 7, 8, 6, 8, 13, 6, 6, 6, 6, 6, 6, 6, 6, 4, 4, 4, 9, 10, 8, 8, 8, 5, 5, 5, 5, 3, 7, 7, 7, 8, 8, 6, 6, 6, 8, 8, 8, 9, 10, 8, 4, 8, 10, 9, 8, 8, 8, 9, 13, 10, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 3, 7, 8, 9, 9, 7, 7, 7, 10, 9, 9, 8, 9, 8, 8, 8, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 8, 12, 6, 6, 6, 6, 6, 6, 6, 6, 6, 12, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 11, 8, 8, 9, 9, 10, 8, 9, 7, 7, 5, 5, 5, 5, 5, 5, 3, 7, 8, 7, 6, 6, 8, 6, 6, 10, 4, 7, 8, 9, 12, 8, 7, 7, 5, 5, 5, 5, 5, 5, 3, 3, 7, 14, 7, 9, 8, 8, 6, 6, 8, 12, 12, 6, 6, 7, 7, 10, 4, 4, 4, 4, 4, 9, 9, 14, 9, 13, 8, 7, 5, 5, 5, 6, 6, 6, 7, 4, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 3, 3, 7, 7, 7, 8, 6, 6, 6, 6, 6, 6, 12, 6, 6, 6, 6, 4, 4, 9, 9, 8, 8, 11, 7, 7, 7, 5, 5, 5, 3, 9, 8, 6, 6, 7, 4, 4, 4, 4, 4, 4, 8, 8, 11, 5, 5, 5, 7, 7, 7, 9, 6, 6, 6, 6, 6, 6, 9, 8, 4, 4, 4, 4, 7, 12, 9, 8, 8, 8, 7, 10, 10, 5, 5, 5, 5, 5, 5, 5, 3, 11, 14, 8, 7, 8, 8, 6, 6, 6, 6, 6, 8, 7, 6, 6, 6, 7, 6, 8, 9, 4, 4, 4, 7, 8, 9, 7, 9, 7, 7, 9, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 11, 3, 9, 7, 7, 12, 14, 8, 6, 6, 12, 11, 8, 6, 6, 6, 6, 6, 6, 6, 6, 6, 15, 7, 4, 4, 4, 16, 9, 9, 9, 8, 9, 9, 9, 9, 9, 8, 8, 8, 13, 11, 8, 5, 5, 5, 5, 3, 7, 6, 6, 8, 8, 8, 6, 6, 7, 10, 7, 4, 4, 4, 4, 9, 7, 8, 7, 7, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 7, 7, 7, 9, 6, 6, 6, 6, 6, 8, 8, 7, 7, 9, 6, 6, 6, 7, 6, 6, 6, 6, 6, 15, 4, 4, 4, 4, 4, 8, 8, 7, 8, 12, 9, 8, 8, 8, 8, 8, 9, 8, 8, 10, 8, 8, 8, 8, 16, 9, 10, 2, 5, 5, 5, 5, 5, 5, 5, 9, 7, 6, 8, 9, 4, 4, 4, 4, 4, 7, 8, 8, 8, 9, 8, 11, 10, 5, 5, 5, 5, 3, 7, 8, 6, 6, 6, 6, 6, 8, 6, 6, 6, 6, 4, 12, 10, 12, 7, 7, 7, 7, 7, 7, 7, 5, 5, 5, 5, 3, 3, 7, 7, 10, 8, 9, 7, 6, 10, 7, 6, 6, 4, 4, 8, 9, 7, 9, 9, 9, 9, 8, 8, 8, 8, 10, 5, 5, 5, 5, 5, 5, 8, 7, 6, 6, 6, 10, 6, 7, 10, 7, 4, 4, 4, 4, 4, 4, 4, 12, 9, 10, 7, 7, 10, 8, 10, 5, 12, 9, 6, 6, 6, 6, 6, 7, 6, 4, 4, 4, 10, 9, 9, 8, 7, 7, 5, 5, 5, 5, 5, 5, 3, 3, 13, 7, 7, 9, 7, 7, 7, 8, 9, 9, 7, 8, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 13, 9, 15, 15, 4, 4, 4, 4, 4, 10, 10, 9, 8, 9, 8, 8, 9, 7, 8, 7, 8, 5, 5, 7, 6, 6, 6, 4, 4, 4, 7, 8, 11, 8, 5, 5, 5, 5, 5, 5, 5, 7, 6, 6, 6, 6, 6, 6, 9, 11, 10, 7, 4, 4, 4, 9, 8, 8, 5, 5, 5, 5, 5, 9, 9, 6, 6, 6, 6, 6, 6, 6, 9, 9, 4, 4, 4, 4, 8, 8, 8, 9, 9, 8, 8, 8, 13, 2, 4, 2, 7, 5, 5, 5, 5, 5, 5, 9, 9, 6, 6, 6, 6, 10, 8, 8, 8, 6, 6, 6, 4, 4, 9, 8, 10, 8, 9, 8, 8, 8, 9, 8, 8, 5, 3, 3, 3, 11, 6, 6, 6, 7, 6, 6, 6, 4, 4, 9, 8, 5, 5, 5, 5, 5, 3, 11, 8, 6, 6, 6, 6, 6, 9, 7, 4, 4, 14, 10, 9, 8, 12, 8, 8, 8, 11, 15, 8, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 11, 11, 11, 10, 10, 7, 7, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 3, 3, 7, 11, 7, 7, 11, 11, 7, 8, 9, 10, 7, 7, 9, 9, 9, 9, 7, 7, 10, 8, 13, 8, 8, 8, 8, 11, 10, 6, 6, 8, 10, 11, 14, 14, 6, 6, 6, 6, 6, 6, 9, 11, 7, 7, 6, 8, 12, 11, 11, 6, 6, 10, 6, 6, 6, 6, 6, 10, 7, 7, 6, 6, 11, 6, 6, 6, 11, 8, 9, 7, 6, 10, 11, 9, 10, 11, 7, 11, 8, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 6, 6, 8, 9, 10, 9, 6, 6, 6, 10, 6, 6, 6, 6, 11, 10, 11, 10, 9, 8, 7, 7, 7, 7, 11, 14, 8, 10, 9, 9, 8, 8, 7, 11, 8, 8, 8, 11, 11, 10, 10, 9, 10, 8, 11, 10, 8, 11, 9, 12, 8, 10, 8, 11, 8, 9, 9, 11, 11, 10, 11, 13, 8, 7, 8, 8, 9, 7, 8, 8, 8, 8, 7, 8, 2, 2, 2, 2, 2, 2, 2, 4, 4, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 2, 3, 3, 3, 3, 3, 3, 3, 3, 8, 6, 4, 4, 4, 11, 7, 11, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 6, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 5, 5, 5, 5, 3, 3, 3, 3, 8, 7, 7, 8, 8, 4, 8, 7, 7, 7, 9, 7, 8, 9, 8, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 6, 3, 3, 3, 3, 3, 3, 3, 3, 4, 2, 2, 3, 3, 3, 3, 3, 3, 4, 5, 5, 3, 3, 8, 6, 8, 6, 9, 4, 4, 10, 7, 3, 3, 3, 7, 2, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 3, 2, 2, 2, 3, 3, 3, 3, 3, 4, 10, 2, 3, 3, 3, 3, 3, 3, 3, 4, 2, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 3, 3, 3, 5, 2, 4, 2, 6, 2, 2, 9, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5, 9, 8, 7, 9, 6, 6, 11, 4, 4, 4, 4, 4, 4, 4, 4, 6, 6, 7, 7, 11, 8, 8, 6, 5, 11, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 2, 2, 3, 3, 3, 3, 3, 3, 6, 4, 4, 4, 4, 3, 3, 3, 3, 5, 7, 2, 3, 3, 3, 3, 3, 8, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 6, 4, 4, 4, 4, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 2, 2, 3, 3, 3, 3, 3, 3, 2, 3, 3, 3, 3, 3, 6, 3, 3, 8, 10, 3, 4, 4, 1, 1, 1, 1, 1, 1, 1, 8, 9, 10, 7, 7, 1, 14, 18, 13, 18, 13, 10, 10, 16, 13, 18, 16, 13, 16, 18, 13, 22, 16, 16, 16, 14, 21, 16, 9, 14, 16, 9, 9, 14, 10, 10, 14, 12, 14, 19, 12, 11, 18, 13, 17, 15, 15, 15, 15, 16, 14, 13, 19, 18, 15, 19, 18, 12, 18, 12, 11, 20, 14, 15, 10, 17, 17, 16, 19, 20, 21, 15, 13, 16, 15, 15, 15, 1, 1, 3, 8, 7, 7, 8, 8, 8, 1, 6, 1, 1, 6, 3, 3, 4, 7, 3, 3, 5, 5, 4, 4, 4, 4, 4, 2, 7, 7, 8, 12, 3, 4, 5, 1, 3, 4, 4, 10, 4, 3, 3, 3, 8, 7, 7, 2, 2, 2, 2, 2, 2, 2, 2, 2, 12, 9, 20, 7, 5, 5, 5, 9, 13, 5, 5, 5, 5, 5, 3, 3, 3, 3, 16, 5, 5, 5, 13, 7, 8, 8, 11, 8, 7, 9, 7, 11, 12, 9, 9, 8, 8, 11, 10, 14, 7, 12, 10, 11, 13, 7, 9, 11, 17, 17, 14, 13, 7, 8, 7, 10, 10, 7, 16, 13, 7, 8, 17, 12, 9, 8, 6, 7, 10, 6, 6, 12, 6, 8, 10, 8, 8, 8, 6, 8, 6, 14, 6, 6, 6, 13, 6, 10, 6, 6, 7, 14, 8, 6, 6, 10, 11, 10, 9, 9, 7, 7, 6, 6, 6, 9, 9, 7, 9, 10, 9, 13, 12, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 6, 6, 6, 8, 8, 6, 8, 9, 10, 9, 7, 10, 10, 8, 7, 8, 7, 10, 12, 9, 8, 10, 15, 8, 7, 8, 8, 7, 7, 15, 13, 7, 10, 9, 14, 18, 16, 7, 24, 7, 8, 10, 11, 16, 8, 14, 7, 9, 9, 9, 13, 19, 14, 15, 14, 11, 7, 13, 9, 10, 7, 13, 9, 10, 11, 12, 8, 9, 2, 3, 5, 8, 7, 4, 4, 15, 10, 5, 3, 3, 3, 3, 3, 5, 4, 4, 4, 2, 2, 2, 2, 2, 1, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 2, 12, 5, 3, 8, 10, 15, 6, 7, 2, 3, 2, 5, 5, 12, 2, 5, 5, 5, 5, 2, 2, 5, 5, 12, 9, 5, 2, 2, 9, 5, 5, 12, 12, 5, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 9, 12, 5, 8, 8, 9, 5, 5, 5, 8, 19, 7, 16, 15, 14, 9, 9, 9, 9, 7, 11, 11, 11, 7, 14, 10, 10, 5, 5, 5, 5, 5, 5, 5, 5, 5, 15, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 9, 9, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 14, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 15, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5, 5, 5, 5, 5, 12, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 9, 9, 12, 9, 9, 12, 12, 12, 15, 7, 11, 7, 14, 11, 18, 13, 8, 18, 15, 18, 12, 14, 12, 8, 8, 8, 8, 9, 9, 9, 12, 7, 10, 10, 8, 8, 12, 12, 12, 7, 12, 12, 9, 7, 7, 7, 7, 7, 8, 15, 12, 9, 10, 10, 7, 10, 10, 13, 11, 10, 9, 22, 11, 9, 8, 8, 8, 8, 8, 13, 18, 13, 9, 15, 19, 9, 7, 7, 10, 7, 7, 7, 11, 8, 13, 17, 7, 7, 10, 10, 10, 7, 20, 16, 7, 7, 7, 7, 7, 7, 11, 21, 12, 12, 13, 11, 14, 16, 8, 8, 13, 11, 7, 7, 13, 7, 7, 14, 15, 15, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 13, 10, 18, 6, 6, 6, 6, 6, 6, 6, 6, 6, 11, 8, 8, 12, 12, 11, 11, 8, 12, 9, 9, 9, 13, 13, 9, 9, 9, 9, 9, 9, 6, 10, 12, 6, 6, 6, 6, 17, 11, 7, 7, 7, 7, 14, 14, 12, 6, 7, 7, 6, 6, 15, 10, 13, 10, 6, 8, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 13, 9, 9, 15, 13, 6, 12, 12, 6, 19, 11, 10, 7, 7, 16, 8, 19, 17, 9, 9, 9, 9, 9, 6, 6, 6, 10, 8, 16, 8, 6, 6, 9, 6, 6, 6, 6, 6, 6, 6, 6, 8, 8, 8, 6, 7, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 14, 6, 6, 6, 6, 20, 6, 9, 6, 14, 9, 9, 9, 6, 9, 8, 8, 12, 9, 8, 8, 8, 8, 7, 8, 12, 7, 8, 8, 8, 6, 8, 6, 6, 6, 6, 6, 6, 6, 9, 8, 8, 6, 6, 13, 9, 12, 13, 12, 14, 13, 12, 11, 11, 6, 8, 8, 8, 6, 13, 12, 11, 11, 12, 6, 11, 12, 11, 13, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 15, 6, 6, 6, 6, 6, 6, 6, 13, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 8, 8, 8, 8, 6, 18, 6, 12, 13, 13, 13, 9, 10, 15, 9, 12, 6, 6, 6, 6, 6, 6, 6, 6, 9, 15, 10, 9, 10, 13, 9, 19, 8, 18, 17, 10, 10, 8, 8, 6, 6, 6, 6, 6, 6, 10, 14, 8, 16, 16, 9, 8, 15, 8, 8, 10, 12, 14, 7, 7, 8, 8, 7, 7, 7, 7, 8, 13, 13, 11, 9, 9, 9, 12, 10, 17, 8, 11, 9, 7, 7, 14, 8, 14, 14, 7, 7, 7, 7, 7, 7, 14, 7, 7, 7, 7, 7, 10, 10, 8, 14, 7, 7, 7, 7, 8, 8, 8, 8, 8, 17, 9, 7, 15, 7, 8, 12, 7, 9, 14, 7, 7, 7, 9, 13, 8, 14, 7, 16, 18, 13, 15, 14, 12, 13, 10, 15, 9, 7, 7, 7, 10, 13, 15, 15, 9, 9, 9, 9, 19, 11, 7, 11, 11, 13, 8, 8, 8, 8, 7, 12, 19, 17, 9, 9, 13, 7, 7, 7, 9, 7, 7, 7, 12, 13, 15, 10, 8, 8, 14, 15, 12, 13, 13, 8, 12, 14, 7, 11, 7, 14, 15, 13, 12, 8, 8, 8, 8, 11, 13, 15, 15, 8, 13, 12, 8, 8, 8, 13, 10, 16, 14, 11, 8, 8, 12, 12, 9, 15, 15, 12, 12, 13, 8, 8, 9, 12, 13, 9, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 11, 12, 11, 7, 14, 7, 13, 13, 13, 12, 18, 16, 7, 12, 11, 10, 10, 15, 9, 9, 9, 21, 7, 7, 7, 11, 16, 8, 8, 11, 11, 7, 7, 7, 7, 7, 19, 7, 7, 7, 7, 7, 7, 7, 7, 7, 12, 8, 9, 12, 14, 11, 9, 9, 9, 22, 12, 3, 3, 4, 8, 8, 15, 4, 2, 2, 5, 5, 3, 3, 3, 3, 3, 3, 6, 6, 4, 4, 4, 12, 7, 10, 2, 3, 3, 3, 3, 3, 3, 3, 6, 7, 3, 7, 5, 14, 4, 4, 4, 7, 10, 4, 1, 3, 3, 6, 2, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 4, 2, 2, 5, 3, 4, 2, 2, 2, 2, 2, 2, 2, 11, 5, 5, 5, 11, 5, 5, 3, 5, 5, 5, 5, 11, 14, 13, 9, 11, 9, 12, 8, 11, 11, 8, 11, 16, 9, 9, 7, 10, 9, 12, 8, 15, 6, 6, 7, 6, 6, 13, 10, 8, 11, 8, 6, 6, 6, 12, 16, 6, 11, 7, 8, 9, 18, 6, 6, 9, 4, 4, 6, 13, 6, 6, 6, 6, 8, 8, 9, 16, 7, 7, 14, 7, 8, 8, 8, 7, 7, 7, 7, 7, 7, 15, 13, 7, 10, 7, 7, 10, 12, 16, 15, 7, 9, 9, 14, 11, 11, 10, 9, 10, 8, 12, 7, 8, 7, 7, 10, 12, 7, 12, 8, 7, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5, 3, 3, 5, 5, 5, 10, 8, 7, 4, 4, 4, 8, 7, 10, 9, 7, 9, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 1, 3, 3, 3, 3, 3, 3, 3, 7, 4, 5, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 5, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 6, 6, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 9, 8, 2, 2, 2, 8, 12, 7, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5, 7, 11, 9, 8, 8, 8, 7, 8, 9, 7, 7, 9, 7, 7, 7, 10, 7, 7, 10, 9, 10, 6, 6, 6, 6, 6, 6, 15, 7, 8, 9, 9, 8, 6, 6, 10, 9, 6, 8, 13, 9, 7, 6, 6, 6, 6, 6, 6, 12, 6, 6, 7, 6, 7, 6, 6, 6, 10, 10, 7, 6, 6, 6, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 6, 14, 6, 6, 7, 7, 9, 6, 6, 6, 6, 9, 9, 8, 9, 10, 9, 8, 9, 12, 7, 7, 7, 8, 7, 10, 12, 11, 9, 10, 7, 7, 7, 9, 10, 10, 8, 12, 9, 7, 7, 9, 8, 8, 8, 10, 7, 7, 8, 9, 9, 7, 7, 7, 8, 2, 4, 2, 4, 6, 3, 4, 2, 3, 3, 3, 3, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 8, 6, 4, 7, 3, 3, 3, 3, 3, 3, 3, 12, 3, 3, 3, 3, 3, 3, 4, 4, 2, 3, 5, 3, 4, 7, 3, 3, 3, 3, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 4, 3, 3, 6, 4, 3, 4, 2, 2, 2, 5, 3, 3, 3, 3, 3, 5, 4, 4, 4, 4, 2, 7, 6, 8, 9, 2, 2, 2, 2, 3, 3, 3, 5, 7, 2, 3, 3, 8, 7, 7, 2, 2, 8, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 8, 8, 7, 7, 6, 10, 6, 9, 7, 11, 4, 6, 8, 8, 7, 8, 4, 2, 5, 5, 5, 5, 3, 3, 3, 11, 8, 9, 6, 6, 8, 7, 4, 4, 7, 6, 8, 7, 2, 2, 3, 3, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 3, 7, 2, 2, 5, 3, 3, 2, 3, 3, 3, 3, 3, 3, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 12, 5, 5, 3, 3, 3, 5, 10, 12, 6, 15, 4, 6, 6, 7, 14, 9, 3, 3, 3, 3, 3, 8, 2, 2, 3, 5, 5, 5, 3, 3, 3, 3, 3, 3, 8, 8, 6, 8, 7, 5, 8, 4, 6, 11, 2, 2, 4, 7, 3, 3, 2, 9, 8, 8, 5, 5, 5, 3, 3, 3, 5, 5, 5, 9, 7, 7, 6, 6, 10, 6, 8, 8, 6, 8, 9, 7, 4, 4, 4, 4, 4, 7, 6, 6, 8, 7, 7, 10, 9, 9, 8, 11, 8, 7, 3, 3, 3, 3, 3, 4, 4, 2, 3, 3, 3, 3, 3, 7, 6, 2, 5, 5, 6, 7, 6, 4, 8, 9, 11, 2, 2, 3, 3, 3, 3, 3, 3, 3, 2, 2, 5, 3, 3, 3, 3, 3, 9, 9, 6, 4, 8, 7, 7, 5, 9, 8, 6, 2, 6, 8, 7, 8, 5, 5, 5, 5, 5, 3, 3, 3, 16, 8, 7, 7, 7, 8, 7, 7, 7, 7, 9, 6, 9, 6, 10, 7, 7, 7, 6, 10, 8, 9, 11, 11, 8, 4, 4, 10, 8, 8, 6, 9, 6, 11, 8, 8, 8, 15, 7, 8, 9, 5, 3, 3, 3, 3, 3, 5, 2, 2, 3, 8, 9, 10, 3, 2, 2, 2, 2, 2, 2, 3, 6, 4, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 2, 3, 3, 3, 3, 3, 3, 3, 11, 5, 3, 3, 3, 3, 3, 3, 3, 3, 6, 7, 4, 4, 2, 3, 3, 3, 3, 3, 3, 3, 12, 7, 4, 12, 4, 6, 5, 4, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 11, 10, 6, 4, 6, 10, 8, 3, 3, 3, 3, 3, 3, 3, 3, 5, 4, 4, 4, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 4, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 10, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 7, 8, 8, 7, 13, 12, 10, 10, 8, 8, 7, 7, 9, 12, 11, 6, 6, 8, 8, 9, 7, 7, 7, 10, 15, 10, 4, 4, 4, 4, 4, 11, 8, 8, 9, 7, 9, 14, 14, 12, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 12, 5, 5, 11, 10, 7, 9, 3, 8, 7, 3, 15, 13, 11, 4, 4, 2, 2, 2, 19, 7, 5, 5, 3, 3, 3, 3, 3, 3, 3, 5, 22, 18, 6, 14, 17, 4, 4, 19, 16, 18, 2, 3, 3, 7, 2, 3, 2, 3, 3, 6, 4, 2, 3, 3, 2, 5, 3, 3, 3, 3, 3, 3, 3, 9, 9, 2, 3, 2, 2, 2, 3, 3, 3, 5, 7, 14, 7, 7, 12, 9, 13, 6, 11, 6, 10, 9, 7, 7, 8, 12, 12, 8, 8, 8, 10, 7, 7, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 5, 10, 7, 8, 11, 8, 12, 9, 4, 14, 7, 7, 9, 13, 2, 3, 3, 3, 3, 3, 3, 2, 3, 3, 3, 1, 2, 2, 3, 3, 3, 3, 3, 3, 5, 2, 2, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 4, 4, 4, 3, 2, 3, 3, 3, 3, 5, 2, 2, 2, 2, 2, 2, 2, 5, 5, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 12, 9, 8, 8, 9, 8, 6, 17, 6, 6, 6, 8, 8, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 4, 4, 8, 8, 9, 9, 9, 7, 7, 7, 7, 7, 7, 7, 9, 9, 9, 7, 8, 8, 8, 10, 7, 13, 10, 8, 9, 3, 3, 5, 3, 5, 3, 3, 3, 3, 3, 7, 7, 6, 6, 10, 13, 11, 11, 8, 8, 9, 8, 9, 9, 10, 10, 10, 11, 10, 10, 13, 13, 16, 15, 11, 12, 9, 9, 10, 9, 11, 10, 9, 9, 14, 7, 8, 3, 10, 7, 7, 3, 2, 2, 2, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 6, 7, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 11, 6, 6, 7, 4, 6, 2, 2, 3, 3, 3, 1, 3, 3, 3, 3, 3, 3, 6, 4, 4, 2, 2, 2, 3, 3, 3, 3, 4, 4, 6, 6, 6, 6, 5, 4, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 9, 11, 6, 10, 9, 12, 7, 7, 11, 14, 9, 7, 12, 3, 3, 7, 12, 11, 12, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 9, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 3, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 11, 5, 5, 5, 5, 5, 5, 5, 5, 11, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5, 5, 5, 5, 5, 3, 3, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 10, 3, 3, 3, 11, 3, 5, 9, 11, 8, 12, 14, 9, 7, 8, 7, 7, 11, 11, 7, 7, 10, 9, 8, 10, 9, 7, 7, 7, 7, 7, 7, 8, 8, 7, 11, 8, 8, 8, 7, 7, 10, 8, 7, 13, 12, 7, 17, 10, 8, 8, 11, 7, 11, 11, 14, 7, 11, 7, 8, 6, 9, 20, 8, 7, 9, 16, 7, 10, 6, 11, 10, 8, 9, 7, 16, 11, 11, 9, 8, 9, 8, 8, 8, 11, 8, 15, 8, 8, 9, 7, 8, 8, 11, 10, 7, 5, 7, 10, 10, 15, 7, 7, 7, 8, 7, 8, 8, 10, 11, 10, 10, 10, 11, 11, 7, 8, 6, 8, 8, 10, 6, 8, 6, 6, 7, 8, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 16, 6, 15, 6, 7, 11, 11, 7, 9, 10, 11, 13, 10, 6, 16, 8, 10, 12, 11, 6, 6, 6, 6, 6, 6, 6, 10, 6, 10, 7, 7, 7, 11, 7, 11, 6, 6, 6, 6, 6, 6, 17, 7, 7, 6, 6, 12, 22, 6, 6, 6, 6, 6, 8, 6, 6, 6, 6, 7, 6, 6, 5, 6, 6, 8, 11, 6, 9, 14, 11, 9, 11, 7, 7, 8, 6, 6, 6, 8, 10, 9, 6, 6, 6, 6, 9, 7, 6, 6, 6, 6, 6, 15, 6, 4, 4, 4, 6, 4, 17, 8, 11, 6, 6, 9, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 6, 6, 6, 6, 10, 6, 10, 6, 6, 6, 6, 12, 8, 6, 6, 6, 6, 6, 6, 6, 6, 6, 9, 6, 6, 6, 6, 18, 6, 6, 6, 8, 9, 10, 7, 8, 9, 10, 11, 7, 13, 6, 8, 8, 6, 6, 14, 7, 7, 7, 7, 10, 7, 14, 9, 6, 6, 9, 15, 9, 7, 14, 6, 11, 14, 13, 7, 12, 8, 7, 7, 7, 7, 7, 12, 7, 10, 9, 16, 6, 8, 6, 5, 17, 6, 8, 10, 4, 6, 4, 10, 15, 17, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 4, 4, 11, 7, 4, 4, 7, 7, 7, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 19, 17, 6, 10, 11, 6, 6, 6, 6, 18, 6, 6, 11, 4, 4, 4, 5, 6, 6, 6, 9, 5, 6, 4, 6, 6, 4, 6, 6, 6, 6, 10, 6, 6, 4, 6, 6, 10, 6, 10, 6, 6, 6, 6, 11, 6, 6, 10, 6, 6, 8, 6, 6, 6, 8, 6, 11, 4, 11, 9, 10, 9, 11, 4, 8, 4, 11, 12, 7, 9, 8, 6, 7, 7, 8, 12, 12, 11, 13, 10, 11, 7, 7, 7, 9, 7, 11, 10, 7, 7, 7, 16, 11, 10, 11, 17, 9, 9, 8, 8, 7, 7, 7, 9, 7, 7, 7, 14, 7, 13, 9, 11, 10, 14, 10, 10, 12, 11, 10, 7, 10, 5, 14, 8, 8, 8, 9, 7, 8, 7, 7, 9, 8, 7, 8, 7, 7, 7, 7, 7, 7, 7, 11, 8, 10, 8, 7, 8, 14, 11, 8, 9, 9, 9, 8, 24, 10, 10, 12, 7, 7, 15, 11, 8, 8, 12, 11, 8, 9, 9, 7, 8, 9, 10, 11, 10, 11, 7, 12, 7, 7, 11, 9, 8, 14, 13, 12, 8, 11, 10, 8, 8, 7, 7, 14, 9, 10, 8, 9, 11, 7, 14, 8, 8, 13, 8, 8, 12, 7, 10, 14, 14, 11, 9, 10, 9, 9, 7, 7, 11, 11, 13, 9, 13, 5, 5, 5, 7, 9, 5, 11, 12, 14, 8, 7, 7, 11, 10, 9, 7, 8, 8, 7, 10, 11, 11, 5, 5, 7, 5, 5, 5, 7, 7, 15, 7, 7, 8, 7, 15, 12, 12, 10, 7, 8, 7, 11, 7, 7, 7, 23, 11, 8, 8, 11, 10, 7, 8, 11, 7, 19, 7, 7, 6, 9, 9, 9, 11, 3, 4, 7, 8, 6, 6, 4, 10, 8, 2, 2]), hn = /* @__PURE__ */ new Uint16Array([0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 8, 9, 1, 0, 0, 0, 0, 0, 0, 0, 1, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 1, 1, 1, 1, 1, 18, 1, 1, 1, 1, 1, 1, 8, 1, 8, 1, 8, 14, 1, 1, 1, 1, 8, 1, 8, 1, 1, 1, 1, 1, 15, 24, 1, 1, 1, 1, 1, 1, 1, 21, 1, 1, 1, 1, 1, 1, 22, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 23, 1, 1, 1, 17, 19, 1, 1, 1, 16, 1, 1, 1, 1, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 25, 1, 1, 1, 1, 1, 8, 1, 1, 1, 1, 1, 1, 20, 1, 1, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 1, 27, 28, 29, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 8, 8, 8, 8, 1, 36, 0, 0, 0, 1, 1, 1, 1, 39, 38, 1, 1, 1, 1, 1, 37, 1, 1, 1, 1, 41, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 42, 0, 0, 0, 0, 43, 44, 0, 0, 0, 0, 8, 1, 1, 1, 8, 1, 1, 1, 47, 49, 49, 49, 47, 49, 47, 47, 48, 49, 47, 49, 47, 47, 47, 47, 47, 47, 49, 47, 47, 48, 47, 47, 47, 47, 49, 50, 50, 48, 49, 47, 47, 47, 47, 47, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 53, 55, 53, 53, 53, 55, 53, 54, 53, 56, 53, 54, 54, 53, 53, 53, 54, 56, 54, 56, 53, 54, 54, 8, 58, 58, 57, 59, 54, 56, 53, 53, 51, 52, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 63, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 70, 71, 8, 1, 1, 69, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 8, 80, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 85, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 83, 86, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 84, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 8, 1, 1, 1, 1, 96, 1, 98, 1, 1, 1, 1, 1, 1, 1, 1, 101, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 104, 104, 1, 1, 8, 1, 107, 1, 1, 1, 1, 1, 1, 1, 105, 1, 106, 1, 108, 1, 1, 1, 1, 1, 109, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 117, 118, 1, 1, 1, 1, 1, 1, 120, 120, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 128, 129, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 129, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 129, 1, 1, 1, 1, 1, 1, 1, 1, 1, 133, 130, 132, 127, 1, 131, 1, 1, 121, 1, 1, 1, 1, 124, 1, 134, 1, 1, 1, 1, 1, 1, 126, 1, 1, 115, 116, 1, 8, 135, 113, 119, 1, 1, 8, 1, 1, 1, 114, 122, 1, 8, 8, 8, 125, 123, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 8, 8, 1, 1, 1, 1, 1, 8, 141, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8, 143, 1, 1, 1, 1, 1, 1, 1, 1, 144, 145, 8, 8, 142, 140, 49, 49, 147, 53, 53, 146, 149, 148, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 152, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 150, 0, 0, 0, 0, 1, 0, 151, 139, 1, 0, 1, 1, 8, 8, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 155, 154, 23, 1, 1, 8, 8, 1, 23, 8, 8, 1, 1, 1, 1, 1, 141, 1, 1, 159, 1, 1, 1, 1, 160, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 1, 1, 143, 1, 1, 159, 1, 1, 1, 1, 160, 1, 1, 1, 141, 1, 1, 1, 159, 1, 164, 1, 1, 1, 160, 1, 1, 141, 1, 1, 1, 164, 1, 1, 1, 1, 1, 141, 1, 1, 1, 1, 1, 1, 1, 1, 141, 1, 1, 164, 1, 1, 164, 1, 1, 1, 1, 1, 1, 1, 170, 1, 1, 1, 159, 1, 1, 164, 1, 1, 1, 160, 1, 1, 170, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 143, 1, 1, 159, 1, 164, 1, 1, 1, 160, 1, 1, 141, 1, 1, 159, 1, 164, 1, 1, 1, 160, 1, 1, 141, 1, 1, 1, 1, 159, 1, 164, 1, 1, 1, 160, 1, 1, 1, 141, 1, 1, 159, 1, 1, 1, 1, 176, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 1, 179, 1, 1, 170, 1, 1, 1, 1, 1, 159, 1, 1, 164, 1, 1, 1, 160, 1, 1, 170, 1, 1, 1, 1, 1, 159, 1, 1, 164, 1, 1, 1, 160, 1, 1, 170, 1, 1, 1, 1, 1, 164, 1, 1, 1, 1, 174, 166, 166, 8, 1, 8, 178, 1, 1, 1, 1, 1, 167, 167, 167, 161, 1, 1, 1, 165, 167, 171, 177, 1, 1, 1, 1, 165, 165, 1, 1, 163, 161, 174, 165, 169, 182, 173, 182, 1, 1, 180, 1, 173, 162, 165, 1, 1, 1, 1, 165, 1, 168, 1, 1, 1, 8, 1, 183, 1, 172, 1, 1, 1, 172, 171, 175, 181, 163, 174, 1, 1, 1, 1, 1, 1, 185, 185, 185, 185, 185, 185, 185, 185, 185, 185, 185, 185, 185, 185, 185, 185, 185, 185, 185, 186, 185, 185, 186, 185, 185, 185, 185, 187, 187, 185, 185, 186, 185, 186, 185, 185, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 189, 8, 1, 1, 8, 1, 8, 8, 8, 8, 1, 8, 8, 8, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 203, 1, 205, 206, 204, 203, 203, 1, 1, 209, 1, 210, 208, 1, 8, 1, 1, 1, 1, 1, 1, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 221, 203, 203, 203, 203, 221, 1, 1, 1, 1, 224, 225, 223, 1, 1, 1, 1, 1, 1, 227, 227, 1, 1, 1, 227, 227, 229, 230, 228, 1, 232, 1, 1, 1, 1, 8, 238, 239, 240, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8, 1, 1, 1, 1, 207, 211, 1, 1, 1, 1, 158, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 235, 1, 1, 1, 9, 1, 1, 1, 1, 246, 1, 1, 243, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8, 1, 1, 1, 1, 1, 8, 1, 1, 1, 1, 1, 1, 1, 1, 194, 218, 1, 1, 1, 214, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 201, 1, 1, 1, 1, 1, 1, 1, 219, 1, 1, 1, 1, 234, 1, 1, 1, 1, 184, 1, 222, 1, 217, 1, 1, 1, 220, 1, 1, 1, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 199, 1, 8, 1, 1, 1, 8, 1, 1, 1, 1, 202, 1, 1, 1, 216, 1, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8, 1, 1, 248, 1, 1, 1, 1, 1, 192, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 233, 1, 1, 1, 1, 1, 1, 8, 1, 1, 1, 1, 1, 1, 1, 1, 191, 193, 1, 1, 1, 196, 8, 1, 1, 1, 1, 1, 1, 1, 237, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 195, 1, 1, 1, 1, 1, 1, 1, 242, 1, 1, 1, 200, 1, 1, 1, 215, 1, 193, 1, 231, 212, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 219, 1, 1, 1, 1, 198, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 188, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 213, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 244, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8, 1, 245, 1, 1, 193, 1, 1, 1, 1, 197, 1, 1, 1, 213, 1, 1, 1, 1, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8, 1, 1, 1, 236, 1, 1, 1, 190, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 226, 1, 1, 1, 8, 8, 1, 1, 1, 1, 1, 1, 1, 247, 1, 1, 241, 1, 1, 8, 1, 1, 1, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 258, 0, 0, 0, 0, 0, 259, 0, 0, 0, 0, 0, 0, 1, 8, 1, 1, 1, 263, 1, 1, 1, 0, 264, 261, 262, 1, 1, 1, 1, 1, 1, 269, 1, 271, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 267, 1, 1, 1, 1, 1, 273, 1, 1, 8, 1, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 272, 1, 1, 1, 8, 1, 1, 1, 1, 268, 1, 1, 1, 266, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 270, 1, 1, 1, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 1, 8, 1, 1, 1, 1, 8, 1, 1, 279, 1, 1, 14, 1, 1, 1, 8, 8, 276, 277, 1, 1, 1, 1, 278, 1, 1, 8, 1, 1, 1, 1, 1, 1, 1, 281, 1, 1, 8, 17, 1, 1, 1, 1, 1, 1, 282, 1, 1, 1, 280, 8, 8, 1, 1, 1, 1, 1, 1, 1, 282, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 291, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 295, 295, 1, 0, 0, 0, 0, 0, 1, 8, 0, 0, 0, 0, 0, 0, 0, 0, 185, 1, 300, 301, 1, 8, 1, 1, 1, 1, 8, 303, 1, 1, 302, 1, 1, 305, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 310, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 8, 1, 1, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 8, 0, 323, 0, 0, 324, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 340, 1, 1, 1, 1, 1, 1, 0, 0, 63, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 1, 0, 348, 0, 0, 0, 0, 0, 0, 0, 0, 0, 350, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8, 1, 1, 1, 1, 1, 366, 366, 367, 366, 0, 1, 213, 1, 1, 14, 362, 1, 360, 0, 0, 0, 0, 0, 0, 0, 363, 1, 1, 368, 1, 1, 243, 1, 1, 1, 1, 361, 1, 1, 358, 1, 364, 1, 356, 1, 365, 1, 357, 1, 1, 1, 1, 1, 1, 1, 8, 1, 1, 1, 1, 8, 359, 359, 1, 1, 1, 9, 1, 1, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8, 1, 1, 1, 1, 8, 1, 1, 1, 1, 1, 355, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 371, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 305, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 411, 411, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 403, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 0, 1, 379, 390, 1, 1, 378, 413, 1, 384, 1, 1, 376, 408, 1, 1, 394, 375, 380, 1, 1, 1, 387, 418, 396, 1, 1, 1, 1, 1, 1, 397, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 406, 410, 0, 0, 86, 1, 1, 0, 404, 381, 417, 382, 385, 392, 1, 407, 0, 1, 0, 86, 401, 399, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 420, 1, 1, 391, 1, 86, 1, 0, 1, 1, 1, 423, 1, 0, 0, 86, 398, 0, 1, 377, 1, 1, 1, 0, 1, 1, 400, 1, 0, 1, 1, 1, 0, 1, 425, 388, 1, 1, 0, 1, 0, 0, 416, 0, 1, 1, 1, 86, 409, 1, 1, 405, 402, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 383, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 415, 0, 86, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 419, 1, 1, 1, 0, 0, 422, 0, 0, 0, 1, 395, 1, 0, 86, 421, 1, 0, 0, 0, 0, 424, 1, 1, 0, 0, 1, 0, 1, 0, 393, 0, 389, 0, 1, 1, 1, 0, 1, 1, 0, 412, 386, 414, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 433, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 8, 1, 1, 1, 8, 441, 441, 1, 1, 1, 8, 8, 1, 441, 1, 1, 8, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 453, 1, 1, 0, 1, 1, 1, 1, 243, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 471, 471, 1, 1, 0, 0, 356, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 484, 1, 483, 1, 1, 1, 1, 1, 1, 1, 1, 1, 488, 1, 8, 8, 1, 1, 1, 1, 1, 8, 1, 1, 1, 1, 496, 1, 1, 1, 498, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 495, 1, 490, 1, 1, 1, 1, 477, 1, 1, 1, 1, 1, 1, 1, 1, 1, 491, 8, 1, 1, 1, 1, 497, 1, 1, 1, 492, 486, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 356, 1, 474, 1, 1, 8, 494, 1, 1, 356, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 479, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 497, 1, 1, 1, 1, 356, 1, 493, 1, 1, 1, 487, 481, 1, 1, 1, 1, 1, 482, 1, 499, 485, 1, 1, 1, 1, 1, 480, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 475, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 489, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 478, 1, 1, 1, 1, 1, 476, 1, 258, 500, 1, 1, 1, 1, 1, 8, 1, 1, 1, 1, 8, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 506, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 8, 1, 71, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 510, 0, 510, 510, 510, 510, 510, 510, 510, 0, 510, 510, 510, 510, 510, 1, 510, 510, 510, 0, 510, 510, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 515, 514, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 519, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 512, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 513, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 521, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 510, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 518, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 511, 0, 0, 522, 517, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 516, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 510, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 511, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 510, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 520, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 532, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 237, 237, 1, 536, 1, 1, 1, 535, 1, 1, 1, 1, 1, 531, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 533, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 537, 1, 1, 534, 1, 1, 1, 1, 1, 1, 1, 1, 411, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 538, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 549, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 8, 1, 552, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 557, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 8, 8, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 1, 1, 8, 8, 8, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 572, 1, 1, 1, 1, 1, 1, 1, 573, 1, 1, 1, 1, 1, 1, 1, 571, 1, 1, 1, 8, 1, 1, 575, 277, 1, 1, 1, 8, 8, 1, 1, 8, 1, 8, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 579, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 585, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 139, 1, 1, 8, 590, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 114, 1, 1, 1, 8, 1, 1, 1, 1, 8, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 595, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 151, 1, 1, 1, 266, 1, 1, 8, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 620, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 258, 1, 367, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 625, 1, 1, 1, 1, 0, 627, 0, 86, 0, 626, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 8, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 634, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 629, 629, 0, 633, 631, 629, 629, 629, 629, 629, 635, 629, 629, 639, 629, 629, 629, 629, 629, 629, 629, 629, 629, 629, 636, 633, 629, 629, 633, 629, 629, 629, 629, 629, 629, 629, 629, 629, 629, 629, 629, 629, 631, 629, 629, 629, 629, 629, 637, 629, 629, 629, 629, 629, 629, 0, 0, 0, 1, 638, 1, 1, 1, 632, 1, 1, 1, 1, 1, 630, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 8, 643, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 652, 0, 0, 0, 0, 0, 1, 8, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 8, 1, 1, 8, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 103, 68, 320, 346, 452, 581, 0, 4, 72, 274, 293, 322, 347, 373, 427, 454, 0, 543, 565, 582, 645, 11, 0, 64, 95, 438, 450, 470, 623, 0, 541, 564, 578, 662, 0, 34, 6, 0, 505, 544, 650, 608, 74, 0, 7, 325, 294, 428, 507, 457, 584, 86, 646, 0, 624, 349, 459, 509, 11, 112, 328, 550, 6, 34, 0, 351, 86, 430, 86, 527, 12, 6, 138, 287, 313, 0, 663, 554, 0, 611, 0, 67, 6, 6, 290, 102, 2, 473, 439, 451, 644, 0, 6, 0, 6, 326, 110, 6, 609, 545, 586, 0, 508, 429, 311, 327, 10, 75, 111, 647, 589, 431, 352, 339, 460, 153, 78, 330, 593, 555, 649, 612, 374, 369, 523, 6, 79, 156, 13, 314, 288, 568, 594, 613, 560, 598, 618, 661, 40, 6, 299, 334, 372, 344, 256, 34, 574, 601, 256, 45, 254, 304, 335, 345, 447, 464, 525, 312, 0, 77, 610, 0, 444, 458, 338, 86, 286, 86, 0, 628, 592, 548, 332, 462, 86, 432, 426, 0, 0, 0, 11, 603, 619, 255, 0, 465, 448, 577, 562, 621, 665, 92, 256, 46, 336, 436, 466, 617, 0, 556, 333, 315, 86, 253, 87, 31, 429, 34, 6, 434, 370, 343, 654, 640, 570, 597, 559, 0, 297, 88, 34, 446, 463, 0, 34, 467, 0, 257, 641, 563, 11, 449, 468, 256, 287, 93, 260, 642, 622, 605, 526, 469, 437, 289, 265, 94, 62, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 670, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 455, 0, 0, 0, 0, 0, 0, 0, 0, 89, 653, 136, 0, 0, 551, 596, 0, 0, 0, 0, 0, 0, 0, 30, 0, 599, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 455, 0, 0, 0, 0, 547, 0, 296, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 285, 0, 0, 0, 0, 0, 0, 0, 667, 0, 0, 0, 0, 0, 666, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 435, 0, 0, 0, 528, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 73, 0, 0, 0, 0, 0, 0, 539, 0, 0, 0, 0, 0, 0, 445, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 249, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 561, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 540, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 308, 321, 0, 0, 0, 0, 0, 576, 317, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 558, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 501, 0, 0, 0, 354, 0, 0, 0, 0, 81, 0, 292, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0, 0, 616, 0, 0, 0, 0, 648, 567, 0, 0, 0, 0, 283, 0, 0, 0, 0, 0, 0, 503, 0, 0, 524, 0, 0, 0, 0, 0, 65, 0, 0, 0, 306, 61, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 82, 0, 0, 0, 0, 0, 0, 0, 285, 0, 0, 0, 0, 0, 319, 660, 0, 76, 0, 0, 0, 0, 0, 0, 0, 0, 0, 669, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 157, 0, 318, 0, 0, 0, 0, 0, 0, 615, 0, 0, 0, 0, 0, 0, 569, 0, 0, 0, 0, 0, 0, 0, 0, 0, 614, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 66, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 251, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 91, 0, 546, 0, 0, 0, 0, 0, 602, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 91, 90, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 530, 0, 529, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 298, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 502, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 329, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 583, 0, 0, 0, 0, 0, 0, 0, 0, 337, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 73, 275, 0, 0, 0, 0, 0, 0, 0, 0, 0, 91, 0, 656, 0, 0, 600, 0, 0, 0, 0, 0, 0, 0, 0, 0, 284, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 659, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 566, 0, 0, 0, 91, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 316, 0, 542, 0, 664, 0, 0, 472, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 443, 0, 0, 0, 591, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35, 0, 0, 0, 0, 0, 0, 33, 99, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 331, 0, 0, 0, 252, 0, 0, 0, 0, 0, 0, 606, 0, 0, 0, 0, 137, 0, 0, 0, 0, 0, 607, 0, 0, 0, 0, 0, 0, 0, 455, 461, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 440, 0, 353, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 309, 0, 0, 341, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 580, 0, 0, 0, 456, 0, 0, 442, 0, 0, 0, 0, 0, 0, 651, 0, 0, 0, 587, 0, 0, 97, 0, 588, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 553, 504, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 0, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 307, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 455, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 658, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 657, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 668, 0, 0, 0, 0, 0, 604, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 342, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 655, 0, 0, 250, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 673, 673, 673, 673, 673, 673, 673, 672, 674]), as = "orgmilcomschnetedugovdrrformsfeedbackofficialaccoorgmilschnetgovmagazinemediaunioncargopilotgroupcaarespressworksaerodromeworkinggroupair-traffic-controlaircraftaccident-preventioneducatormarketplaceambulanceinsurancecateringairportrepbodyenginesoftwaremodellingair-surveillanceconsultingchartertrainermaintenanceservicesdesignflightskydivingfreightassociationstudentgroundhandlingdgcafuelclubtaxicrewshowballooningexpresstraderbrokerauthoragentsairtrafficjournalistsafetyconsultantmicrolightaccident-investigationparachutingequipmentproductionfederationrecreationscientistnavigationengineertradingglidingleasingresearchpassenger-associationentertainmentparaglidinghangglidingaerobaticrotorcraftemergencycertificationgovernmentaeroclubexchangelogisticschampionshiphomebuiltcouncilconferencecontrolairlinecivilaviationjournalorgcomnetedugovcoorgcomnomnetobj*appsofforgcomnetuwukiloappsrelumesiteairoappdevsframerorgmilcomnetedugovcoradio2naorgcomnetcommuneedogpbcoitgvorgedugovspreviewfrontendrelayononstagingauthcloudsandboxupid*mtls*privatelinktypedreamdeveloperbravemochawindsurfaivenmirenupsunwnextbegetngrokclerkwale2bwebcsbrunsoftrputercrbtsflutterflowcloudzyrospawnbasesliplanemodelencelambforgeshiptodaymagicpatternsnetlifyhostneyondigitaloceanrailwayhostedclaudepymaiahasurabotdashretoolvercelgithubluyanigadgetreplitcloudflaretelebitedgecomputeevervaultexponyatnoopstrwencrpplxzeaburwasmerframerzeropsaiwebinfrarocketpreviewmythexconvexmedusajsspritesagilevibesonherculeseasypanelstreamlitglideossnowflakefastedgemesserliloginlinehackclubcodepennorthflankbase44corespeedstaticrunngrok-freeblacktopsclerkstagelovableon-fleek*us-west-3ap-south-2us-central-2us-central-1eu-central-1ap-south-1us-west-2us-east-2eu-north-1ap-north-1us-west-1us-east-1*rcloudintsegorgmilcomgobbetnetintedugovturmusicasenasamutualcoopv6dnsip6uriurnin-addre164homeirisgovdixdaemoncloudnssthwien*inexexkunden4accogvormymyspreadshop4lima2ixortsinfofuturecmsfuturehosting12hpprivfuturemailinglima-cityfunkfeuer123webseitednshomemelmyspreadshopcloudletswasantqldvicactnswtascatholicwasaqldvictasidwasantozqldorgcomvicasnactnetedugovnswtasconfcomairflowlambda-urltransfer-webapptransfer-webappairflowtransfer-webapptransfer-webapp-fipstransfer-webappeu-west-3ap-south-2eu-south-2eu-central-2ap-southeast-3ap-southeast-4ap-northeast-3eu-central-1mx-central-1me-central-1ca-central-1il-central-1ap-northeast-1ap-southeast-1me-south-1af-south-1eu-south-1ap-south-1ap-southeast-7us-west-2eu-west-2ap-east-2us-east-2eu-north-1ap-southeast-2ap-northeast-2ap-southeast-5us-gov-west-1us-gov-east-1ap-southeast-6ca-west-1us-west-1eu-west-1us-east-1ap-east-1sa-east-1privatenotebookstudiolabelingnotebookstudionotebooknotebook-fipslabelingnotebookstudionotebook-fipsnotebookstudio-fipsnotebook-fipsnotebookstudionotebook-fipsnotebookstudioeu-west-3ap-south-2eu-south-2eu-central-2ap-southeast-3ap-southeast-4ap-northeast-3eu-central-1me-central-1ca-central-1il-central-1ap-northeast-1ap-southeast-1me-south-1af-south-1eu-south-1ap-south-1us-west-2eu-west-2us-east-2eu-north-1ap-southeast-2ap-northeast-2experimentsus-gov-west-1us-gov-east-1ca-west-1us-west-1eu-west-1us-east-1ap-east-1sa-east-1onrepostsagemakercopporgmilcompronetintedugovbiznameinfoshoprsorgmilcomnetedugovbrendlyresolvenzauscotvstoreorgcomnetedugovbizinfoidacaicoittvorgmilcomschnetedugovinfocloudezproxysiteacmymyspreadshopkuleuvenwebhostingtransurl123websitecloudnsinterhostsolutionsddns5476103298edgfacbmlonihkjutwvqpsryxzbarsycoororgcomedumyftpno-iporxcloud-ipfor-somemmafanfor-morewebhopselfipjozidyndnscloudnsdscloudfor-thefor-betteractivetrailcoeconorestooteorgcomeconeteduassurmoneyafricaarchitectesrestaurantloisirstourismavocatsinfoagrounivcoorgcomnetedugoviatvdeportesaludtksatorgmilcomwebgobnetinteducienciaboliviarevistacooperativaempresanombreindustriamusicapatriamedicinademocraciapoliticapuebloindigenaplurinacionalarteblogwikiinfoagrotransportenoticiasprofesionalacademiaeconomiaecologiamovimientotecnologianaturalpagesappsgroksailsimplesitecepesebamapadfmgalampbacscpirngorotomtrjspaprrprrsesmscepesebamapadfmgalampbacscpirngorotomtrjspaprrprrsesms*biaamfmtcmptvfeirasampajampanatalbelemananiradiog12medindfndbmdtrdthepoaggfjdfdefinfenflegsegongengcngorgzlgslglogppgmillelqslcimcomnomadmjabimbbibbsbabcrectecsjcetcpscpvhudieticriapipsiecnbiorioecogeoteoodoproatoartfstmatvetdetbetnetcntnotfotgrueduajuespappreptmpemparqsrvadvdevgovntrturagrjorfarjusmusdesvixxyzcozfozslzbhzmaringasantamariacampinagrandegoianiasorocabafloripasaobernardocuritibaboavistarecifeaparecidasaogoncasalvadorcuiabamorenamacapalondrinacontagemsocialfortalmaceioleilaoosascoriobranconiteroi9guacutcheblogflogvlogwikitaxicoopmanauspalmascaxiasjoinvillebaruericampinassantoandreribeiraoriopretoweorgcomnetedugovv0windsurfshiptodaycloudsitecomeaccoagricorgnetgovshopofmilcomgovmediatechzacoorgcomnetedugsjgovmydnspenfnlabnbmbgcbcqconcontnuyksknsmyspreadshopno-ipawdevboxbarsyonidatemfuinabusavinstanceseceuguukussryzespawnpvfloccsxcloud-ipmyphotosfantasyleaguetwmailcleverappsscrappingccwucloudnsftpaccessgame-serverccgovobjectsrmalpgcust*svcalp1aeappenginermalpgmyspreadshop4lima2ixsquare7cloudscale123websitefirenet12hpflowgotdnslinkyard-cloudcloudnslima-citydnskingobjectstorageedaccogooruskzorgcomnetinteduxyzaéroportxn--aroport-byaassogouvcomilgobgovcloudnses-1eu-west-1us-east-1euvipit1eurarubait1s3lbwebsites3websiteru-spbru-mskelasticcsrunstnukukcaukusnl-ams-1fr-par-1fr-par-2functionsnodess3ddlwhmrdbfnck8sifrs3-websitecockpitscblmgdbdtwhkafkpubprivs3ddlwhmrdbk8sifrs3-websitecockpitscblmgdbdtwhkafks3ddlrdbk8sifrs3-websitecockpitscblmgdbdtwhkafkk8sscalebookpl-wawfr-parnl-amsbaremetalsmartlabelinginstancesdechk2kuleuvenlaravelvoorloperurownoxazapscwhstgrvaporonline-serverobservablehqelementorantagonistreclaimhostneyjoteluluencowayjelasticmatlabmagentositetrendhostingaxarnetjenv-arubajelejotehostravendbemergenttrafficplexconvexkeliwebserveboltbegetcdnstaticson-rancherprimetelonstackitunison-servicesdnshomeinfusion-ailinkyardbarsyjelecloudnscocomnetgovmycn-northwest-1cn-north-1s3s3-accesspoints3-websites3s3-accesspointrdsdualstacks3-deprecatedemrappui-prods3-websiteemrstudio-prods3-object-lambdaemrnotebooks-prodexecute-apis3s3-accesspoints3s3-accesspointrdsdualstackemrappui-prods3-websiteemrstudio-prods3-object-lambdaemrnotebooks-prodexecute-apicn-northwest-1cn-north-1cn-northwest-1ebcomputeelbcn-north-1airflowcn-northwest-1cn-north-1oncn-northwest-1cn-north-1amazonawssagemakeramazonwebservicesdirectasgdsdhehahljlnmhbacscahqhshhihnlnynsnmofjbjzjxjtjhkcqtwgsjssxnxjxgxxzgz網絡网络公司orgmilcomnetedugovxn--55qx5dcanva-appsxn--io0a7iquickconnectcanvasitekhsjxn--od0algcanva-codemyqnapcloudsrvrlessclustersrealtimestorageleadpagescarrdcrdorgmilcomnomnetedugovhidnssupabaserdpareplmypiumsoxmitotaplpagesfirewalledreplitowodevwebview-assetsvfswebview-assetss3s3-accesspointdualstackemrappui-prods3-websiteaws-cloud9emrstudio-prods3-object-lambdaemrnotebooks-prodexecute-apicloud9eu-west-3ap-south-2eu-south-2eu-central-2ap-southeast-3ap-southeast-4ap-northeast-3eu-central-1me-central-1ca-central-1il-central-1ap-northeast-1ap-southeast-1me-south-1af-south-1eu-south-1ap-south-1ap-southeast-7us-west-2eu-west-2us-east-2eu-north-1ap-southeast-2ap-northeast-2ap-southeast-5ca-west-1us-west-1eu-west-1us-east-1ap-east-1sa-east-1s3s3-accesspointdualstackemrappui-prods3-websiteaws-cloud9emrstudio-prods3-object-lambdaemrnotebooks-prodexecute-apicloud9consent-portals3s3-accesspointdualstackanalytics-gatewayemrappui-prods3-websiteaws-cloud9emrstudio-prodbedrock-agentcores3-object-lambdaemrnotebooks-prodexecute-apicloud9s3s3-accesspointdualstackemrappui-prods3-websiteemrstudio-prodbedrock-agentcores3-object-lambdaemrnotebooks-prodexecute-apis3s3-accesspointdualstackemrappui-prods3-websiteemrstudio-prods3-object-lambdaemrnotebooks-prodexecute-apis3s3-accesspointdualstacks3-deprecateds3-websitebedrock-agentcores3-object-lambdaexecute-apibedrock-agentcores3s3-accesspoints3-websites3-accesspoint-fipss3-fipss3s3-accesspointdualstackemrappui-prods3-websites3-accesspoint-fipsaws-cloud9s3-fipsemrstudio-prodbedrock-agentcores3-object-lambdaemrnotebooks-prodexecute-apicloud9s3s3-accesspointdualstackemrappui-prods3-websites3-accesspoint-fipss3-fipsemrstudio-prods3-object-lambdaemrnotebooks-prodexecute-apis3s3-accesspointdualstackemrappui-prods3-websiteaws-cloud9emrstudio-prodbedrock-agentcores3-object-lambdaemrnotebooks-prodexecute-apicloud9s3s3-accesspointdualstackemrappui-prods3-websiteaws-cloud9emrstudio-prodbedrock-agentcores3-object-lambdaemrnotebooks-prodexecute-apicloud9s3s3-accesspointdualstacks3-deprecatedanalytics-gatewayemrappui-prods3-websiteaws-cloud9emrstudio-prodbedrock-agentcores3-object-lambdaemrnotebooks-prodexecute-apicloud9vfss3s3-accesspointdualstackemrappui-prods3-websiteaws-cloud9emrstudio-prods3-object-lambdaemrnotebooks-prodexecute-apicloud9eu-west-3ap-south-2eu-central-2ap-southeast-3ap-southeast-4ap-northeast-3eu-central-1mx-central-1me-central-1ca-central-1il-central-1ap-northeast-1us-northeast-1ap-southeast-1me-south-1af-south-1ap-south-1ap-southeast-7us-west-2eu-west-2ap-east-2us-east-2ap-southeast-2ap-northeast-2ap-southeast-5us-gov-west-1us-gov-east-1ap-southeast-6ca-west-1us-west-1eu-west-1us-east-1ap-east-1sa-east-1mrapaccesspoints3s3-accesspointdualstacks3-deprecatedanalytics-gatewayemrappui-prods3-websites3-accesspoint-fipsaws-cloud9s3-fipsemrstudio-prodbedrock-agentcores3-object-lambdaemrnotebooks-prodexecute-apicloud9s3s3-accesspointdualstacks3-deprecatedanalytics-gatewayemrappui-prods3-websites3-accesspoint-fipsaws-cloud9s3-fipsemrstudio-prodbedrock-agentcores3-object-lambdaemrnotebooks-prodexecute-apicloud9s3s3-accesspointdualstackemrappui-prods3-websites3-accesspoint-fipss3-fipsemrstudio-prodbedrock-agentcores3-object-lambdaemrnotebooks-prodexecute-apis3eu-west-3ap-south-2eu-south-2computes3-ap-northeast-2elbrdss3-ap-east-1s3-sa-east-1s3-us-gov-west-1s3-eu-central-1s3-ca-central-1eu-central-2ap-southeast-3ap-southeast-4ap-northeast-3s3-website-us-west-2s3-website-eu-west-1s3-external-1eu-central-1me-central-1ca-central-1il-central-1s3-us-west-1s3-eu-west-1s3-website-sa-east-1s3-website-ap-southeast-2ap-northeast-1ap-southeast-1s3-us-west-2s3-eu-west-2me-south-1af-south-1eu-south-1ap-south-1ap-southeast-7us-west-2eu-west-2us-east-2s3-website-ap-southeast-1s3-1s3-globals3-ap-northeast-3eu-north-1airflowap-southeast-2s3-us-gov-east-1s3-fips-us-gov-east-1s3-me-south-1s3-ap-south-1ap-northeast-2s3-website-us-west-1ap-southeast-5s3-eu-north-1s3-ap-southeast-1s3-website-us-gov-west-1compute-1s3-eu-west-3us-gov-west-1s3-website-ap-northeast-1us-gov-east-1s3-fips-us-gov-west-1s3-website-us-east-1s3-ap-southeast-2ca-west-1us-west-1eu-west-1us-east-1ap-east-1sa-east-1s3-us-east-2s3-ap-northeast-1authauthauth-fipsauth-fipseu-west-3ap-south-2eu-south-2eu-central-2ap-southeast-3ap-southeast-4ap-northeast-3eu-central-1mx-central-1me-central-1ca-central-1il-central-1ap-northeast-1ap-southeast-1me-south-1af-south-1eu-south-1ap-south-1ap-southeast-7us-west-2eu-west-2ap-east-2us-east-2eu-north-1ap-southeast-2ap-northeast-2ap-southeast-5us-gov-west-1us-gov-east-1ap-southeast-6ca-west-1us-west-1eu-west-1us-east-1ap-east-1sa-east-1eu-west-3eu-south-2ap-southeast-3eu-central-1ca-central-1ap-northeast-1ap-southeast-1ap-south-1us-west-2eu-west-2us-east-2eu-north-1ap-southeast-2ap-northeast-2ap-southeast-5eu-west-1us-east-1ap-east-1sa-east-1csrsites*sharedframeservicesbuilderstg-builderdev-builder*ociocpocsazuregcpawsdemoinstanceeu-west-3ap-south-2eu-south-2eu-central-2ap-southeast-3ap-southeast-4ap-northeast-3eu-central-1me-central-1ca-central-1il-central-1ap-northeast-1ap-southeast-1me-south-1af-south-1eu-south-1ap-south-1ap-southeast-7us-west-2eu-west-2us-east-2eu-north-1ap-southeast-2ap-northeast-2ap-southeast-5us-gov-west-1us-gov-east-1ap-southeast-6ca-west-1us-west-1eu-west-1us-east-1ap-east-1sa-east-1previeweu-4us-4us-1eu-1us-2eu-2us-3eu-3s3-websitekrkrobjectprivateobjectkrkrskrkrsobjectkrprivateobjectkr-privatecomputepaasrag-cloudrag-cloud-chjcloudjcloud-ver-jpcdemonodebalancermembersipeuxvsoncillaocelotonzayalilynxsphinxfentigercustomercaracalsgkrobjectstoragedesgkrusobjectkrkr-naverkr-naver-devkrprivatewebsiteobjectkr-naverkr-privatekr-naver-devjpjpkrjp4jp5s3-website-jpjpkrjp4jp5objectprivateobjecto365cloudstaticxendevapp001testcode-builder-stgplatformmediasiteprojedrydpagesstagingjsx0desazacncoitrueu4uhkukgrbrushatenadiarymyspreadshopfrom-flfrom-wvwebspace-hosttheworkpchatenablogcursorusercontentservesarcasmapplinzisakuratanwixsitefin-ncloudstoragegov-ncloudstorageappchizigiizeis-into-carsdnsiskinkyadobeaemcloudis-a-therapistpgfogmyvncdojinis-an-actress1kappfldrvkozowqa2jpnmexprgmrfirewall-gatewaydynnscafjsfbsbxooguyfrom-gawoltlab-demois-a-anarchistwiardwebteaches-yogadattowebtb-hostinglive-websiteservegamegotpantheonfrom-nhsubsc-payfrom-ohvipsinaappfrom-cadyndns-officeztna-dingtalkhomelinuxfrom-mahercules-appservebbsstreakusercontentfrom-okfrom-wyfastly-terrariumis-a-llamaqualyhqportalserveexchangeon-vaporvivenushopciscofreakgrayjayleaguesmetaaiusercontentfrom-iais-a-libertariansaves-the-whalestaveusercontentyolasiteoperaunitepoint2thisis-a-catererclaudeusercontentlinodeusercontentfrom-vagithubusercontentsells-for-lesshosteurcanva-appsplaystation-cloudddnsfreefrom-pafrom-prfrom-waddnskingoutsystemscloudhotelwithflightmydattois-a-nascarfanmydbserverminiserverdamnserverservehumouris-a-playerfrom-nvfrom-nmemergentagentgentappsamplifyappfrom-kyis-an-accountantnfshostserveircfrom-akpythonanywherestackhero-networkpostman-echolikescandydyndns-mailobservableusercontentserveftpfreeboxosfrom-utcdn77-storageamazonawsneat-urlnclouddyndns-serverlinodeis-a-teacherfrom-vtgleezemythic-beastsus1-pleniteu1-plenitla1-plenitpaywhirlservecounterstrikejdevcloudhealth-carereformis-into-animegoogleapisis-a-painterafricaisa-hockeynutatmetais-an-actora2hostedis-a-democratdatadetectest-le-patrondigitaloceanspacesonhomemadeis-a-designeris-a-hunterlinodeobjectstemp-dnsissmarterthanyoufrom-arsimplesiteevennodetownnews-stagingis-a-liberalgooglecodejelasticservemp3qualyhqpartnerdyndns-free1cooldnsest-a-la-masiondrayddnsdynuddnsfrom-orfrom-miis-a-bloggerfrom-himydobisscanvacodeis-an-engineerest-a-la-maisonupsunappdevinappswafflecellmyasustorwpenginepoweredfrom-ctservep2psame-appmyshopblocksthingdustdataaspirethemeslikes-piediscordsezis-with-thebandlpusercontentis-leetshopitsite3utilitiesis-a-personaltrainersinaappladeskis-a-cheflogoipselfipbase44-sandboxnospamproxyalibabacloudcsmesswithdnsphronusercontentauthgearappsiamallamawithgooglelutrausercontentmochausercontentframercanvasmytabitdyndns-homew-credentialless-staticblitzcpserverdiscordsaysis-a-nurseappspotatlassian-isolated-3premotewdfrom-mtwixstudiocode0emm180rmyactivedirectoryawsappsmytuleapdnsabrpolyspaceqbuserrenderbuiltwithdarkboutirgotdnsabrdnsdopaascanva-hosted-embedawsglobalacceleratorhomesecuritypcmyiphostditchyouripclever-clouddyndns-ipon-aptibleis-a-musicianhosted-by-filessecuritytacticsappspaceusercontenthomeunixstrapiappsame-previewcf-ipfsmycloudnaselasticbeanstalkis-certifieddontexistkasserverik-serverdrive-platformatlassian-3pfirebaseappncpstorageherokuappawsapprunnerbarsycenteris-a-cubicle-slaveservehttpmyshopifyis-a-guruquicksytessiiitesorsitesmagicpatternsappis-a-cpameteorappfrom-wiis-a-rockstarbumbleshrimpdattolocaldatabricksappsreadthedocs-hostedfrom-rifamilydsdyndns-picsmyoxypagesplesknsbplaceddnsaliasdynaliasdyndns-remotedoomdnsip-ddnsblogdnsis-a-doctorroutingthecloudamazoncognitobarsyonlinedsmynasddnsgurucloudflare-ipfsdeus-canvasfrom-idsmushcdnpagespeedmobilizergcorecdndyndns-at-homeunusualpersonhosted-by-previderis-a-republicandyn-o-saurstreamlitappworkisboringonthewificprapidqualifioappis-uberleetis-slickgetmyipwpdevcloudtypeformdyndns-at-workgentlentapismynascloudw-corp-staticblitzfrom-ingeekgalaxyservebeerfrom-mdonrenderspace-to-rentaivencloudappspacehostedwafaicloudcodespotblogspotatlassian-3p-us-gov-modfrom-ndfrom-msis-a-techieis-a-studentcustomer-ociis-a-photographerdurumisfrom-ksmassivegriddyndns-wikiis-an-entertaineris-a-hard-workermysecuritycameraprairielearn-user-contentfrom-mnrackmazedyndns-blogis-a-bulls-fanwritesthisblogfreemyipsimple-urlfrom-sdninjaneer-sitesreservdauthgear-stagingest-mon-blogueuris-into-gamesrice-labsxtooldevicesakurawebis-an-anarchistoraclecloudappsdyndns-worksells-for-urhcloudfrom-dcfastvps-serverwpmucdnis-a-geekscrysecfrom-txis-into-cartoonsmodelscapetrycloudflarelocaltonetstreak-linkbalena-devicesfrom-njforgeblocksfreebox-oswebadorsitefrom-ncdoesntexisthobby-sitestreaklinkshomesecuritymacshipstaticownprovidertuleap-partnersdattorelaywphostedmailservequakeis-a-socialistservehalflifepivohostingdynuhostingquipelementsw-staticblitzdyndns-webfrom-deproject-studyis-not-certifiedhercules-devis-a-financialadvisoramazonlightsailservepicsis-a-greenloseyouripfrom-ilwithyoutubemwcloudnonprodwiredbladehostingdnsdojofrom-tnpixolinomyqnapcloudncloudstorageis-an-artisthostedpiis-a-landscaperauiusercontentoaiusercontenton-forgeis-a-conservativedreamhostersnet-freaksapps-1and1is-goneencoreapiwordsmithmcpcontentfastly-edgefrom-nesalesforcefrom-scdeployagentoraclegovcloudappsfrom-alis-a-lawyercechirevultrobjectsstufftoreadisa-geekddnsgeeklovableprojecttry-snowplowfrom-moblogsyteis-a-bookkeepernogmyforumravendbmyboxdeelementoredsaacficogoorinforgcomgobnatneteduidstoreorgcomnetintedudevnomepublorgcomneteduathgovtestscalculatorspaynowinfoquizzesresearchedcloudnsfunnelsassessmentsjscaleforcetmacltdorgmilcompronetgovbizpresseklogesrsccloudcustomfltusrcloude4corealmgovmunicontentproxy9metacentrumdyndyndyndnsdynpagespages-researchitionoccustomercomymyspreadshopipv64diskussionsbereich4limacomrubgov2ixfirewall-gatewayddnssspdnsbarsykeymachinesquare7myhome-serverspeedpartnercommunity-proschuldockxenonconnectgünstigliefernbwcloud-os-instancedyndnssecmy-routerxn--gnstigliefern-wobin-butterl-o-g-i-nisteingeekin-dslin-berlinin-brbfuettertdasnetzleitungsenin-vpnlcube-serverdyn-ip24logoipdyn-berlinruhr-uni-bochum12hpgoipsrvdnsfruskygit-repossvn-reposinternet-dnsgünstigbestellenhome-webserverxn--gnstigbestellen-zvbbplacedheimdnscosidnswebspaceconfiglima-citydyndns1istmeinvirtualuserschulplattformmy-gatewayddnsseclebtimnetztest-iservmein-iservvirtual-userhome64iservschuletaifun-dnstraeumtgeradeschulserverdynamisches-dns123webseitednshomehs-heilbronndnsupdaterbssgraphicdwadpdwdaepeweaawapaafpfwfabwbpbacwcpcciwebuserapiobjectssites*teamst3r2lpuncldabymebravepanelngrokiservstglclcrmerpflypagesbarsyvivenushoplocalcertlocalplayerbearbloggatewaydeno-stagingis-not-ais-a-goodbotdashvercelmocha-sandboxplatter-appreplitgithubpreviewworkersinbrowserevervaultis-ahrsndenoxmitmodxmyaddrstorageapipayloadgrebedocruncontainersreliantlabsstgstagelclstageloginlineis-a-fullstackcodepenreliantpreviewngrok-freeis-coolpagelemonstoragewebharemediatechlibp2pdiscoursecomyspreadshopstoreregbiz123hjemmesidefirmcoorgcomnetedugovsldorgmilcomwebgobartnetedugovtmorgpolcomsocartnetedugovassoagrondiscoodontk12medcuegyecpaabgengorgmilgalsaltulcomadmesmgobpubdocmonfindgnriouioproartlatvetnetfotedulojgovntrturibrbarxxxofficialbasechefprofmktgpsictechinfoarqtcontdentrrpppsiqgit-pagesritmedfieorgcomlibprieduaipgovriikmeactvsportorgmilcomscieunnetedugovnameinfopintouchtawktotawkmyspreadshoporgcomnomgobedu123miwebcomputeorgcomnetedugovbiznameinfocognito-idptransfer-webappeusc-de-east-1onjelasticnxaspdnsbarsydirectwpdeuxfleurstransurldogadoprvwcloudnsamazonwebservicesdnshomeuserpartycokoobinmkmspaceviewfidymyspreadshopalandkapsiikixn--hkkinen-5wacloudplatformhäkkinen123kotisivuidacorgmilcompronetedugovbiznameinforadioorgcomneteduusercocomexperts-comptablestmmyspreadshopgretaprdcomnomynhccifbxoshuissier-justicenotairesaeroportfreeboxoson-webavocatassoportgouvkdnschirurgiens-dentistes-en-franceavouesfbx-os123sitewebveterinairechirurgiens-dentistespharmacienchambagrimedecinfreebox-osdediboxgoupilexportmszicpyicpvicppleysheezypagesedugovcnpyorgcomcybllcpvtnetedugovtnxonlineschoolddnsdaemond6atcopanelorgnetplybotdashstackitkaasorgmilcomnetedugovbizmodltdorgcomedugovcoorgcomneteduappwriteacorgcomnetedugovcloudtranslateusercontentorgcomnetedumobiassoorgcomnetedugovbarsysimplesiteindorgmilcomgobneteduorgcomwebnetedugovguaminfonxhra教育敎育網絡网絡组織組織网络網络组织組织公司政府個人个人箇人ltdorgcomincneteduidvgovxn--uc0ay4axn--55qx5dxn--mk0axixn--io0a7ixn--uc0atvxn--zf0avxxn--lcvr32dxn--od0algxn--wcvs22dxn--gmqw5axn--od0aq3bxn--mxtq1mxn--ciqpnxn--tn0agxn--gmq050iorgmilcomgobnetedufngocdnappvoatixportiservwp2tempurlfreesitewpmudevmyfastgadgetcloudaccessjeleambahalfboltfastvpsemergenteasypanelopencraftizcombrendlynamefromrtpersoadultmedorgpolrelcomproartnetedufirminfoassoshopcoopgouvtmcomediahotelforumvideosportorgsexagrargameslakaseroticaerotikatozsdereklamcasino2000filmsuliinfoboltshopprivnewsszexcityutazasjogaszkonyveloingatlaneacaicogoormyᬩᬮᬶmilwebschnetkopbizzonedesaponpesxn--9tfkymyspreadshopgovmytabittabitorderravpageaccok12idforgnetgovmuniltdplcaccotttvorgcomnetmeca6g5gpgamubacaicniocoukuptverdruscsdelhiindorgmilcomwebnicfingenpronetintedugovresbizbiharbarsyinternetbusinessschooltravelsupabasealumnigujaratfirminfoaeropostbankcoopindevscloudnsno-ipbarsybarrell-of-knowledgebarrel-of-knowledgensupdategroks-thisdnsupdatefor-ourknowsitalldvrcammittwalddynamic-dnsv-infowebhopselfipdyndnshere-for-moreilovecollegemayfirstforumzcloudnsmittwaldservertypo3servergroks-theeusekd1cdndyndnsidrawsainaueuapjpusstagemocksysdevicesclientcustreservdcustdevdisrecprodtestingcowzbeebyteutwenteboxfusebravepstmndedynngrokorgmilcomnomnetedugovqcxqzzbarsythingdustmailerpagemo-siemensrb-hostingfh-muenstergitbookbluebitecloudbeesusercontentnodeartterramindkiloappsforgerockdarklangresinstagingapigeebubbleb-datascryptedhypernodedappnodepantheonsitegitlabgithubkeeneticvirtualservercleverappshostyhostingon-rioedugitticketstelebitwixstudioon-k3sicp0icp12038jeleqotolairbubbleappsmyaddrstolosmyrdbxwebflowdrive-platformbeagleboardhasura-applolipopdefinimavaporcloudmusicianwebflowtestazurecontainerresindevicereadthedocsloginlineeditorxmoonscalesandcatsbasicserversubscribepagewebthingsbrowsersafetymarkbeebyteappbitbucketidaccovistablogorgschnetgovxn--mgba3a4f16axn--mgba3a4fraarvanedgeايرانایرانjclaspeziapdudcefegelemeperetevebacanatavaparasabgagfgogrgpgalclblimfmrmcbmbvbfclcmcvcrcpcchlimifibicivipirisimncnbnanenrnpntnnolomobocoaogorosopotoptvtatctbtmtltotpusulunutpspapaqsvpvvvtvavvrtrsrprgrfrcrbrarorkrvstsssbscsmsispzczbzbozen-suedtirolmyspreadshopxn--bulsan-sdtirol-nsbxn--valledaoste-ebbtrentinoaltoadigetrentin-sued-tirolxn--forlcesena-c8axn--forl-cesena-fcbxn--bozen-sdtirol-2obtriestetrentinsuedtiroltrentino-s-tirollecceudineaostesienaparmaluccapaviagenoapaduaaostamonzaabruzzoternirietiturinmilanbozenlaziofermoleccocuneonuoropratola-speziavdataaligfvgpugmolcalcamlomumbsicpmnvenvaoedugovabrsarmaremrbastoslazibxosfirenzetrentinosüdtirolval-d-aostavalle-aostamessinacremonaravennatoscanatrentin-suedtirolbolognacalabriaurbinopesarofriuli-v-giuliaogliastraxn--valle-aoste-ebblaquilaandriatranibarlettasyncloudxn--valle-d-aoste-ehbaostavalleyvalled-aostatrentino-alto-adigevallee-d-aostexn--balsan-sdtirol-nsbpistoiasicilialucaniacataniaiserniaperugiabresciaveneziagorizialiguriaimperiabulsan-suedtirolbalsan-suedtirolbarlettatraniandriaxn--trentino-sdtirol-szbforlì-cesenatuscanyvallée-d-aostemantovavallée-aostecasertapiemontevalleaostaval-daostafriulivgiuliatrevisoforli-cesenavalléedaosteferrarapescaravald-aostatrentino-altoadigefriuli-vegiuliavallee-aostecarboniaiglesiastarantomediocampidanovalleedaostetrentinosud-tirolcampobassotrentinsüd-tiroltrentinosüd-tirolmonzabrianzatrentino-südtirolxn--trentino-sd-tirol-c3bpotenzacosenzavicenzaemiliaromagnavenicefrosinonemarchepordenonetrentinosued-tirolvaresemolisevalléeaostefriuli-veneziagiuliabasilicatalatinaanconasavonaveronamodenabiellabolzano-altoadigepugliafoggiaumbriatrentino-stirolgenovapadovamateranovararagusapiacenzatrentinostirolvalleeaostetempio-olbiasudsardegnatrentinsudtirolmassa-carrarafriuliveneziagiuliatrentinosuedtirolandria-barletta-tranitrapanixn--cesenaforl-i8amaceratacaltanissettaascoli-picenobrindisicarraramassacagliaririmininapolivibo-valentiachietibulsan-sudtirolbalsan-sudtiroltrentino-a-adigebulsanbalsaniglesiascarboniamilanotorinoteramodell-ogliastraarezzotrentinoalto-adigerovigotrentovenetoiglesias-carboniatrentino-sud-tirolaltoadigereggio-emiliareggio-calabriasardegnatranibarlettaandriapiedmontxn--sdtirol-n2amedio-campidanotrentino-süd-tirolfriuli-vgiuliafriuli-ve-giuliaromeennaromapisa32-b16-b64-blodiastibarineencomonaplesforlicesenailiadboxosalessandriasicilytrani-barletta-andriaxn--trentin-sdtirol-7vbpesarourbinotrentinsued-tirolcesena-forliforlìcesenaemilia-romagnamonzaebrianzaxn--trentinsdtirol-nsbtrentinos-tiroltrentinsüdtirolvalledaostaolbia-tempiocampidanomediovibovalentiasassarivalle-daostalombardysud-sardegnafriulivegiuliareggioemiliamonzaedellabrianzaalto-adigevercellitrentin-sudtiroltraniandriabarlettatrentino-sudtirolascolipicenobozen-südtirolfriulive-giuliaflorencexn--cesena-forl-mcbcarbonia-iglesiasaosta-valleycarrara-massadellogliastratrentinoa-adigexn--valleaoste-e7apesaro-urbinoxn--trentinosdtirol-7vbxn--trentin-sd-tirol-rzbxn--trentinsd-tirol-6vbtrani-andria-barlettatrentin-süd-tirolxn--trentinosd-tirol-rzbgrossetomonza-e-della-brianzasüdtirolreggiocalabriatrentinoaadigetrentin-südtirolverbano-cusio-ossolafriuliv-giuliaverbaniacampaniatrentino-aadigefriulivenezia-giuliasardiniaandriabarlettatranibarletta-trani-andriacatanzarooristanourbino-pesarocesena-forlìvalle-d-aostacampidano-medio123homepagesiracusatempioolbiasuedtirollombardiaavellinocesenaforlìtrentinofriuli-venezia-giuliabozen-sudtirolandria-trani-barlettabulsan-südtirolbalsan-südtirolmonza-brianzabolzanotrentino-sued-tirolbellunosalernolivornocrotonesondriodnshometrentinsud-tirolmassacarraratrentin-sud-tiroltrentino-suedtirolviterbobergamocesenaforliolbiatempiopalermobeneventoagrigentoofcoorgnetfmaitvphdengorgmilcomschnetedugovperagrikanieasukehandachitatokaiaisaikonanoharuamaobuhigashiuraowariasahiinuyamatobishimaiwakurashitarainazawatoyonegamagorimihamatoyotataharakariyayatomioguchikomakimiyoshinishiotokonamekiyosuchiryutoyohashiokazakiisshikikasugaikotakiratoeianjotogofusosetohazutsushimashinshirotakahamanisshinshikatsuhekinantoyokawaichinomiyatoyoakeodateogataakitaikawakyowahonjoogayurihonjonoshirokamiokakatagamimitanegojomeyokotekosakadaisenkazunonikahohonjyomoriyoshimisatohappoukamikoanihachirogatahigashinarusesembokufujisatokitaakitaitayanagiowanitakkomutsutsurutahirosakigonoheoirasetowadamisawanohejiaomorishingohiranairokunohehashikamitsugarushichinohehachinohenakadomarisannohekuroishisakaeisumiasahiotakiinzaiabikomatsudoyachiyomutsuzawakujukuriomigawakashiwatoganemihamanaritasakuranagaramobarahanamigawachoshishiroichoseikozakishisuikatorimidorichonankyonanfuttsuonjukufunabashinagareyamanodasosatakochuotohnoshourayasukimitsuyokaichibayotsukaidosodegauratateyamakamagayayokoshibahikariyachimatakatsuuratomisatokisarazukamogawaichikawanarashinoichinomiyashimofusaminamibososhirakoichiharaoamishirasatoikatahonaiainansaijoseiyoiyoozuuwajimaniihamanamikatamasakiuchikokihokutobetoonshikokuchuomatsuyamaimabarikamijimakumakogenyawatahamamatsunosabaeikedaobamasakaifukuiohionotsurugamihamawakasaminamiechizeneiheijikatsuyamatakahamaechizensoedaukihaomutaokawanishiogoribuzenonojosueumiokiotochikugosasagurisaigawamizumakishinyoshitomikurumekurateyamadakasuganakamamiyamanogatatakatahakataiizukakawaratagawakasuyaashiyainatsukimunakataminamitsuikishonaikurogifukuchikeisenhigashimiyakoshinguyukuhashiokagakiyamekogaongausuikahotohochuotoyotsumiyawakadazaifuhisayamatachiaraiyanagawanakagawahirokawachikujochikushinochikuhochikuzennamieotamaokumashowateneiiwakikoorinangoononishigoshimogoomotegomishimafukushimaasakawakagamiishishirakawaiitatefutabahiratayugawahanawakitakatakawamatakunimiyabukibandaihigashihironoyamatomiharuyamatsuriaizubangedatesomaaizuwakamatsuyanaizuaizumisatonishiaizuizumizakikitashiobarataishinkaneyamakoriyamainawashirotanagurafurudonosamegawasukagawaishikawatamakawaikedaogakitaruiginanenahashimahichisonakatsugawaibigawashirakawamizunamiminokamomitakekawauesekigaharatomikasakahogikitagatayamagatatajimianpachimotosuyaotsukakamigaharahidakanisekitokigujominogodoyorogifukasamatsutakayamawanouchihigashishirakawakasaharashimonitatsumagoichiyodakannakanrashowameiwakiryuotaoratomiokafujiokaitakuranaganoharahigashiagatsumatakasakishibukawaminakamikatashinatsukiyonokawabanumataannakaoizumimidorishintoisesakiuenoyoshiokakusatsutakayamanakanojonanmokutamamuratatebayashimaebashiotakekaitadaiwahongofuchukuietajimashobaramiharahatsukaichihigashihiroshimamiyoshikumanokurenakasakaseraseranishiasaminamifukuyamashinichionomichiosakikamijimajinsekikogentakeharaotobenanaeikedatohmaozoraobiraabirakyowaeniwataikibibaisharirebunerimohiroooketootarupippunishiokoppechitosefurubirahakodateshiranukakitahiroshimakushiroobihironanporoiwamizawaniikappukunneppufukushimanakasatsunaitoyourakuromatsunaiakabirakamisunagawashibechaurakawakamifuranonakatombetsuasahikawashimokawakayabeokoppebiratoriabashirisaromaatsumanumatahidakabifukamukawamikasahorokanaitoyotomisarufutsuhigashikawaishikarikitamiyoichiesashiiwanaitomariminamifuranoakkeshifuranotoyakoyakumootoineppushikaoishiraoinemuronayorohaboroashorobihororishirifujiutashinaihokutotakasuebetsuurausuassabukikonaishimamakinaiedatetoyabieinikiesanuryuoumuteshikagarikubetsuashibetsukimobetsuaibetsutobetsusobetsuembetsushimizuchippubetsurishirihokuryuhoronobeshintokutsubetsushibetsuhonbetsumombetsutsukigatakuriyamakoshimizushiriuchikutchanmurorannoboribetsukamishihorowassamushinshinotsukembuchiwakkanaikamoenaikiyosatotakinoueshikabesunagawafukagawanakagawatakikawakamikawahigashikagurahamatonbetsumatsumaemoseushirankoshishakotanimakanemashikeotofuketomakomaisandatambaitamiawajikasaiasagoshisoonoakoyashirotoyookaminamiawajiinagawafukusakitakasagokamigorikasugaharimayokawaashiyahimejiakashitaishiaogakisannantakinosumototakarazukanishinomiyashingugoshikinishiwakiyokatakaaioimikisayoyabukawanishiamagasakisasayamashinonsenkakogawaichikawakamikawatatsunotsukubaiwamaogawaasahisakaitokaioaraiitakobandodaigosuifuinaamikasumigaurakashimaomitamayachiyoshimodatetomobetoridehitachinakainashikisakuragawakasamayawaramoriyahitachiomiyanamegatayamagatahitachikamisuushikutakahagiibarakitonekoganakasowayukimihojosomitoryugasakishimotsumafujishirotsuchiurachikuseihitachiotashirosatotamatsukuriuchiharashikahakuinanaotsubatawajimakahokukawakitatsurugikaganominotosuzuuchinadakomatsuanamizunakanotohakusannonoichikanazawaiwateshiwafudaikawaimoriokaofunatohanamakikuzumakikitakamininohekunoheyamadayahabasumitaichinosekitanohatahiraizumirikuzentakatajobojiotsuchihironomiyakoiwaizumikarumaiichinohenodakujitonooshushizukuishifujisawamizusawakamaishikanegasakimannoutazukotohiraayagawazentsujihigashikagawauchinomikanonjisanukimarugamemitoyotakamatsutadotsunaoshimatonoshoakuneamamiizumihiokiyusuikinkoisasookouyamanakatanekagoshimakanoyaisenkawanabeminamitanemakurazakitarumizunishinoomotematsumotosatsumasendaioimatsudaayaseebinamiurazushinakaiodawaraiseharasagamiharahakoneaikawakaiseiatsugitsukuihadanoyamatoyamakitazamaoisochigasakininomiyayokosukakamakuraminamiashigarafujisawasamukawakiyokawahiratsukayugawaraokawaumajikochitsunootoyoakiinonishitosayasudahidakamiharasakawaniyodogawahigashitsunokagamigeiseisusakiotsukinaharisukumomurototosakamiochitoyotosashimizumotoyamanankokunakamurakitagawayusuharaogunichoyoukiasoutoozugyokutoamakusamifunetakamoriyamagaminamataminamiogunikikuchisumotoyamatonagasumashikiaraokumamotokamiamakusanishiharayatsushiroayabeseikasakyoideineujinakagyokameokakyotangokyotanabekyotambaminamiyamashiroyamashinatanabeyawatawazukaminaminantanmiyazuhigashiyamafukuchiyamakitamukokamojoyokizumaizuruujitawaraoyamazakinagaokakyokumiyamakawagoeinabeshimameiwaasahitaikiudonoisetsukisosakikuwanamihamamiyamasuzukatamakimisuginabarikumanokomonominamiisewataraitobakiwatakikihotadomatsusakayokkaichikameyamaureshinoishinomakishichikashukuohirataiwaosakizaohigashimatsushimashikamaiwanumashibataogawaraonagawakawasakiseminemarumoriminamisanrikukakudamuratawakuyatomiyanatoriwataritagajomisatotomekamirifushiroishimatsushimayamamotoshiogamafurukawahyugaebinotsunosaitoayakushimanobeokakitauramiyazakitakazakigokaseshiibamimatashintomikunitomikitakatakobayashikawaminamitakaharukijotakanabemiyakonojonishimeranichinankitagawakadogawamorotsukakisofukushimaminamimakisakaeobuseikedaogawamiasaokayaasahiotakiotarichinoinaomichikumakomaganechikuhokukaruizawayasuokaooshikaikusakaminamiaikitogakushimatsukawakawakamitateshinatakamorikitaaikishiojirimiyadahakubaiizunaiijimaiiyamamiyotasuzakayasakatoguraookuwanagawaminowahirayayamagataminamiminowafujimiomachisakakitakaginaganonakanosakuhokomoronagisoshinanomachiwadauedaiidaharasuwatomiachiaokianankisosakunozawaonsenagematsutakayamashimosuwamatsumotoyamanouchinakagawamochizukiazuminotatsunoobamaomuraseihiunzenosetofutsuikichijiwanagasakiisahayahasamisaikaikawatanasasebohiradokuchinotsugototogitsutsushimashimabarashinkamigotomatsuurayamazoekashibaikomakawaitenrioyodosangokoryoudaojiikarugayamatokoriyamatenkawakatsuragikurotakikawakamimiyakemitsuetakatorikamikitayamayamatotakadahegurishinjokanmakisakuraitawaramotogoseoudanarasoniandokawanishishimoichihigashiyoshinokashiharashimokitayamanosegawayoshinomintsivorytopazsakuragehirnsumomoaseinetopalmail-boxmokurenyoitamuikaojiyagosensanjoaganomyokoseiroagaomishibataniigatanagaokamurakamiuonumayuzawakariwatagamitainaitsunanminamiuonumatochioyahikojoetsuseiroukamosadoizumozakitokamachiitoigawasekikawakashiwazakitsubamemitsukekokonoesaikiusukibeppuusahimeshimakunisakihasamataketatsukumihitaoitahijikusuyufukujukamitsuebungoonobungotakadaibaraniimibizentsuyamaokayamakasaokahayashimayakagemaniwaakaiwamisakishinjotamanotakahashikibichuowakesojanagishookumenannishiawakurakurashikiasakuchisetouchikagaminosatoshotomigusukunakagusukuyaeseizenaurumaiheyaaguniogiminanjokinminamidaitokitanakagusukuyonaguniokinawaishigakikunigamiurasoekadenataramahiraraginozataketomishimojizamamitonakiitomanhigashimotobuyonabarugushikamionnanahanagohaebarukumejimakitadaitonakijinnishiharayomitanginowantokashikiishikawaikedasuitaminohizuminishisakaikananabenodaitoosakasayamayaokishiwadatadaokakaizukatondabayashichihayaakasakakumatorikadomasayamahigashiosakashijonawatehirakatataishimisakitajirihannansennankatanotoyonominatosettsuhigashiyodogawaibarakinosekitachuohigashisumiyoshifujiiderakashiwaraizumiotsutoyonakamatsubaramoriguchiizumisanoshimamototakatsukineyagawahabikinotakaishikawachinaganoyoshinogarikamiminearitaouchiimarihizenogikashimaariakekiyamafukudomikitagatakitahataomachigenkaikanzakinishiaritakyuragisagataratosutakushiroishikaratsuhamatamakouhokukawagoeyoshidasatteogoseirumaasakaurawaogawaniizaomiyayoriiotakishikihonjooganohannohanyuinasaitamaokegawaarakawayoshikawayokozehasudasayamahidakafukayachichibuiwatsukiryokamiyoshimikamiizumifujimiwarabiranzanmiyoshiminanoyashiosakadosugitomisatohigashichichibutodasokakukiyonokazoshiraokakasukabekounosukawajimatsurugashimamiyashirokitamotohatoyamamoroyamahatogayakumagayakawaguchinagatorokamisatomatsubushinamegawatokigawakamikawafujiminohigashimatsuyamakoshigayatokorozawas3isk01isk02ryuohkoseikonanaishorittotakashimamaibarahikonetorahimenishiazaikokagamokotoyasuotsukusatsunagahamamoriyamatoyosatotakatsukinotogawaomihachimanhigashiomiakagiunnanizumogotsuamayatsukakakinokimatsuehamadamasudahikawahikimiokuizumoyasugiyakumomisatotamayuohdahigashiizumookinoshimanishinoshimatsuwanoshimaneshimadafujiedayoshidashimodagotembaiwataatamikosaiyaizuitoizumishimahaibaramakinoharaomaezakikawanehonkannamisusonohigashiizufukuroinumazukawazufujiaraishizuokahamamatsushimizuizunokunimatsuzakimorimachiminamiizunishiizukikugawakakegawafujikawafujinomiyaujiietsugaoyamayaitaohiranikkoashikagakuroisokanumasakurashioyakarasuyamamotegiichikaikaminokawatochigihagamokanogisanobatonasumibunasushiobaranishikatautsunomiyaiwafunemashikoshimotsukeohtawaratakanezawaitanokomatsushimatokushimaichibaminamiaizumiwajikikainanmiyoshinarutomimamugiananmatsushigesanagochishishikuinakagawamachidachiyodakomaefussainagitaitochofufuchuomeotahigashiyamatotoshimaokutamaaogashimakodairaedogawaarakawahachiojishinagawatachikawashibuyasuginamihinodekiyosesumidaoshimanerimamitakahamuraadachinakanomizuhobunkyomegurominatokoganeihigashikurumekokubunjihigashimurayamamusashimurayamatamakitahinochuokotokatsushikakouzushimaogasawaraakishimakunitachishinjukusetagayamusashinohachijoitabashiakirunohinoharachizunanbukotouramisasawakasayonagokogehinoyazutottorinichinansakaiminatokawaharaoyabetairainamiasahinantoimizufuchutakaokakurobeyamadajohanatoyamatonaminyuzenfunahashinakaniikawanamerikawaunazukitogahimiuozufukumitsutateyamakamiichiiwadearidayuasainamitaijikatsuragiaridagawatanabemihamahidakakainankiminomisatoshingushirahamakamitondayurakozakoyagobokitayamawakayamakudoyamahashimotokushimotokozagawahirogawakinokawanachikatsuurarsuseroeoishidasagaeoguniasahinagaitendonanyoobanazawanishikawasakataohkuratozawamikawamamurogawayamagatafunagatatakahatashonaishinjokahokuiideyuzakawanishitsuruokakaminoyamayamanobeshiratakamurayamanakayamakaneyamahigashineyonezawasakegawamitouubeyuuabushimonosekitabuseoshimatoyotaiwakunihikarishunannagatohagihofukudamatsutokuyamashowadoshitsurunanbukoshukaiminami-alpsnirasakikosugeotsukioshinohokutominobuyamanashifuefukichuokofuichikawamisatoyamanakakonakamichitabayamanishikatsuranarusawafujikawahayakawafujiyoshidafujikawaguchikouenohara長野京都岐阜大阪三重群馬千葉滋賀佐賀奈良adednelgaccogogror秋田愛知高知埼玉沖縄栃木熊本岩手青森山梨新潟島根鳥取長崎香川宮城石川大分宮崎茨城山口兵庫山形徳島広島福島福岡岡山富山静岡愛媛福井東京xn--4it168dhatenadiaryxn--vgu402ckawaiishophatenablogcocottenamaste北海道penneehimeiwateversestabachibashigagonnagunmapermahaccaakitaosakauh-ohblushkochiaichifukuikuroncapooitigohyogotokyokyotopunyuthickcheap0t00g00j0mie2-ddaapyawjg0amfemsubxiiboomoobutchueekpgwrgrherskrboyrdyupperunderflierchipsmydnsheavyangryhippygirlyrulez神奈川鹿児島和歌山bambinaxn--nit225kokayamasaitamaxn--k7yn95exn--1lqs03nsapporoparasitelolipopmcxn--efvn9sniigatafukuokatokushimafukushimahiroshimakagoshimafakefurokinawaxn--8pvr4ucoolblogxn--0trq7p7nnkawasakinagasakimiyazakichilloutxn--8ltr62kxn--klty5xpeeweezombiecutegirlxn--rny31hxn--uuwu58axn--ntso0iqx3axn--djrs72d6uytoyamanikitanyantakagawamimozanagoyaboyfriendxn--2m4a15egreaterchowderegoismyamagatafashionstorexn--elqq16hxn--pssu33lsendaimiyagixn--rht27zpecoriaomorisaloonwatsonvivianxn--djty4knobushipigboatnaganopinokoxn--f6qx53asadistvelvetsecretxn--5js045dchicappayamanashiibarakidigickgirlfriendxn--1lqs71dmongolianxn--c3s14mxn--qqqt11mtochigixn--5rtq34kparallelo0o0mondkobesagabonadecaoitanarafoolkilldecimainhiholomosblokilociaoundopupugifutankcrapflopnooroopsmodsholyjeezstripperpepperbittershizuokaxn--rht3dkitakyushureadymadeicurusversusmatrixxn--rht61ehungryfloppygloomycrankyhandcraftedlittlestarxn--klt787dxn--kltx9awhitesnowsunnydaytottorilovepoptheshopbuyshopxn--5rtp49cxn--d5qv7z876cwebaccelxn--kbrq7oxn--4pvxsxn--1ctwolovesickkumamotocatfoodxn--tor131oyokohamawakayamatonkotsuxn--ehqz56nxn--uist22hxn--6btw5axn--kltp7dyamaguchifrenchkisspussycatxn--4it797kxn--uisz3gbabybluexn--zbx025dnetgamersxn--7t0a264ckanagawaxn--6orx2rishikawaxn--ntsq17ghalfmoonschoolbusjellybeanxn--mkru45iusercontentlolitapunkxn--32vp30hsakurastoragehokkaidoshimanecandypopbabymilksupersaleweblikeraindropbackdropwebsozaikikirarahateblodaynightmeneacsccogoormobiinfoaefjusfsxxorgmilcomnetedugovorgcomnetedugovbizinfotmprdorgmilcomnomedugovassnotairespresseassocoopgouvveterinairemedecinpharmaciensorgnetedugovtraorgcomedurepgovipdiskmeneperekgacscaiiocogoitoresmshsseoulbusanulsandaeguc01milvkimmvchungnamjeonnamjeonbukeliv-dnsgyeonggijejueliv-cdnincheondaejeongangwongyeongbukgwangjuchungbukgyeongnameliv-apicoeduindorgcomembnetedugovorgmilcomnetedugovjcloudorgcomnetintedugovperbnrinfocooyorgcomnetedugovethipfscanvamypepethw3sstorachafaablekeeneticjoinmcinbrowserdwebcyonnftstoragemyfritzaemewphlxspheronachotelltdorgcomwebsocschngonetintedugrpgovassnomgacsccoorgnetedugovbizinfo123websiteidorgmilcomasnnetedugovconfidmedorgcomplcschnetedugovaccoorgnetgovpresstmassoirseproxaccosoundcasthoptocraftvp4c66orgnetedugovitsxwxmcdirmyboxbarsyedgestacksynologylogintoopencloudnohostwebhopdiskstationi234tcp4hoocgroknoipprivmydsddnsdnsforlohmustransipdscloudfilegear-sgbrasiliafilegearframerbarsybarsyonlinecoprdorgmilcomnomedugovinforgcomnetedugovnameacprorgcomartnetedugovpresseinfoassoinstgouvorgnycedugovbarsydscloudjuorgcomnetedugovminisiteaccoororgcomnetgovorgmilcompronetintedugovbizmuseumnameinfoaerocoopaccoorgcomnetintedugovbizcooporgcomgobneteduorgmilcomnetedugovbiznameaccoorgmilneteduadvgovcoorgcomnetaltgovforgotherhiskeeneticispmanagernomassoprod5476132eastasiacentraluswesteuropewestus2eastus2pnortheurope-01newzealandnorth-01southindia-01southcentralus2-01norwaywest-01eastus2-01westus2-01australiaeast-01italynorth-01israelnorthwest-01swedencentral-01westeurope-01centraluseuap-01taiwannorthwest-01uaecentral-01northcentralusstage-01israelcentral-01mexicocentral-01canadacentral-01austriaeast-01germanywestcentral-01francecentral-01ukwest-01denmarkeast-01polandcentral-01eastus-01westus-01swedensouth-01eastus3-01westus3-01brazilsouth-01centralus-01francesouth-01australiacentral-01westindia-01uaenorth-01jioindiacentral-01canadaeast-01belgiumcentral-01spaincentral-01koreacentral-01chilecentral-01qatarcentral-01westcentralus-01eastus2euap-01norwayeast-01southafricanorth-01brazilsoutheast-01germanynorth-01switzerlandnorth-01switzerlandwest-01japanwest-01southafricawest-01japaneast-01eastasia-01indiasouthcentral-01taiwannorth-01centralindia-01uksouth-01southcentralus-01northcentralus-01eastasiastage-01indonesiacentral-01australiacentral2-01australiasoutheast-01malaysiawest-01koreasouth-01southeastasia-01southeastus5-01northeastus5-01jioindiawest-01rucdnwest1-usfra1-desandboxjls-sto1jls-sto3jls-sto2aglobalabglobalsslmapprodfreetlsmapvpslon-1lon-2ny-1fr-1sg-1ny-2paassnwebpaashostingjelasticnordeste-idcsocuserpagescwebfileblobservicebuscoreatlricnjsjelasticwebsitestoragesezagbinruhuukjptsmyspreadshopmynetnameakamaiorigin-stagingfrom-coipv64dynv6cdn77serveblogadobeaemcloudhicamsprytdnsupno-ipownipbg5de5ovhicpfirewall-gatewaysytesmypsxbarsyusgovcloudapimyamazemyradwebakamaihdsaveincloudfastlylbfrom-lasubsc-paysquare7in-the-bandblackbaudcdnhomelinuxoninfernoctfcloudservebbsdns-dynamiccloudfrontakamai-stagingipifonyham-radio-opsenseeringclickrisingcommunity-profrom-nylocalcertgrafana-devedgesuite-stagingcloudflareanycasteating-organicatlassian-devmydattofeste-iplocaltotorprojectknx-serveredgekeycloudflareglobalcloudyclustercasacamserveftpakamaized-stagingakamaiorigindns-cloudmyeffectboomlabotdashbuyshousestwmailhetemlazure-mobilein-dslthruhereredirectmedynuddnsbouncemesupabaseluyanicloudappakamaicloudfunctionsdebiannhlfanpgafanstatic-accessin-vpnmysynologymafeloappudohomeftptrafficmanagersiteleafseidatmemsetcloudflarecloudaccesskeyword-onazure-apiis-a-chefdoes-itgets-itwebhopselfiphomeipkicks-assedgesuitewindowsserver-ontunnelmolemydissentscrapper-sitecloudflarecnuni5srcfggffiobbzabchrsndenodynuopikddnsvpndnsakadnselastxkinghostvps-hostfastlyhomeunixazureedgeshopselectdontexistmyfritzcloudjiffyalwaysdatasells-itsquaresbroke-itazurefddattolocalat-band-campmeinforumfamilydsentrypagesazurestaticappsdefinimabplaceddnsaliasdynaliasnow-dnsblogdnsroutingthecloudendofinternetdsmynasakamaiedgemymediapcadobeio-staticakamaiedge-stagingakamaihd-stagingddns-ipprivatizehealthinsurancelive-onkrellianschokokeksmassivegridmysecuritycamerarackmazeserveminecraftfrom-azis-a-geekakamaizedmoonscaleoffice-on-theusgovtrafficmanageradobeioruntimeedgekey-stagingreserve-onlinechannelsdvrdnsdojousgovcloudappcdn77-sslapps-1and1podzoneazurewebsitesdynathomescaleforceyandexcloudvusercontentisa-geekcdn-edgescoaemalcesappwriteazimuthtlonarvobuiltwithrocketnoticeablestorecomwebrecnetperotherfirminfoartslgdloncogoiltdorgmilcolcomplcschgenngonetedugovbiznamefirmmobiacincoorgmilcomnomwebgobnetintedubizinfocomyspreadshopdemongovtransurl123websitehosting-clusterkhplaycistrongsnesosvalervålerxn--vler-qoaossandeheroysandeherøybøboheroyherøyxn--hery-iraxn--b-5gavalerbøboxn--b-5gasandesandexn--hery-iraxn--vler-qoavålerhåreålaahavaofsfvfhlolnlalrlhmfmtmahcostntbuåstrmreigersundmyspreadshopgálsáeidsvolltingvollgildeskalflorøvadsøvardøvanylvenxn--bhccavuotna-k7astrandaxn--kvnangen-k0axn--sknland-fxaxn--mosjen-eyarakkestadhyllestadnannestadvevelstadvaapstenordre-landsondre-landsøndre-landtjieltexn--vrggt-xqadsør-aurdalsor-aurdalheradstordmoldefordeførdeseljefedjeryggehemnexn--krehamn-dxasognegranesøgnebrynetjomevallebykletokkegiskedovretjømehobølvoldasaudatolgasømnaviknadønnasomnadonnatranafrananesnaraumasmolatrænafrænalesjasmølaørstaorstahitrafloraaukraloppafrøyarissasnasahalsagalsaromsaraisaráisafroyasnåsagronghobolfjelltydalårdalardalaskimharamkraanghkekråanghkesorumbarumhurumbærumsørummodumsálátbálátfrognbjugnvåganvagangulenskienløtenlotenstrynvefsnxn--merker-kuaskaunsveiobømlobomloskjåkvardoflorovadsosalatbalatsálatklæbuklabuselbubarduulvikskjakklepprisørxn--nttery-byaeflåeidflahofmilgolholsellomskifetvikdepvgsfhsaskerrisorhamarasnesåsnesrørosrorosxn--slat-5namasoynaroyvaroyluroydyroyaskoyradoyandoyrodoymeloyradøyandøyrødøymeløyaskøylurøydyrøymåsøyværøynærøyhoylandethøylandetdivtasvuodnalørenskoglorenskognesoddtangenxn--tjme-hraxn--smla-hraxn--stjrdal-s1aunjargalillehammerunjárgaxn--hamary-fyadavvenjargaxn--bearalvhki-y4a123hjemmesidegjerdrumxn--brnnysund-m8acxn--tnsberg-q1axn--mlatvuopmi-s4axn--snsa-roaxn--skierv-utaxn--brum-voatysfjordkvafjordeidfjordkvæfjordsongdalenmjondalenmjøndalenxn--gls-elackragerogáŋgaviikagangaviikasørreisasorreisasør-varangersor-varangerxn--risr-iraskiervaxn--frna-woaxn--trna-woakvinesdalleksvikleirvikrøyrvikroyrviksvelvikvenneslaevje-og-hornnessandnessjøenmarnardalvindafjordsandefjordenebakksnillfjordullensvangxn--trany-yuabrønnøysundnamsskoganaustevollxn--stjrdalshalsen-sqbnord-aurdalnord-frontrøgstadtrogstadgrimstadflakstadgjerstadxn--sandy-yuaxn--leagaviika-52bnore-og-uvdalvegarsheixn--rlingen-mxaxn--ggaviika-8ya47hvegårsheikarlsoykvitsoymasfjordenhamaroyinderoyosteroydavvenjárgasauheradguovdageaidnuxn--vre-eiker-k8abronnoysiellakkrødsheradkrodsheradkvinnheradbrønnøyxn--mtta-vrjjat-k7afxn--lrenskog-54akvitsøyvárggátkarlsøyosterøyinderøyhamarøybronnoysundxn--aurskog-hland-jnbbahccavuotnabáhccavuotnagiehtavuoatnastor-elvdalmidtre-gauldalxn--gildeskl-g0akarasjokevenassixn--bievt-0qaxn--yer-znalebesbynessebyxn--hbmer-xqamalselvmålselvxn--unjrga-rtamøre-og-romsdalmore-og-romsdalhareidmelandørlandorlandstrandålgårdsolundalgardafjordåfjorddielddanuorrikautokeinoxn--stre-toten-zcbskodjeaejriestangeliernebamblestokkefauskesnåasesnaasekongsvingerlangevagberlevagxn--flor-jrahattfjelldalostre-totenøstre-totenvestfoldxn--mely-iraálaheadjualaheadjunordreisaxn--troms-zuaxn--lgrd-poacporsangerflatangerstavangerleikangerbremangersamnangergieldakarasjohkaxn--rdy-0nabfrostautsirasnoasatromsaxn--sr-aurdal-l8aflekkefjordjølsterjolsteraremarkhedmarknååmesjevuemienaamesjevuemiexn--vard-jrarollagmeråkermerakerorskogørskogxn--bdddj-mrabdákŋoluoktaxn--osyro-wuaaknoluoktatrysilskjervøymandaljondalbindalrindalmeldalsuldalorkdalsigdalalvdallærdalhurdalsirdalverdallerdallardaloppdalåseralaseralhadselkragerødivttasvuotnaoverhallasteinkjerxn--hnefoss-q1askedsmokorsettromsøxn--dyry-iravestre-totenmuseumxn--sandnessjen-ogbrahkkeravjufylkesbiblbájddarbajddarxn--laheadju-7yarennesøyxn--koluokta-7ya57hxn--hgebostad-g3aleirfjordstorfjordbalsfjordbåtsfjordbatsfjordmuosátbievátloabátkárášjohkanøtterøyxn--mjndalen-64anordkappláhppilahppialstahaugsiljanverranrøykenroykenhaldenlyngenbergenhortenhønefosshonefosstroandinbeiarnvarggatosoyroosøyrotromsoidrettmuosatbievatruovatloabatvoagattynsetnessetxn--indery-fyaskánitskanitraholtråholtxn--ystre-slidre-ujbandebusarpsborgbearduxn--karlsy-fyahordalandjorpelandjørpelanddeatnuringsakersør-odalsor-odalxn--slt-elabringerikeaudnedalnittedalnissedalhemsedalslattumsurnadalxn--blt-elabelverumstjørdalnaustdalhjartdalgjøvikfyresdalhasviknarviklarvikgjovikmalvikgamviklenvikporsgrunnstjordalengerdaldrobakdrøbakxn--msy-ula0hvestvagoyxn--vgan-qoaxn--ryken-vuaxn--lten-graxn--stfold-9xaxn--hpmir-xqaxn--lury-iramálatvuopmimalatvuopmitysværkirkenesbirkenesmoskenesbáidárxn--fjord-lraxn--rdal-poabahcavuotnabáhcavuotnaxn--frde-gralindåsbearalvahkixn--hobl-iraráhkkerávjuxn--loabt-0qavågåáltábodøsundlundraderådeetnetimeholeauregrueoddavagavegaranatanaarnasolasulaaltalekafusavangbergkvamåmliamlibokntinnroangranosenoslobodorøstroststatåmotamotivguprivøyeroyerliermossvossxn--nvuotna-hwalusterlunnermarkerhábmerhabmerhvalerfjalerxn--rholt-mratysvarbaidarfitjargaularhápmirhapmirmelhusfosnesøksnesoksnestysneshemnesevenesflesbergeidsbergtonsbergtønsberglindasxn--sndre-land-0cbnamsosxn--srum-graøystre-slidreoystre-slidrevestre-slidretrondheimbalestrandxn--langevg-jxaaustrheimxn--skjk-soavagsoyaveroysandoykarmoyfinnoytranoyvestbytranbysykkylvenxn--hyanger-q1aspjelkavikandasuoloxn--fl-ziaxn--drbak-wuastathellexn--sr-varanger-ggbtelemarkxn--bhcavuotna-s4axn--porsgu-sta26fčáhcesuolocahcesuoloakrehamnåkrehamnsandøykarmøyfinnøytranøyvågsøyaverøynamdalseidxn--lesund-huabadaddjaxn--vegrshei-c0axn--btsfjord-9zagildeskålporsanguxn--trgstad-r1anávuotnanavuotnahammerfestxn--sgne-graxn--brnny-wuacibestadharstadnarviikaevenáššivestnesgjemnessandnesagdenesrennesoyxn--avery-yuaxn--tysvr-vrabearalváhkikongsbergspydebergrandabergxn--andy-iradavvesiidaxn--krdsherad-m8aporsáŋgufredrikstadbjerkreimringeburennebuaurskog-holandnotteroyxn--vgsy-qoa0jxn--rmskog-byaskierváivelandbyglandfrolandaurlandforsandxn--bjddar-ptamidsundålesundalesundfetsundfarsundovre-eikerøvre-eikerakershusxn--moreke-juasørfoldøstfoldostfoldsorfoldhøyangerhoyangerlevangerorkangertanangerxn--vestvgy-ixa6olillesandulsteinxn--rennesy-v1agranvinskjervoyxn--klbu-woalavagisxn--h-2faxn--ryrvik-byakafjordkåfjordseljordfolkebiblxn--gjvik-wuajevnakerxn--kfjord-iuabudejjuxn--kranghke-b0axn--davvenjrga-y4axn--rland-uuaxn--ldingen-q1axn--mlselv-iuaxn--rady-iraxn--linds-prabrumunddalxn--ygarden-p1amo-i-ranaeidskogrømskogromskoghjelmelandxn--finny-yuaxn--sr-odal-q1axn--skjervy-v1aballangenkvanangenkvænangengratangenxn--hmmrfeasta-s4acvossevangensuohkanxn--rde-ulaxn--mli-tlaxn--ksnes-uuanordlandskanlandskånlandsortlandfuoiskuxn--rros-graxn--hcesuolo-7ya35bxn--eveni-0qa01gagaivuotnagáivuotnaxn--seral-lradrammenmodalenmosjoenjan-mayentorskensteigengloppenxn--snes-poamatta-varjjatxn--sr-fron-q1aomasvuotnajessheimbådåddjåxn--krager-gyaxn--kvfjord-nxaxn--asky-iraxn--snase-nraxn--bidr-5nacholtålenxn--vads-jraxn--jlster-byamosjøenxn--rst-0nastavernxn--ostery-fyaxn--oppegrd-ixaxn--sknit-yqaxn--risa-5naoppegårdskiptvetrendalenholtalenxn--mot-tlaxn--lhppi-xqaxn--holtlen-hxaxn--srreisa-q1akopervikxn--muost-0qaxn--bmlo-grahokksundkvalsundegersundxn--karmy-yuaullensakerxn--hylandet-54axn--kvitsy-fyaxn--bod-2nalangevågberlevågkristiansandxn--rsta-frahornindalstjørdalshalsenstjordalshalsensandnessjoenhámmárfeastaxn--lrdal-srasør-fronsor-fronnord-odalkristiansundmátta-várjjatvestvågøynesoddennotoddenbuskerudøygardenoygardensalangenlavangenralingenrælingenlodingenlødingenleaŋgaviikalaakesvuemieleangaviikauenorgexn--srfold-byaaskvollxn--rskog-uuaxn--nry-yla5gxn--vry-yla5ghammarfeastaxn--rhkkervju-01afxn--givuotna-8yakommunekrokstadelvanedre-eikerhagebostadhægebostadxn--berlevg-jxakviteseidxn--s-1faxn--l-1faxn--nmesjevuemie-tcbafuosskomoårekemoarekexn--lt-liacxn--jrpeland-54asvalbardoppegardholmestrandtvedestrandsogndalsokndalarendalsunndalfolldalxn--krjohka-hwab49jlyngdaletnedalnorddalsaltdalgausdalskedsmovaksdalgjesdalstordalxn--frya-hraaarbortedrangedalxn--smna-graaurskog-hølandxn--vg-yiabtjeldsundhaugesundlindesnesxn--mre-og-romsdal-qqbxn--dnna-gradyntmpheremerseineshacknetenterprisecloudmineaccomaorimāoriorgmilcriiwigennetschoolhealthkiwigovtgeekxn--mori-qsacloudnsparliamentcomedorgcompronetedugovmuseumwebsitekinservicebarsywebsitebuildereerobooktnasheimdnseero-stagetechcrscsslorigingohomecdbedeeeiemesecabgngilnlalplchfisiincnnoroptatitmtltruauhulumkdkukskjplvtrgrfrkrhrusesismycynzcznetinteduassoososcloudstgbetaaezaeuhkusjswzhatenadiarycdn77hoptozaptois-a-knightmyftpno-ipjpnddnssdpdnsspdnsbarsysweetpepperis-a-bruinsfanis-very-sweetservegameis-a-soxfanhomelinuxcdn77-secureservebbsmisconfusedwebredirectblogsitefreedesktopcouchpotatofriestoolforgeaccesscamis-lostreadmyblogsmall-webfedorapeopleserveftpis-a-celticsfaniptimemywirepotagertwmailin-dslsellsyourhomeread-booksfreeddnscable-modemis-savednflfanufcfanmlbfanstuff-4-saleendoftheinternetin-vpnmy-firewallhomeftpis-localis-a-chefboldlygoingnowherewebhopselfipkicks-assroxatunkcamdvrfedoraprojectgotdnsdvrdnsdyndnspubtlspimientahomeunixdontexistfedorainfracloudwmflabsfspagesbmoattachmentsteckidsfamilydsdnsaliasdynaliasnow-dnscloudnsdoomdnsduckdnsblogdnshomednsroutingthecloudendofinternetdsmynasip-dynamicpoivronhttpbinmyfirewallis-very-evilmysecuritycamerais-a-linux-userwmcloudis-a-geektuxfamilyis-a-candidatedoesntexistis-very-badhobby-sitegame-hostaltervistais-foundis-a-patsfandnsdojohepforgepodzonedynservcollegefanis-very-goodfrom-meis-very-niceisa-geeknerdpolacmedsldingorgcomnomgobabonetedugintabontopleskaemhlxmyboxrockyprvcydeuxfleurssolidresvibekitprodomgspdnscodebergheyflowstatichostlinkyhostmymagicblacktopsorgmilcomnomgobneteduorgcomeduiorgmilcomngonetedugovcloudns1337ngrokacorggogfamcomwebgobnetedugokgopgkpgovgosbizpasaugumicsopozpapuwmwsrprusiskwpspkppspkmpspokeoiawsawifoumsdnskokwpmuppuppsppiwwiwoowuzswkzoschrzpisdnwzmiuwwitdpssewsseumigugimoirmpinbwinbwiihupporzgwgriwupowwskrwioswuozstarostwokonsulattmpccopruszkowmyspreadshopostrodakartuzyopolegminamediaustkazgorajgoraolawailawalomzawloclradombytomjaworznotargilubinkoninzagantorunkutnokepnonakloczestsopotsanokturekplockslasksklepzarowlukowmedaidgdaorgmilrelcomnomatmgsmartneteduelkgovwawsossexbiztgorysejnytychypomorzeboleslawiechomesklepsdscloudunicloudzakopanelegnicarawa-mazbydgoszczswidnikkrasnikwloclawekbielawamragowograjeworealestatebeskidykaszubymalopolskaprzeworskswiebodzinlecznadfirmaszkolawarmiagdyniamiastakazimierz-dolnymalborkswidnicadlugolekaostrolekapodlasieelblagtravelsimplesitezachpomormielecszczecinnieruchomosciwalbrzychlezajsklublinbedzinpoznanwielunmielnooleckostarachowicedkontopowiatwroclawrybniksuwalkileborkslupskgdanskostrowwlkptarnobrzegtourismwegrowkrakowglogowyou2pilanysamailwrocinfoagroautobeepshoppriviqhslapypiszlodzcfolksecommerce-shopmazurypulawyskoczowrzeszowpomorskiezgierzkaliszolkuszlowiczostrowiecsosnowiecmazowszewodzislawbialowiezazgorzeleckatowicepabianicejelenia-gorawolominkarpaczsieradznowarudaczeladzkonskowolaskierniewiceswinoujscieturystykabieszczadycieszynketrzynolsztynbialystokbabia-goraprochowicewarszawastalowa-wolapolkowicegorlicegliwiceponiatowalimanowalubartowaugustowkobierzyceopocznognieznoszczytnokolobrzegshoparenapodhalebielskoklodzkostargardcoshipatwithplayitownnamecoorgnetedugovacorgcomproestnetedugovbiznameislaprofinfoprodrechtngrokmedaaaacacpaenglawjurbarenterbarsykeeneticavocatacctcloudnsorgcomsecplonetedugov123paginaweborgcomnetintedugovnomepublidkinbarsygovx443cloudnsorgmilcomnetedugovcooporgmilcomschnetedugovnamecomcannetlibassoaemclantmcontstoreorgcomnomrecwwwbarsyfirminfoshopartsv6stackitmyddnswebspacelima-cityacincooxorgedugovbarsybrendlyhbvpsvpsspectrumlandinghostingacppmordoviamcprecbgorgmilcomspbnetintedumsknovgovbirrasmcdirmytismircloudvladimirnalchikadygeyamarinepyatigorskmyjinobashkiriaeurodirvladikavkazna4ugroznykustanaikalmykiacldmaildagestaniransmbuildcloudcanvaliaravalrwxwixdevelopmentappwritemigrationneedleverceldatabasestackitcodereplravendbsanityonporterlovableaccoorgmilnetgovcoopmedorgcompubschnetedugovservicemecomygovorggovtvmedorgcomnetedugovinfoedgfacbmlonihkutwpsryxzbdtmacfhppmyspreadshopbrandpartiorgcomfhvpress123minsidaitcouldbeworlanbibkommunalforbundfhskiopsyskomvuxkomforbnaturbruksgymnloginlineorgcomnetedugovenscaledeuusentsurgebotdaxportorgmilcomnetgovnowteleporthashbangbearlyplatformlovablebarsyshopwarebasehoplixbarsyonlinemsf5is-agitpagewawamscofigma-govgreybullcaffeinefigmacanvaceerosoltstscwputernippybarsywirechunksupportchatgptsquareomniweopensocialcpanelplaycodefusebasenotionnovecorewpsquaredpreviewjelecyonbyensrhtklivfastvpspieboxconvexmedusajsjouwwebheyflowplatformshdocsflowyloginlinemadethissourcecraftclouderaagentalorgorgcomartedugouvunivmeorgcomnetedugovsurveysstatichfheiyumanusxs4allprojectmyfastubervibehostapp-ionosdeployagentmecoorgcomschnetedugovbizcncostoreorgmilcomneteduembaixadaconsuladokiraranohoprincipesaotomeheliohobarsystorebaseshopwaresellfyaisanityabkhaziavologdamordoviapenzalenugsochinavoiexnetspbmsknovnorth-kazakhstanashgabadkareliaarmeniageorgiavladimirnalchikivanovobukharaadygeyakhakassiakalugakrasnodarjambylaktyubinsktroitskbryanskobninskkurganazerbaijanpokrovskbashkiriatselinogradvladikavkazmurmansktulatuvamangyshlaktashkentchimkentgroznykaragandatermezarkhangelskkustanaikalmykiabalashoveast-kazakhstankaracoldagestantogliattibarsyredorgcomgobedumirenaccoorgjelasticdiscoursecleverappsschacmiincogoornetonlineshopcogoorgmilcomwebnicnetintedugovbiznametestcoorgmilcomnomnetedugovorangecloudpersoindorgcomfinnatnetgovensmincomtourismintlinfox0611orgmilcomnetedugovquickconnectvpnplusnettprequalifymeaddrmyaddrntdllwadlnctvavdrk12orgmilpolbeltelcomwebgennetedutskkepgovbbsbiznameinfocoorgmilcompronetedugovbiznameinfobetter-thanworse-thansakurafromdyndnson-the-webmymailerorgmilurlcomneteduidvgovmydnsgameclubebizmeneacsccogotvorhotelmilmobiinfovodteiflgplkmsmsbcckhincndnvncoztltmkckppzpdprvcvkvlvcrkrkscxuzchernovtsyrivneyaltaodesavolynrovnolutskltdinforgcomnetedugovbizvinnicazhitomirternopilpoltavakropyvnytskyizaporizhzhiasevastopolsebastopoluzhgoroduzhhorodkharkovkharkivvinnytsiakhmelnytskyizaporizhzhecrimeaodessazhytomyrnikolaevcherkassydonetskluganskluhanskkirovogradivano-frankivskchernivtsikrymkievkyivlvivsumyzakarpattiamykolaivcherkasychernigovkhersonchernihivdnipropetrovskdnepropetrovskkhmelnitskiyneacsccogoorusorgmilcomedugovmyspreadshopno-ipbarsybarsyonlinelayershiftnh-servretrosnubapicampaignservicelugaffinitylotteryweeklylotteryraffleentrygluglugsmeaccoindependent-inquestnimsitecopropymntltdorgplcschnetgovnhsbarsyindependent-commissionindependent-reviewpolicepublic-inquiryindependent-panelconnhospindependent-inquiryroyal-commissionoraclegovcloudappscck12libaws-govccphxcclibpvtparochchtrcck12libcceatonk12coglibtecgendstmusann-arborwashtenawcck12glghcck12sealibforksolympiabainbridge-islkeyporthoquiamyarrow-pointcentraliaport-townsendsequimport-ludlowrentonsilverdalebremertonredmondsheltonbellevueport-orchardport-angeleskingstonchehalisaberdeengig-harborseattlepoulsboidmdndsddemenegacalamaiavawapailalflnmdcncscohnhmihiviwiriinmntnmocoutvtctmtgunjokakwvnvprarorasmskstxwynykyazisadninsnngosrvis-byservernamepointtoenscaledland-4-salefreeddnsstuff-4-saleazure-apinoipdatabricksappscloudnsgolffanheliohostazurewebsitesgvorgmilcomgubneteducoorgcomnetd0egvorgmilcomnetedugovmydnsiacostoree12orgmilcomnomwebgobbibrectecnetintedugovraremprendefirminfoartseducok12orgcomnethidnsadidacaionioapsonlahanamhanoicamauhueorgcompronetintedugovbizbacninhtayninhhoabinhnamdinhtravinhhaiphongvinhlonghaiduongquangnamquangtrithuathienhuequangninhbacgianghaugiangquangbinhsoctrangbentrethanhphohochiminhdanangkontumhatinhkhanhhoathanhhoahealthgialailaocaiyenbaibackanngheanlonganphuyenphuthocanthodaklakdongnainameinfovinhphucdongthapkiengiangtiengiangquangngailaichaulangsonlamdongdaknonghagiangangiangcaobangbinhduongninhthuanbinhthuanbaclieuthaibinhninhbinhbinhdinhtuyenquanghungyenbaria-vungtauthainguyendienbienbinhphuocschbizputerpubatomsorgcomnetedugovcloud66advisormypetsdyndnsxn--8dbq2axn--4dbgdty6cxn--5dbhl8dxn--hebda8bxn--80auxn--d1atxn--c1avgxn--o1acxn--o1achxn--90azhxn--55qx5dxn--uc0atvxn--od0algxn--wcvs22dxn--gmqw5axn--mxtq1mxn--12c1fe0brxn--h3cuzk1dixn--12co0c3b4evaxn--12cfi8ixb8lxn--o3cyx2axn--m3ch0j3axn--j1adpxn--90amcxn--90a1afxn--h1ahnxn--j1ael8bxn--h1alizxn--c1avgxn--j1aefxn--80aaa0cvacxn--41acaffeineexeopentunnelbotdashtelebitorgtmaccoagricorgmilnomwebnicngonetaltedugovlawnisschoolgrondaraccoorgmilcomschnetedugovbizinfoprg1-zeropseurekatritonstackitlimazeropsaccoorgmilgovяспборгкоммскбизмирсамаракрымсочиакодпроргобрупрצהלממשלישובאקדמיהองค์กรธุรกิจรัฐบาลศึกษาทหารเน็ต教育網絡組織公司政府個人닷넷한국澳门新闻澳門联通家電嘉里招聘通販닷컴삼성コムგეбгрфеюadcdbdgdidmdsdtdaebedeeegeiejekemenepereseveyegabacalamanauavapaqasazacfbfafgfnfpfwftfbgcgagggegkgngmgsgpgvgtgugilmlnlalclglplsltlhmimjmkmmmomambmcmdmfmgmzmpmsmtmgbbblbsbecccacnclcmcvctcscmhkhghchbhthphshlinikifigiaibicivisikninhnmncnbngnsnpnvntnjoionomobocoaofodorosotoptstttytatbtetgtithtmtltrusuvuaucueuguhulumunufjdjbjtjsjlkmkhkfkdkcktkukskpkgpmpnpkpjpgqaqmqiqsvtvcvbvmvlvrwpwtwzwbwcwawgwkwmwtrsrprgrfrercrbrarnrmrlrkrirhrwsusrssspsgsesbsaslsmsissxmxaxcxuypysylymykygybycyuztzsznzmzkzdzczbzazελευ世界台灣购物公益点看臺灣网络書籍在线网站手机机构大拿游戏信息台湾谷歌慈善商标香港中国餐厅网址中國商城食品微博政务移动集团公司八卦商店健康网店政府时尚佛山中信娱乐广东企业homedepotengineeringاماراتrepublicankuokgroupversicherungchannelcitadelxn--pgbs0dhxn--b4w605ferdstatebankwebsitexn--mgb9awbf亚马逊淡马锡alibabaxn--ngbc5azdxn--mgbbh1axn--45br5cyltoshibabuildworldcloudtradeguideplacespacedancemoviephoneprimesmilebiblestyleappleazurestoreskypegripexn--l1accdrivelottehorsehouseleasechasereisestadahondaomegaaetnaamicaninjanokiamediadeltavodkaedekaosakapizzaslingemailgmailtirolshelltmallfinallegaltotalhotelamfamforumrehabmusicciticricohcoachwatchboschearthfaithirishmiamiarchidubaiguccipraxiみんなストアセールcanonsalononionnikonepsonkoelngreensevencrownikanoradioaudioweiboglobopromogalloyahoociscorodeovideomangobingotokyovolvolottokyotophotosmartsportquesttrusthyattjetztadultcymrubaidutushuxn--kprw13dubankclickblackmerckgroupsharpcheapnowtvxn--h2brj9cקוםհայоргсрбмонкомбелмкдқазрусукрمصرقطرعربكومdadcfdmedwedredphdthdbidpidkrdmsdltdiceonewmeglemoerwecfageacbanbambaaaammakianraspacpaaxawtfbcgaegongingaigvigorgdogdhlmilrilonlaolloluoljllcalgalnflafltelsrlfrllplkimibmcamcombommomifmabbjcbscbwebcabnabtabmlbpubabcbbcnecincpncllcstcwtcpwcnyckfhbzhovhmoiskiobisbitcifyituipinvinwinxincbnbcnmanfangdnmenrenkpnmtnyunrunfununobiojioriohbogmofooboooooacoecoceongoproartistottnttbbtcateatlatvetpetbetnethktmitfitintjothotgotdotbotprueduicujnjyouinknhktdkappsapgapmapdnptopgopllpjmpzipvipripesqtrvdtvitvdevmovgovhivnrwlawsewnewbmwwownowhowdvrftrmtrsfrbarcartvscrseusawsupsubssbsadsddsldssasbmsmlsxxxboxfoxgmxtjxsextaxbuyflydiysoyjoyskypaydaygayxyzanzbizwebersenerpokerlameractortatarsolarລາວคอมไทยtourslocusnexuslexusgiftsbeatsboatspartspressglassswissकॉमनेटtiresgivescodeshomesgamestunesshoescardswalesloansvegastoolsdealsautosparisファッションworkssucksrocksxeroxforexfedexpartylillymoneystudyrugbytoraytoday中文网xn--unup4y天主教飞利浦新加坡enterprises我爱你嘉里大酒店christmasxn--fct429kholdingsxn--8y0a063axn--mgbx4cd0ablifestyleabogadoallstatenetbankكاثوليكxn--s9brj9cxn--gk3at1ebestbuycharityxn--55qx5dmicrosoftpropertybasketballhomegoodscorsicajewelrygallerygrocerysurgerycountrybrusselsverisignferreroxn--czr694bhdfcbankcommbanksoftbankپاكستانپاکستانnextdirectالسعوديهالعليانxn--h2brj9c8cxn--80adxhksshikshaxn--mgbai9azgqp6jcuisinellabarclayscatholicxn--kpry57dcompanyxn--xhq521bblackfridayxn--mgba3a3ejtsandvikxn--d1acj3bacademydownloadمليسياxn--j1amhxn--w4r85el8fhu5dnraipirangaathletaxn--fhbeixn--mgbqly7cvafrzuerichxn--c2br7gஇலங்கைcontractorsxn--io0a7igraphicsinsurancetemasekxn--xkc2al3hye2amotorcyclesphotographydirectoryplumbingxn--vhquvclothingtrainingcleaningwilliamhilllightingxn--mgba3a4f16ashoppingcateringeducationokinawapicturesventuresproductionsxn--9et52uwalmartഭാരതംsupportrealestatecapitalonexn--nqv7fs00emaauspostfloristdentistxn--qxamgodaddybradescobargainsmitsubishikerryhotelsxn--9dbq2axn--3pxu8kimmobilienxn--fjq720axn--mgbtx2bholidaymckinseymadridbusinessbuildersxn--4gbrimмоскваالسعودیةcoffeedegreelacaixapartnersalsaceofficeabbvievoyageorangegeorgeonlinechromemobilekindlegoogleoraclecircleschulesecureinsurexn--mgba7c0bbn0aestatexn--mgbc0a9azcgcruisehangoutxn--vuq861bxn--42c2d9arexrothfirestoneuniversityxn--nnx388alifeinsuranceextraspaceонлайнvermögensberatersoftwarexn--fiqs8sxn--mgbab2bdxn--w4rs40ltiendaभारतम्africatoyotaotsukasakuracameracreditcardnagoyaconsultingnetworktheatermonsterprogressivepioneerxn--55qw42gracingdatingvotingvikinglivinggivingxn--bck1b9a5dre4cbrotherweatherjoburgفلسطينlplfinancialxn--clchc0ea0b2g2a9gcdfutbolschoolsocialglobaldentalwoodsidechanelairtelmatteltravelrealtorwebcamstreamభారత్unicomalstomxn--nodexn--6frz82gmuseumfurniturexn--rvc1e0am3exn--mix891faccenturexn--11b4c3dismailineustardiscountquebeccomsecclinicservicesxn--y9a3aqxn--c1avgswatchchurchsearchالاردنmarketingcontacthealthmonashshoujisanofitaipeiamericanexpresssuzukiアマゾンクラウドポイントbhartiグーグルxn--mgberp4a5d4armemorialxn--1qqw23alondonmormoninstitutevisionbostonnortoncouponmaisonamazonvirginberlindesigndurbanolayannissananquanhitachikaufengardenreisenbayerntechnologydatsunxn--90a3aclatinocasinostudiophysioxn--ngbe9e0apharmacytattootaobaoaramcoexpertreportabbottdirectselectimamatfairwindspictettargetmarketintuittravelersinsurancecreditdupontryukyusuppliesxn--tckwebnpparibasschmidtmerckmsdyodobashirestaurantbridgestonecricketxn--fpcrj9c3dbostikbroadwayattorneylefrakemerckxn--fiq228c5hscareersfarmerswinnersflowersxn--wgbh1cguitarsxn--54b7fta0ccxn--p1acfmakeupgalluplandroverxn--kcrx77d1x4agoldpointbauhausxn--mgbayh7gpahiphopplaystationxn--mgba3a4fraxn--eckvdtc9dhyundaixn--gckr3f0fistanbulticketsmarketsflightschintaireviewsxn--3e0b707ewindowsxn--fiqz9sfinancialxn--fzys8d69uvgmابوظبيdiscoverreviewবাংলাxn--5su34j936bgsgmoscowobserverapartmentsдетиارامكوсайтeurovisionxn--i1b6b1a6a2exn--xkc2dl3a5ee0hتونسموقعبارتڀارتشبكةعمانبيتكعراقreadkredbondlandbandfundfoodprodgoldfordtubecafesafelifeggeeieeefreefagepagegugezonewinememenamegamesaleablebikenikelikecarecbreherefiresaveloveliveblueartedatesitevotecaseluxebofamodaltdaasdatiaayogasinavanashiaasiajavabbvatevavivadatazaraarpacasavisasncfprofmaifsurfgolfdvagsongbingpingwangkpmggoogblogpohlfailcooldellcalldeallidlsarlfilmteamroomfarmimdbarabclubhdfcicbchsbcgmbhrichtechfishdishcashminiernikddiaudiwikimobitaxicitikiwidesiqponskinloanakdnwienopenporncerntownimmolimoolloinfonicofidolegosaxozeroaerovivoautovotomotofastbestresthostpostnextlgbtchatseatgiftmeetdietreitmintrentgentspotscotguruitausohumenucyoubanklinkpinkdclktalksilkbookseekworkrsvpaarpjeepshopcoophelpcamppccwshowbeerstarruhrflirweirhaircarsparsjprshausplusnewstipstoysjobskidsfanspicsdocsxboxamexsexynavycitysonyarmyallybabyplaydeliverybuzzgbizlamborghiniphilipsලංකාಭಾರತfitnessexpresslanxesspfizercenterwalterlawyersoccercareerkosherbrokerlockerdealerdoctorauthorxn--mgbqly7c0a67fbcvermögensberatungjaguarxn--pssy2uxn--hxt814eflickrrepairrogersairbusxn--mgbai9a5eva00beventsyachtsxn--t60b56aভাৰতভারতभारतभारोतviajeshermeshughesxn--j1aefसंगठनvillasଭାରତclaimshotelsભારતzapposphotosjuegoscondostatamotorsgratistennisਭਾਰਤtkmaxxtjmaxxschaeffleryandexxn--80aswgrealtysafetybeautyluxuryxn--3ds443gsupplyfamilyxn--o3cw4hhockeysydneyxn--90aenissayalipayenergycomputeragencyxn--rovu88b電訊盈科xn--gecrj9cstatefarmaccountantaquarelleolayangroup香格里拉xn--p1ai组织机构xn--1ck2e1bxn--mgbt3dhdschwarzموريتانياabudhabinowruzkomatsufujitsuhospitalxn--80asehdbxn--mgbtf8flxn--j6w193gxn--yfro4i67oprudentialxn--flw351ecruisescoursesrecipesxn--e1a4cferrarixn--ses554gxn--wgbl6awatchesstaplessinglesxn--mgbcpq6gpa1axn--otu796dpropertiescreditunionxn--mgbah1a3hjkrdstockholmhisamitsuالسعوديةstcgroupdomainsoriginscouponsbloombergclubmedfroganslimitedxn--80aqecdr1aexposedinternationalequipmentbarclaycardxn--q7ce6axn--mgbi4ecexpprotectionassociatesconstructionxn--cck2b3bxn--45q11candroidfoundationישראלxn--mgbca7dzdocliniqueboutiqueengineerxn--qxa6asystemsfirmdalefashionauctionxn--nqv7finfinitirentalsreliancetradingweddingfishinghostinggentingbookingcookingxn--3hcrj9cgraingerxn--czrs0tdemocratsamsungyokohamaxn--h2breg3evexn--nyqy26alundbeckmelbournevacationssolutionsfrontierxn--vermgensberatung-pwbmanagementxn--cg4bkixn--mgb2ddeslincolnhamburgsandvikcoromantblockbusterairforcebarefootxn--4dbrk0ceinvestmentsfeedbackcommunityxn--ngbrxالبحرينdiamondsamsterdamhealthcareredumbrellaxn--mxtq1mxn--2scrj9cagakhanxn--mgbpl2fhкатоликcaravanசிங்கப்பூர்richardlimortgageamericanfamilyxn--fzc2c9e2cscholarshipssaarlandxn--imr513nvlaanderensamsclubgoodyearkitchenஇந்தியாweatherchannelallfinanzxn--kput3iالسعودیۃxn--90aisxn--efvy88hالجزائرxn--mgbaam7a8hexchangejpmorganxn--tiq49xqyjfidelitysecurityxn--mk1bu44cwanggouxn--fiq64bxn--6qq986b3xlxn--mgbbh1a71exn--80ao21amarshallsxn--5tzm5gtravelerspanasoniclatrobeyoutubeaccountantsxn--rhqv96gxn--cckwcxetdanalyticsxn--ygbi2ammxبازاربھارتسوريةorganicfreseniusسورياxn--9krt00axn--qcka1pmcxn--jlq480n2rgdeloittesciencefinancexn--jvr189mxn--30rr7yhomesensehotmailbaseballfootballleclercboehringerxn--q9jyb4cxn--mix082fاليمنهمراهpolitieسودانايرانایرانnetflixyamaxunxn--lgbbat1ad8jcollegestoragecapetowncolognekerrypropertiesxn--mgbgu82axn--ogbpf8flxn--czru2dwhoswhociprianilasallexn--g2xx48cforsalebanamexaudiblexn--vermgensberater-ctbxn--zfr164bericssonvanguardxn--45brj9cindustriestheatremarriottxn--3bst00mcomparexn--mgberp4a5d4a87gcapitaldigitalالمغربbarcelonashangrilaxn--d1alfcalvinkleinwwwcitysapporokawasakinagoyasendaikobekitakyushuyokohamackjp", mc = 671, fc = 675, gc = String.prototype.charCodeAt, Lr = Xe.length, Or = la.length, zr = new Uint32Array(Or), aa = new Uint32Array(Or), ss = new Int32Array(Lr).fill(-1);
+for (let t = 0, e = 0; t < Lr; t += 1)
+  for (let a = ca[t]; a < ca[t + 1]; a += 1) {
+    zr[a] = e;
+    const s = e + la[a];
+    let n = 5381;
+    for (let r = s - 1; r >= e; r -= 1)
+      n = n * 33 ^ as.charCodeAt(r);
+    aa[a] = n >>> 0, la[a] === 1 && as.charCodeAt(e) === 42 && (ss[t] = a), e = s;
+  }
+let Re = -1, ns = 0, rs = 0;
+function pn(t, e, a, s) {
+  if (la[t] !== s)
+    return !1;
+  const n = zr[t];
+  for (let r = 0; r < s; r += 1)
+    if (as.charCodeAt(n + r) !== e.charCodeAt(a + r))
+      return !1;
+  return !0;
+}
+function mn(t, e, a, s, n) {
+  let r = ca[t], o = ca[t + 1];
+  for (; r < o; ) {
+    const i = r + o >>> 1, l = aa[i];
+    if (l < e)
+      r = i + 1;
+    else if (l > e)
+      o = i;
+    else {
+      for (let c = i; c >= r && aa[c] === e; c -= 1)
+        if (pn(c, a, s, n))
+          return c;
+      for (let c = i + 1; c < o && aa[c] === e; c += 1)
+        if (pn(c, a, s, n))
+          return c;
+      return -1;
+    }
+  }
+  return -1;
+}
+function fn(t, e, a) {
+  let s = e, n = t.length, r = 5381;
+  Re = -1;
+  for (let i = t.length - 1; i >= 0; i -= 1) {
+    const l = gc.call(t, i);
+    if (l === 46) {
+      const c = i + 1;
+      let u = mn(s, r >>> 0, t, c, n - c);
+      if (u === -1 && n !== c && (u = ss[s]), u === -1)
+        return Re !== -1;
+      s = hn[u], (Xe[s] & a) !== 0 && (Re = s, ns = c, rs = n), n = i, r = 5381;
+    } else
+      r = r * 33 ^ l;
+  }
+  let o = mn(s, r >>> 0, t, 0, n);
+  return o === -1 && n !== 0 && (o = ss[s]), o !== -1 && (s = hn[o], (Xe[s] & a) !== 0 && (Re = s, ns = 0, rs = n)), Re !== -1;
+}
+function yc(t, e, a) {
+  if (pc(t, e, a))
+    return !1;
+  const s = (e.allowPrivateDomains ? 2 : 0) | (e.allowIcannDomains ? 1 : 0);
+  if (fn(t, fc, s))
+    return a.isIcann = (Xe[Re] & 1) !== 0, a.isPrivate = (Xe[Re] & 2) !== 0, a.publicSuffix = t.slice(rs + 1), !0;
+  if (fn(t, mc, s))
+    return a.isIcann = (Xe[Re] & 1) !== 0, a.isPrivate = (Xe[Re] & 2) !== 0, a.publicSuffix = t.slice(ns), !1;
+  a.isIcann = !1, a.isPrivate = !1;
+  const n = t.lastIndexOf(".");
+  return a.publicSuffix = n === -1 ? t : t.slice(n + 1), !1;
+}
+const gn = uc();
+function _c(t, e) {
+  return dc(gn), hc(t, 3, yc, e, gn).domain;
+}
+function Dr(t, e) {
+  return !!(e === t || t.indexOf(e) === 0 && (e[e.length - 1] === "/" || t.startsWith(e) && t[e.length] === "/"));
+}
+var yn = ["local", "example", "invalid", "localhost", "test"], kc = ["localhost", "invalid"], bc = {
+  allowSpecialUseDomain: !1,
+  ignoreError: !1
+};
+function ws(t, e = {}) {
+  e = { ...bc, ...e };
+  const a = t.split("."), s = a[a.length - 1], n = !!e.allowSpecialUseDomain, r = !!e.ignoreError;
+  if (n && s !== void 0 && yn.includes(s)) {
+    if (a.length > 1)
+      return `${a[a.length - 2]}.${s}`;
+    if (kc.includes(s))
+      return s;
+  }
+  if (!r && s !== void 0 && yn.includes(s))
+    throw new Error(
+      `Cookie has domain set to the public suffix "${s}" which is a special use domain. To allow this, configure your CookieJar with {allowSpecialUseDomain: true, rejectPublicSuffixes: false}.`
+    );
+  const o = _c(t, {
+    allowIcannDomains: !0,
+    allowPrivateDomains: !0
+  });
+  if (o) return o;
+}
+function vc(t, e) {
+  const a = ws(t, {
+    allowSpecialUseDomain: e
+  });
+  if (!a)
+    return;
+  if (a == t)
+    return [t];
+  t.slice(-1) == "." && (t = t.slice(0, -1));
+  const n = t.slice(0, -(a.length + 1)).split(".").reverse();
+  let r = a;
+  const o = [r];
+  for (; n.length; )
+    r = `${n.shift()}.${r}`, o.push(r);
+  return o;
+}
+var $r = class {
+  constructor() {
+    this.synchronous = !1;
+  }
+  /**
+   * @internal No doc because this is an overload that supports the implementation
+   */
+  findCookie(t, e, a, s) {
+    throw new Error("findCookie is not implemented");
+  }
+  /**
+   * @internal No doc because this is an overload that supports the implementation
+   */
+  findCookies(t, e, a = !1, s) {
+    throw new Error("findCookies is not implemented");
+  }
+  /**
+   * @internal No doc because this is an overload that supports the implementation
+   */
+  putCookie(t, e) {
+    throw new Error("putCookie is not implemented");
+  }
+  /**
+   * @internal No doc because this is an overload that supports the implementation
+   */
+  updateCookie(t, e, a) {
+    throw new Error("updateCookie is not implemented");
+  }
+  /**
+   * @internal No doc because this is an overload that supports the implementation
+   */
+  removeCookie(t, e, a, s) {
+    throw new Error("removeCookie is not implemented");
+  }
+  /**
+   * @internal No doc because this is an overload that supports the implementation
+   */
+  removeCookies(t, e, a) {
+    throw new Error("removeCookies is not implemented");
+  }
+  /**
+   * @internal No doc because this is an overload that supports the implementation
+   */
+  removeAllCookies(t) {
+    throw new Error("removeAllCookies is not implemented");
+  }
+  /**
+   * @internal No doc because this is an overload that supports the implementation
+   */
+  getAllCookies(t) {
+    throw new Error(
+      "getAllCookies is not implemented (therefore jar cannot be serialized)"
+    );
+  }
+}, xs = (t) => Object.prototype.toString.call(t), wc = (t, e) => typeof t.join != "function" ? xs(t) : (e.add(t), t.map(
+  (s) => s == null || e.has(s) ? "" : Nr(s, e)
+).join()), Nr = (t, e = /* @__PURE__ */ new WeakSet()) => typeof t != "object" || t === null ? String(t) : typeof t.toString == "function" ? Array.isArray(t) ? (
+  // Arrays have a weird custom toString that we need to replicate
+  wc(t, e)
+) : (
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string
+  String(t)
+) : xs(t), os = (t) => Nr(t);
+function le(t) {
+  let e, a, s;
+  const n = new Promise((r, o) => {
+    a = r, s = o;
+  });
+  return typeof t == "function" ? e = (r, o) => {
+    try {
+      r ? t(r) : t(null, o);
+    } catch (i) {
+      s(i instanceof Error ? i : new Error());
+    }
+  } : e = (r, o) => {
+    try {
+      r ? s(r) : a(o);
+    } catch (i) {
+      s(i instanceof Error ? i : new Error());
+    }
+  }, {
+    promise: n,
+    callback: e,
+    resolve: (r) => (e(null, r), n),
+    reject: (r) => (e(r), n)
+  };
+}
+function Pt(t, e) {
+  return t in e;
+}
+var Ur = class extends $r {
+  /**
+   * Create a new {@link MemoryCookieStore}.
+   */
+  constructor() {
+    super(), this.synchronous = !0, this.idx = /* @__PURE__ */ Object.create(null);
+  }
+  /**
+   * @internal No doc because this is an overload that supports the implementation
+   */
+  findCookie(t, e, a, s) {
+    const n = le(s);
+    if (t == null || e == null || a == null)
+      return n.resolve(void 0);
+    const r = this.idx[t]?.[e]?.[a];
+    return n.resolve(r);
+  }
+  /**
+   * @internal No doc because this is an overload that supports the implementation
+   */
+  findCookies(t, e, a = !1, s) {
+    typeof a == "function" && (s = a, a = !0);
+    const n = [], r = le(s);
+    if (!t)
+      return r.resolve([]);
+    let o;
+    e ? o = function(u) {
+      for (const d in u)
+        if (Dr(e, d)) {
+          const p = u[d];
+          for (const h in p) {
+            const _ = p[h];
+            _ && n.push(_);
+          }
+        }
+    } : o = function(u) {
+      for (const d in u) {
+        const p = u[d];
+        for (const h in p) {
+          const _ = p[h];
+          _ && n.push(_);
+        }
+      }
+    };
+    const i = vc(t, a) || [t], l = this.idx;
+    return i.forEach((c) => {
+      const u = l[c];
+      u && o(u);
+    }), r.resolve(n);
+  }
+  /**
+   * @internal No doc because this is an overload that supports the implementation
+   */
+  putCookie(t, e) {
+    const a = le(e), { domain: s, path: n, key: r } = t;
+    if (s == null || n == null || r == null)
+      return a.resolve(void 0);
+    const o = this.idx[s] ?? /* @__PURE__ */ Object.create(null);
+    this.idx[s] = o;
+    const i = o[n] ?? /* @__PURE__ */ Object.create(null);
+    return o[n] = i, i[r] = t, a.resolve(void 0);
+  }
+  /**
+   * @internal No doc because this is an overload that supports the implementation
+   */
+  updateCookie(t, e, a) {
+    if (a) this.putCookie(e, a);
+    else return this.putCookie(e);
+  }
+  /**
+   * @internal No doc because this is an overload that supports the implementation
+   */
+  removeCookie(t, e, a, s) {
+    const n = le(s);
+    return delete this.idx[t]?.[e]?.[a], n.resolve(void 0);
+  }
+  /**
+   * @internal No doc because this is an overload that supports the implementation
+   */
+  removeCookies(t, e, a) {
+    const s = le(a), n = this.idx[t];
+    return n && (e ? delete n[e] : delete this.idx[t]), s.resolve(void 0);
+  }
+  /**
+   * @internal No doc because this is an overload that supports the implementation
+   */
+  removeAllCookies(t) {
+    const e = le(t);
+    return this.idx = /* @__PURE__ */ Object.create(null), e.resolve(void 0);
+  }
+  /**
+   * @internal No doc because this is an overload that supports the implementation
+   */
+  getAllCookies(t) {
+    const e = le(t), a = [], s = this.idx;
+    return Object.keys(s).forEach((r) => {
+      const o = s[r] ?? {};
+      Object.keys(o).forEach((l) => {
+        const c = o[l] ?? {};
+        Object.keys(c).forEach((d) => {
+          const p = c[d];
+          p != null && a.push(p);
+        });
+      });
+    }), a.sort((r, o) => (r.creationIndex || 0) - (o.creationIndex || 0)), e.resolve(a);
+  }
+};
+function La(t) {
+  return Wr(t) && t !== "";
+}
+function Ss(t) {
+  return t === "" || t instanceof String && t.toString() === "";
+}
+function Wr(t) {
+  return typeof t == "string" || t instanceof String;
+}
+function sa(t) {
+  return xs(t) === "[object Object]";
+}
+function bt(t, e, a) {
+  if (t) return;
+  const s = typeof e == "function" ? e : void 0;
+  let n = typeof e == "function" ? a : e;
+  sa(n) || (n = "[object Object]");
+  const r = new Fr(os(n));
+  if (s) s(r);
+  else throw r;
+}
+var Fr = class extends Error {
+}, xc = "6.1.0", Ze = {
+  SILENT: "silent",
+  STRICT: "strict",
+  DISABLED: "unsafe-disabled"
+};
+Object.freeze(Ze);
+var Sc = `
+\\[?(?:
+(?:[a-fA-F\\d]{1,4}:){7}(?:[a-fA-F\\d]{1,4}|:)|
+(?:[a-fA-F\\d]{1,4}:){6}(?:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)){3}|:[a-fA-F\\d]{1,4}|:)|
+(?:[a-fA-F\\d]{1,4}:){5}(?::(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)){3}|(?::[a-fA-F\\d]{1,4}){1,2}|:)|
+(?:[a-fA-F\\d]{1,4}:){4}(?:(?::[a-fA-F\\d]{1,4}){0,1}:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)){3}|(?::[a-fA-F\\d]{1,4}){1,3}|:)|
+(?:[a-fA-F\\d]{1,4}:){3}(?:(?::[a-fA-F\\d]{1,4}){0,2}:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)){3}|(?::[a-fA-F\\d]{1,4}){1,4}|:)|
+(?:[a-fA-F\\d]{1,4}:){2}(?:(?::[a-fA-F\\d]{1,4}){0,3}:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)){3}|(?::[a-fA-F\\d]{1,4}){1,5}|:)|
+(?:[a-fA-F\\d]{1,4}:){1}(?:(?::[a-fA-F\\d]{1,4}){0,4}:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)){3}|(?::[a-fA-F\\d]{1,4}){1,6}|:)|
+(?::(?:(?::[a-fA-F\\d]{1,4}){0,5}:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)){3}|(?::[a-fA-F\\d]{1,4}){1,7}|:))
+)(?:%[0-9a-zA-Z]{1,})?\\]?
+`.replace(/\s*\/\/.*$/gm, "").replace(/\n/g, "").trim(), wa = new RegExp(`^${Sc}$`), Cc = "(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])", Cs = new RegExp(`^${Cc}$`);
+function _n(t) {
+  return new URL(`http://${t}`).hostname;
+}
+function ua(t) {
+  if (t == null)
+    return;
+  let e = t.trim().replace(/^\./, "");
+  return wa.test(e) ? (e.startsWith("[") || (e = "[" + e), e.endsWith("]") || (e = e + "]"), _n(e).slice(1, -1)) : /[^\u0001-\u007f]/.test(e) ? _n(e) : e.toLowerCase();
+}
+function Ec(t) {
+  return t.toUTCString();
+}
+var Ic = /[^\x21\x23-\x27\x2A\x2B\x2D\x2E\x30-\x39\x41-\x5A\x5E-\x7A\x7C\x7E]/, Ac = {
+  parse(t) {
+    if (!(t.length === 0 || Ic.test(t)))
+      return t;
+  }
+};
+function is(t) {
+  if (!t)
+    return;
+  const e = {
+    foundTime: void 0,
+    foundDayOfMonth: void 0,
+    foundMonth: void 0,
+    foundYear: void 0
+  }, a = t.split(jc).filter((n) => n.length > 0);
+  for (const n of a) {
+    if (e.foundTime === void 0) {
+      const [, r, o, i] = Mc.exec(n) || [];
+      if (r != null && o != null && i != null) {
+        const l = parseInt(r, 10), c = parseInt(o, 10), u = parseInt(i, 10);
+        if (!isNaN(l) && !isNaN(c) && !isNaN(u)) {
+          e.foundTime = {
+            hours: l,
+            minutes: c,
+            seconds: u
+          };
+          continue;
+        }
+      }
+    }
+    if (e.foundDayOfMonth === void 0 && Tc.test(n)) {
+      const r = parseInt(n, 10);
+      if (!isNaN(r)) {
+        e.foundDayOfMonth = r;
+        continue;
+      }
+    }
+    if (e.foundMonth === void 0 && Rc.test(n)) {
+      const r = Pc.indexOf(n.substring(0, 3).toLowerCase());
+      if (r >= 0 && r <= 11) {
+        e.foundMonth = r;
+        continue;
+      }
+    }
+    if (e.foundYear === void 0 && qc.test(n)) {
+      const r = parseInt(n, 10);
+      if (!isNaN(r)) {
+        e.foundYear = r;
+        continue;
+      }
+    }
+  }
+  if (e.foundYear !== void 0 && e.foundYear >= 70 && e.foundYear <= 99 && (e.foundYear += 1900), e.foundYear !== void 0 && e.foundYear >= 0 && e.foundYear <= 69 && (e.foundYear += 2e3), e.foundDayOfMonth === void 0 || e.foundMonth === void 0 || e.foundYear === void 0 || e.foundTime === void 0 || e.foundDayOfMonth < 1 || e.foundDayOfMonth > 31 || e.foundYear < 1601 || e.foundTime.hours > 23 || e.foundTime.minutes > 59 || e.foundTime.seconds > 59)
+    return;
+  const s = new Date(
+    Date.UTC(
+      e.foundYear,
+      e.foundMonth,
+      e.foundDayOfMonth,
+      e.foundTime.hours,
+      e.foundTime.minutes,
+      e.foundTime.seconds
+    )
+  );
+  if (!(s.getUTCFullYear() !== e.foundYear || s.getUTCMonth() !== e.foundMonth || s.getUTCDate() !== e.foundDayOfMonth))
+    return s;
+}
+var Pc = [
+  "jan",
+  "feb",
+  "mar",
+  "apr",
+  "may",
+  "jun",
+  "jul",
+  "aug",
+  "sep",
+  "oct",
+  "nov",
+  "dec"
+], jc = /[\x09\x20-\x2F\x3B-\x40\x5B-\x60\x7B-\x7E]/, Mc = /^(\d{1,2}):(\d{1,2}):(\d{1,2})(?:[\x00-\x2F\x3A-\xFF][\x00-\xFF]*)?$/, Tc = /^[0-9]{1,2}(?:[\x00-\x2F\x3A-\xFF][\x00-\xFF]*)?$/, Rc = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[\x00-\xFF]*$/i, qc = /^[\x30-\x39]{2,4}(?:[\x00-\x2F\x3A-\xFF][\x00-\xFF]*)?$/, Lc = /^[\x21\x23-\x2B\x2D-\x3A\x3C-\x5B\x5D-\x7E]+$/, Oc = /[\x20-\x3A\x3C-\x7E]+/, kn = /[\x00-\x1F]/, bn = [`
+`, "\r", "\0"];
+function zc(t) {
+  if (Ss(t)) return t;
+  for (let e = 0; e < bn.length; e++) {
+    const a = bn[e], s = a ? t.indexOf(a) : -1;
+    s !== -1 && (t = t.slice(0, s));
+  }
+  return t;
+}
+function Dc(t, e) {
+  t = zc(t);
+  let a = t.indexOf("=");
+  if (e)
+    a === 0 && (t = t.substring(1), a = t.indexOf("="));
+  else if (a <= 0)
+    return;
+  let s, n;
+  if (a <= 0 ? (s = "", n = t.trim()) : (s = t.slice(0, a).trim(), n = t.slice(a + 1).trim()), kn.test(s) || kn.test(n))
+    return;
+  const r = new pe();
+  return r.key = s, r.value = n, r;
+}
+function $c(t, e) {
+  if (Ss(t) || !Wr(t))
+    return;
+  t = t.trim();
+  const a = t.indexOf(";"), s = a === -1 ? t : t.slice(0, a), n = Dc(s, e?.loose ?? !1);
+  if (!n)
+    return;
+  if (a === -1)
+    return n;
+  const r = t.slice(a + 1).trim();
+  if (r.length === 0)
+    return n;
+  const o = r.split(";");
+  for (const i of o) {
+    const l = i.trim();
+    if (l.length === 0)
+      continue;
+    const c = l.indexOf("=");
+    let u, d;
+    switch (c === -1 ? (u = l, d = null) : (u = l.slice(0, c), d = l.slice(c + 1)), u = u.trim().toLowerCase(), d && (d = d.trim()), u) {
+      case "expires":
+        if (d) {
+          const p = is(d);
+          p && (n.expires = p);
+        }
+        break;
+      case "max-age":
+        if (d && /^-?[0-9]+$/.test(d)) {
+          const p = parseInt(d, 10);
+          n.setMaxAge(p);
+        }
+        break;
+      case "domain":
+        if (d) {
+          const p = d.trim().replace(/^\./, "");
+          p && (n.domain = p.toLowerCase());
+        }
+        break;
+      case "path":
+        n.path = d && d[0] === "/" ? d : null;
+        break;
+      case "secure":
+        n.secure = !0;
+        break;
+      case "httponly":
+        n.httpOnly = !0;
+        break;
+      case "samesite":
+        switch (d ? d.toLowerCase() : "") {
+          case "strict":
+            n.sameSite = "strict";
+            break;
+          case "lax":
+            n.sameSite = "lax";
+            break;
+          case "none":
+            n.sameSite = "none";
+            break;
+          default:
+            n.sameSite = void 0;
+            break;
+        }
+        break;
+      default:
+        n.extensions = n.extensions || [], n.extensions.push(l);
+        break;
+    }
+  }
+  return n;
+}
+function vn(t) {
+  if (!t || Ss(t))
+    return;
+  let e;
+  if (typeof t == "string")
+    try {
+      e = JSON.parse(t);
+    } catch {
+      return;
+    }
+  else
+    e = t;
+  const a = new pe();
+  return pe.serializableProperties.forEach((s) => {
+    if (e && typeof e == "object" && Pt(s, e)) {
+      const n = e[s];
+      if (n === void 0 || Pt(s, ne) && n === ne[s])
+        return;
+      switch (s) {
+        case "key":
+        case "value":
+        case "sameSite":
+          typeof n == "string" && (a[s] = n);
+          break;
+        case "expires":
+        case "creation":
+        case "lastAccessed":
+          typeof n == "number" || typeof n == "string" || n instanceof Date ? a[s] = e[s] == "Infinity" ? "Infinity" : new Date(n) : n === null && (a[s] = null);
+          break;
+        case "maxAge":
+          (typeof n == "number" || n === "Infinity" || n === "-Infinity") && (a[s] = n);
+          break;
+        case "domain":
+        case "path":
+          (typeof n == "string" || n === null) && (a[s] = n);
+          break;
+        case "secure":
+        case "httpOnly":
+          typeof n == "boolean" && (a[s] = n);
+          break;
+        case "extensions":
+          Array.isArray(n) && n.every((r) => typeof r == "string") && (a[s] = n);
+          break;
+        case "hostOnly":
+        case "pathIsDefault":
+          (typeof n == "boolean" || n === null) && (a[s] = n);
+          break;
+      }
+    }
+  }), a;
+}
+var ne = {
+  // the order in which the RFC has them:
+  key: "",
+  value: "",
+  expires: "Infinity",
+  maxAge: null,
+  domain: null,
+  path: null,
+  secure: !1,
+  httpOnly: !1,
+  extensions: null,
+  // set by the CookieJar:
+  hostOnly: null,
+  pathIsDefault: null,
+  creation: null,
+  lastAccessed: null,
+  sameSite: void 0
+}, Nt = class Se {
+  /**
+   * Create a new Cookie instance.
+   * @public
+   * @param options - The attributes to set on the cookie
+   */
+  constructor(e = {}) {
+    this.key = e.key ?? ne.key, this.value = e.value ?? ne.value, this.expires = e.expires ?? ne.expires, this.maxAge = e.maxAge ?? ne.maxAge, this.domain = e.domain ?? ne.domain, this.path = e.path ?? ne.path, this.secure = e.secure ?? ne.secure, this.httpOnly = e.httpOnly ?? ne.httpOnly, this.extensions = e.extensions ?? ne.extensions, this.creation = e.creation ?? ne.creation, this.hostOnly = e.hostOnly ?? ne.hostOnly, this.pathIsDefault = e.pathIsDefault ?? ne.pathIsDefault, this.lastAccessed = e.lastAccessed ?? ne.lastAccessed, this.sameSite = e.sameSite ?? ne.sameSite, this.creation = e.creation ?? /* @__PURE__ */ new Date(), Object.defineProperty(this, "creationIndex", {
+      configurable: !1,
+      enumerable: !1,
+      // important for assert.deepEqual checks
+      writable: !0,
+      value: ++Se.cookiesCreated
+    }), this.creationIndex = Se.cookiesCreated;
+  }
+  [/* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom")]() {
+    const e = Date.now(), a = this.hostOnly != null ? this.hostOnly.toString() : "?", s = this.creation && this.creation !== "Infinity" ? `${String(e - this.creation.getTime())}ms` : "?", n = this.lastAccessed && this.lastAccessed !== "Infinity" ? `${String(e - this.lastAccessed.getTime())}ms` : "?";
+    return `Cookie="${this.toString()}; hostOnly=${a}; aAge=${n}; cAge=${s}"`;
+  }
+  /**
+   * For convenience in using `JSON.stringify(cookie)`. Returns a plain-old Object that can be JSON-serialized.
+   *
+   * @remarks
+   * - Any `Date` properties (such as {@link Cookie.expires}, {@link Cookie.creation}, and {@link Cookie.lastAccessed}) are exported in ISO format (`Date.toISOString()`).
+   *
+   *  - Custom Cookie properties are discarded. In tough-cookie 1.x, since there was no {@link Cookie.toJSON} method explicitly defined, all enumerable properties were captured.
+   *      If you want a property to be serialized, add the property name to {@link Cookie.serializableProperties}.
+   */
+  toJSON() {
+    const e = {};
+    for (const a of Se.serializableProperties) {
+      const s = this[a];
+      if (s !== ne[a])
+        switch (a) {
+          case "key":
+          case "value":
+          case "sameSite":
+            typeof s == "string" && (e[a] = s);
+            break;
+          case "expires":
+          case "creation":
+          case "lastAccessed":
+            typeof s == "number" || typeof s == "string" || s instanceof Date ? e[a] = s == "Infinity" ? "Infinity" : new Date(s).toISOString() : s === null && (e[a] = null);
+            break;
+          case "maxAge":
+            (typeof s == "number" || s === "Infinity" || s === "-Infinity") && (e[a] = s);
+            break;
+          case "domain":
+          case "path":
+            (typeof s == "string" || s === null) && (e[a] = s);
+            break;
+          case "secure":
+          case "httpOnly":
+            typeof s == "boolean" && (e[a] = s);
+            break;
+          case "extensions":
+            Array.isArray(s) && (e[a] = s);
+            break;
+          case "hostOnly":
+          case "pathIsDefault":
+            (typeof s == "boolean" || s === null) && (e[a] = s);
+            break;
+        }
+    }
+    return e;
+  }
+  /**
+   * Does a deep clone of this cookie, implemented exactly as `Cookie.fromJSON(cookie.toJSON())`.
+   * @public
+   */
+  clone() {
+    return vn(this.toJSON());
+  }
+  /**
+   * Validates cookie attributes for semantic correctness. Useful for "lint" checking any `Set-Cookie` headers you generate.
+   * For now, it returns a boolean, but eventually could return a reason string.
+   *
+   * @remarks
+   * Works for a few things, but is by no means comprehensive.
+   * Checks that the cookie name is a non-empty token as defined in RFC 6265 Section 4.1.1.
+   * Nameless cookies (including those parsed in loose mode or created with `new Cookie({ value })`)
+   * and names containing characters outside the token grammar (such as `a b`) return `false`.
+   * Parsing and storage remain permissive; this check only applies to explicit validation.
+   *
+   * @beta
+   */
+  validate() {
+    if (Ac.parse(this.key) === void 0 || !this.value || !Lc.test(this.value) || this.expires != "Infinity" && !(this.expires instanceof Date) && !is(this.expires) || this.maxAge != null && this.maxAge !== "Infinity" && (this.maxAge === "-Infinity" || this.maxAge <= 0) || this.path != null && !Oc.test(this.path))
+      return !1;
+    const e = this.cdomain();
+    return !(e && (e.match(/\.$/) || ws(e) == null && !Cs.test(e) && !wa.test(e)));
+  }
+  /**
+   * Sets the 'Expires' attribute on a cookie.
+   *
+   * @remarks
+   * When given a `string` value it will be parsed with {@link parseDate}. If the value can't be parsed as a cookie date
+   * then the 'Expires' attribute will be set to `"Infinity"`.
+   *
+   * @param exp - the new value for the 'Expires' attribute of the cookie.
+   */
+  setExpires(e) {
+    e instanceof Date ? this.expires = e : this.expires = is(e) || "Infinity";
+  }
+  /**
+   * Sets the 'Max-Age' attribute (in seconds) on a cookie.
+   *
+   * @remarks
+   * Coerces `-Infinity` to `"-Infinity"` and `Infinity` to `"Infinity"` so it can be serialized to JSON.
+   *
+   * @param age - the new value for the 'Max-Age' attribute (in seconds).
+   */
+  setMaxAge(e) {
+    e === 1 / 0 ? this.maxAge = "Infinity" : e === -1 / 0 ? this.maxAge = "-Infinity" : this.maxAge = e;
+  }
+  /**
+   * Encodes to a `Cookie` header value (specifically, the {@link Cookie.key} and {@link Cookie.value} properties joined with "=").
+   * @public
+   */
+  cookieString() {
+    const e = this.value || "";
+    return this.key ? `${this.key}=${e}` : e;
+  }
+  /**
+   * Encodes to a `Set-Cookie header` value.
+   * @public
+   */
+  toString() {
+    let e = this.cookieString();
+    return this.expires != "Infinity" && this.expires instanceof Date && (e += `; Expires=${Ec(this.expires)}`), this.maxAge != null && this.maxAge != 1 / 0 && (e += `; Max-Age=${String(this.maxAge)}`), this.domain && !this.hostOnly && (e += `; Domain=${this.domain}`), this.path && (e += `; Path=${this.path}`), this.secure && (e += "; Secure"), this.httpOnly && (e += "; HttpOnly"), this.sameSite && (this.sameSite.toLowerCase() === Se.sameSiteCanonical.lax.toLowerCase() ? e += `; SameSite=${Se.sameSiteCanonical.lax}` : this.sameSite.toLowerCase() === Se.sameSiteCanonical.strict.toLowerCase() ? e += `; SameSite=${Se.sameSiteCanonical.strict}` : this.sameSite.toLowerCase() === Se.sameSiteCanonical.none.toLowerCase() ? e += `; SameSite=${Se.sameSiteCanonical.none}` : e += `; SameSite=${this.sameSite}`), this.extensions && this.extensions.forEach((a) => {
+      e += `; ${a}`;
+    }), e;
+  }
+  /**
+   * Computes the TTL relative to now (milliseconds).
+   *
+   * @remarks
+   * - `Infinity` is returned for cookies without an explicit expiry
+   *
+   * - `0` is returned if the cookie is expired.
+   *
+   * - Otherwise a time-to-live in milliseconds is returned.
+   *
+   * @param now - passing an explicit value is mostly used for testing purposes since this defaults to the `Date.now()`
+   * @public
+   */
+  TTL(e = Date.now()) {
+    if (this.maxAge != null && typeof this.maxAge == "number")
+      return this.maxAge <= 0 ? 0 : this.maxAge * 1e3;
+    const a = this.expires;
+    return a === "Infinity" ? 1 / 0 : (a?.getTime() ?? e) - (e || Date.now());
+  }
+  /**
+   * Computes the absolute unix-epoch milliseconds that this cookie expires.
+   *
+   * The "Max-Age" attribute takes precedence over "Expires" (as per the RFC). The {@link Cookie.lastAccessed} attribute
+   * (or the `now` parameter if given) is used to offset the {@link Cookie.maxAge} attribute.
+   *
+   * If Expires ({@link Cookie.expires}) is set, that's returned.
+   *
+   * @param now - can be used to provide a time offset (instead of {@link Cookie.lastAccessed}) to use when calculating the "Max-Age" value
+   */
+  expiryTime(e) {
+    if (this.maxAge != null) {
+      if (this.maxAge === "Infinity")
+        return 1 / 0;
+      const a = e || this.lastAccessed || /* @__PURE__ */ new Date(), s = typeof this.maxAge == "number" ? this.maxAge : -1 / 0, n = s <= 0 ? -1 / 0 : s * 1e3;
+      return a === "Infinity" ? 1 / 0 : a.getTime() + n;
+    }
+    return this.expires == "Infinity" ? 1 / 0 : this.expires ? this.expires.getTime() : void 0;
+  }
+  /**
+   * Similar to {@link Cookie.expiryTime}, computes the absolute unix-epoch milliseconds that this cookie expires and returns it as a Date.
+   *
+   * The "Max-Age" attribute takes precedence over "Expires" (as per the RFC). The {@link Cookie.lastAccessed} attribute
+   * (or the `now` parameter if given) is used to offset the {@link Cookie.maxAge} attribute.
+   *
+   * If Expires ({@link Cookie.expires}) is set, that's returned.
+   *
+   * @param now - can be used to provide a time offset (instead of {@link Cookie.lastAccessed}) to use when calculating the "Max-Age" value
+   */
+  expiryDate(e) {
+    const a = this.expiryTime(e);
+    return a == 1 / 0 ? /* @__PURE__ */ new Date(2147483647e3) : a == -1 / 0 ? /* @__PURE__ */ new Date(0) : a == null ? void 0 : new Date(a);
+  }
+  /**
+   * Indicates if the cookie has been persisted to a store or not.
+   * @public
+   */
+  isPersistent() {
+    return this.maxAge != null || this.expires != "Infinity";
+  }
+  /**
+   * Calls {@link canonicalDomain} with the {@link Cookie.domain} property.
+   * @public
+   */
+  canonicalizedDomain() {
+    return ua(this.domain);
+  }
+  /**
+   * Alias for {@link Cookie.canonicalizedDomain}
+   * @public
+   */
+  cdomain() {
+    return ua(this.domain);
+  }
+  /**
+   * Parses a string into a Cookie object.
+   *
+   * @remarks
+   * Note: when parsing a `Cookie` header it must be split by ';' before each Cookie string can be parsed.
+   *
+   * @example
+   * ```
+   * // parse a `Set-Cookie` header
+   * const setCookieHeader = 'a=bcd; Expires=Tue, 18 Oct 2011 07:05:03 GMT'
+   * const cookie = Cookie.parse(setCookieHeader)
+   * cookie.key === 'a'
+   * cookie.value === 'bcd'
+   * cookie.expires === new Date(Date.parse('Tue, 18 Oct 2011 07:05:03 GMT'))
+   * ```
+   *
+   * @example
+   * ```
+   * // parse a `Cookie` header
+   * const cookieHeader = 'name=value; name2=value2; name3=value3'
+   * const cookies = cookieHeader.split(';').map(Cookie.parse)
+   * cookies[0].name === 'name'
+   * cookies[0].value === 'value'
+   * cookies[1].name === 'name2'
+   * cookies[1].value === 'value2'
+   * cookies[2].name === 'name3'
+   * cookies[2].value === 'value3'
+   * ```
+   *
+   * @param str - The `Set-Cookie` header or a Cookie string to parse.
+   * @param options - Configures `strict` or `loose` mode for cookie parsing
+   */
+  static parse(e, a) {
+    return $c(e, a);
+  }
+  /**
+   * Does the reverse of {@link Cookie.toJSON}.
+   *
+   * @remarks
+   * Any Date properties (such as .expires, .creation, and .lastAccessed) are parsed via Date.parse, not tough-cookie's parseDate, since ISO timestamps are being handled at this layer.
+   *
+   * @example
+   * ```
+   * const json = JSON.stringify({
+   *   key: 'alpha',
+   *   value: 'beta',
+   *   domain: 'example.com',
+   *   path: '/foo',
+   *   expires: '2038-01-19T03:14:07.000Z',
+   * })
+   * const cookie = Cookie.fromJSON(json)
+   * cookie.key === 'alpha'
+   * cookie.value === 'beta'
+   * cookie.domain === 'example.com'
+   * cookie.path === '/foo'
+   * cookie.expires === new Date(Date.parse('2038-01-19T03:14:07.000Z'))
+   * ```
+   *
+   * @param str - An unparsed JSON string or a value that has already been parsed as JSON
+   */
+  static fromJSON(e) {
+    return vn(e);
+  }
+};
+Nt.cookiesCreated = 0;
+Nt.sameSiteLevel = {
+  strict: 3,
+  lax: 2,
+  none: 1
+};
+Nt.sameSiteCanonical = {
+  strict: "Strict",
+  lax: "Lax",
+  none: "None"
+};
+Nt.serializableProperties = [
+  "key",
+  "value",
+  "expires",
+  "maxAge",
+  "domain",
+  "path",
+  "secure",
+  "httpOnly",
+  "extensions",
+  "hostOnly",
+  "pathIsDefault",
+  "creation",
+  "lastAccessed",
+  "sameSite"
+];
+var pe = Nt, wn = 2147483647e3;
+function xn(t, e) {
+  let a;
+  const s = t.path ? t.path.length : 0;
+  if (a = (e.path ? e.path.length : 0) - s, a !== 0)
+    return a;
+  const r = t.creation && t.creation instanceof Date ? t.creation.getTime() : wn, o = e.creation && e.creation instanceof Date ? e.creation.getTime() : wn;
+  return a = r - o, a !== 0 || (a = (t.creationIndex || 0) - (e.creationIndex || 0)), a;
+}
+function Nc(t) {
+  if (!t || t.slice(0, 1) !== "/")
+    return "/";
+  if (t === "/")
+    return t;
+  const e = t.lastIndexOf("/");
+  return e === 0 ? "/" : t.slice(0, e);
+}
+var Uc = /(?:^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)){3}$)|(?:^(?:(?:[a-f\d]{1,4}:){7}(?:[a-f\d]{1,4}|:)|(?:[a-f\d]{1,4}:){6}(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)){3}|:[a-f\d]{1,4}|:)|(?:[a-f\d]{1,4}:){5}(?::(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)){3}|(?::[a-f\d]{1,4}){1,2}|:)|(?:[a-f\d]{1,4}:){4}(?:(?::[a-f\d]{1,4}){0,1}:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)){3}|(?::[a-f\d]{1,4}){1,3}|:)|(?:[a-f\d]{1,4}:){3}(?:(?::[a-f\d]{1,4}){0,2}:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)){3}|(?::[a-f\d]{1,4}){1,4}|:)|(?:[a-f\d]{1,4}:){2}(?:(?::[a-f\d]{1,4}){0,3}:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)){3}|(?::[a-f\d]{1,4}){1,5}|:)|(?:[a-f\d]{1,4}:){1}(?:(?::[a-f\d]{1,4}){0,4}:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)){3}|(?::[a-f\d]{1,4}){1,6}|:)|(?::(?:(?::[a-f\d]{1,4}){0,5}:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)){3}|(?::[a-f\d]{1,4}){1,7}|:)))$)/;
+function Sn(t, e, a) {
+  if (t == null || e == null)
+    return;
+  let s, n;
+  if (s = t, n = e, s == null || n == null)
+    return;
+  if (s == n)
+    return !0;
+  const r = s.lastIndexOf(n);
+  return r <= 0 || s.length !== n.length + r || s.substring(r - 1, r) !== "." ? !1 : !Uc.test(s);
+}
+function Wc(t) {
+  const e = t.split(".");
+  return e.length === 4 && e[0] !== void 0 && parseInt(e[0], 10) === 127;
+}
+function Fc(t) {
+  return t === "::1";
+}
+function Hc(t) {
+  return t.endsWith(".localhost");
+}
+function Bc(t) {
+  const e = t.toLowerCase();
+  return e === "localhost" || Hc(e);
+}
+function Gc(t) {
+  return t.length >= 2 && t.startsWith("[") && t.endsWith("]") ? t.substring(1, t.length - 1) : t;
+}
+function Cn(t, e = !0) {
+  let a;
+  if (typeof t == "string")
+    try {
+      a = new URL(t);
+    } catch {
+      return !1;
+    }
+  else
+    a = t;
+  const s = a.protocol.replace(":", "").toLowerCase(), n = Gc(a.hostname).replace(/\.+$/, "");
+  return s === "https" || s === "wss" ? !0 : e ? Cs.test(n) ? Wc(n) : wa.test(n) ? Fc(n) : Bc(n) : !1;
+}
+var Kc = {
+  loose: !1,
+  sameSiteContext: void 0,
+  ignoreError: !1,
+  http: !0
+}, En = {
+  http: !0,
+  expire: !0,
+  allPaths: !1,
+  sameSiteContext: void 0,
+  sort: void 0
+}, Oa = 'Invalid sameSiteContext option for getCookies(); expected one of "strict", "lax", or "none"';
+function In(t) {
+  if (t && typeof t == "object" && "hostname" in t && typeof t.hostname == "string" && "pathname" in t && typeof t.pathname == "string" && "protocol" in t && typeof t.protocol == "string") {
+    let e = t.pathname;
+    try {
+      e = decodeURI(e);
+    } catch {
+    }
+    return {
+      hostname: t.hostname,
+      pathname: e,
+      protocol: t.protocol
+    };
+  } else if (typeof t == "string") {
+    const e = new URL(t);
+    let a = e.pathname;
+    try {
+      a = decodeURI(a);
+    } catch {
+    }
+    return {
+      hostname: e.hostname,
+      pathname: a,
+      protocol: e.protocol
+    };
+  } else
+    throw new Fr("`url` argument is not a string or URL.");
+}
+function An(t) {
+  const e = t.toLowerCase();
+  if (e === "none" || e === "lax" || e === "strict")
+    return e;
+}
+function Vc(t) {
+  return !(typeof t.key == "string" && t.key.startsWith("__Secure-")) || t.secure;
+}
+function Yc(t) {
+  return !(typeof t.key == "string" && t.key.startsWith("__Host-")) || !!(t.secure && t.hostOnly && t.path != null && t.path === "/" && !t.pathIsDefault);
+}
+function Vt(t) {
+  const e = t.toLowerCase();
+  switch (e) {
+    case Ze.STRICT:
+    case Ze.SILENT:
+    case Ze.DISABLED:
+      return e;
+    default:
+      return Ze.SILENT;
+  }
+}
+var Jc = class It {
+  /**
+   * Creates a new `CookieJar` instance.
+   *
+   * @remarks
+   * - If a custom store is not passed to the constructor, an in-memory store ({@link MemoryCookieStore} will be created and used.
+   * - If a boolean value is passed as the `options` parameter, this is equivalent to passing `{ rejectPublicSuffixes: <value> }`
+   *
+   * @param store - a custom {@link Store} implementation (defaults to {@link MemoryCookieStore})
+   * @param options - configures how cookies are processed by the cookie jar
+   */
+  constructor(e, a) {
+    typeof a == "boolean" && (a = { rejectPublicSuffixes: a }), this.rejectPublicSuffixes = a?.rejectPublicSuffixes ?? !0, this.enableLooseMode = a?.looseMode ?? !1, this.allowSpecialUseDomain = a?.allowSpecialUseDomain ?? !0, this.allowSecureOnLocal = a?.allowSecureOnLocal ?? !0, this.enforceSecureOriginOnStorage = a?.enforceSecureOriginOnStorage ?? !0, this.prefixSecurity = Vt(
+      a?.prefixSecurity ?? "silent"
+    ), this.store = e ?? new Ur();
+  }
+  callSync(e) {
+    if (!this.store.synchronous)
+      throw new Error(
+        "CookieJar store is not synchronous; use async API instead."
+      );
+    let a = null, s;
+    try {
+      e.call(this, (n, r) => {
+        a = n, s = r;
+      });
+    } catch (n) {
+      a = n;
+    }
+    if (a) throw a;
+    return s;
+  }
+  /**
+   * @internal No doc because this is the overload implementation
+   */
+  setCookie(e, a, s, n) {
+    typeof s == "function" && (n = s, s = void 0);
+    const r = le(n), o = r.callback;
+    let i;
+    try {
+      if (typeof a == "string" && bt(
+        La(a),
+        n,
+        os(s)
+      ), i = In(a), typeof a == "function")
+        return r.reject(new Error("No URL was specified"));
+      if (typeof s == "function" && (s = Kc), bt(typeof o == "function", o), !La(e) && !sa(e) && e instanceof String && e.length == 0)
+        return r.resolve(void 0);
+    } catch (y) {
+      return r.reject(y);
+    }
+    const l = ua(i.hostname) ?? null, c = s?.loose || this.enableLooseMode;
+    let u = null;
+    if (s?.sameSiteContext && (u = An(s.sameSiteContext), !u))
+      return r.reject(new Error(Oa));
+    if (typeof e == "string" || e instanceof String) {
+      const y = pe.parse(e.toString(), { loose: c });
+      if (!y) {
+        const f = new Error("Cookie failed to parse");
+        return s?.ignoreError ? r.resolve(void 0) : r.reject(f);
+      }
+      e = y;
+    } else if (!(e instanceof pe)) {
+      const y = new Error(
+        "First argument to setCookie must be a Cookie object or string"
+      );
+      return s?.ignoreError ? r.resolve(void 0) : r.reject(y);
+    }
+    const d = s?.now || /* @__PURE__ */ new Date();
+    if (this.rejectPublicSuffixes && e.domain)
+      try {
+        const y = e.cdomain();
+        if ((typeof y == "string" ? ws(y, {
+          allowSpecialUseDomain: this.allowSpecialUseDomain,
+          ignoreError: s?.ignoreError
+        }) : null) == null && !Cs.test(y ?? "") && !wa.test(y ?? "")) {
+          const b = new Error("Cookie has domain set to a public suffix");
+          return s?.ignoreError ? r.resolve(void 0) : r.reject(b);
+        }
+      } catch (y) {
+        return s?.ignoreError ? r.resolve(void 0) : (
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+          r.reject(y)
+        );
+      }
+    if (e.domain) {
+      if (!Sn(l ?? void 0, e.cdomain() ?? void 0)) {
+        const y = new Error(
+          `Cookie not in this host's domain. Cookie:${e.cdomain() ?? "null"} Request:${l ?? "null"}`
+        );
+        return s?.ignoreError ? r.resolve(void 0) : r.reject(y);
+      }
+      e.hostOnly == null && (e.hostOnly = !1);
+    } else
+      e.hostOnly = !0, e.domain = l;
+    if ((!e.path || e.path[0] !== "/") && (e.path = Nc(i.pathname), e.pathIsDefault = !0), this.enforceSecureOriginOnStorage && e.secure && !Cn(a, this.allowSecureOnLocal)) {
+      const y = new Error(
+        "Cookie is Secure but this is not a secure connection"
+      );
+      return s?.ignoreError ? r.resolve(void 0) : r.reject(y);
+    }
+    if (s?.http === !1 && e.httpOnly) {
+      const y = new Error("Cookie is HttpOnly and this isn't an HTTP API");
+      return s.ignoreError ? r.resolve(void 0) : r.reject(y);
+    }
+    if (e.sameSite !== "none" && e.sameSite !== void 0 && u && u === "none") {
+      const y = new Error(
+        "Cookie is SameSite but this is a cross-origin request"
+      );
+      return s?.ignoreError ? r.resolve(void 0) : r.reject(y);
+    }
+    const p = this.prefixSecurity === Ze.SILENT;
+    if (!(this.prefixSecurity === Ze.DISABLED)) {
+      let y = !1, f;
+      if (Vc(e) ? Yc(e) || (y = !0, f = "Cookie has __Host prefix but either Secure or HostOnly attribute is not set or Path is not '/'") : (y = !0, f = "Cookie has __Secure prefix but Secure attribute is not set"), y)
+        return s?.ignoreError || p ? r.resolve(void 0) : r.reject(new Error(f));
+    }
+    const _ = this.store;
+    _.updateCookie || (_.updateCookie = async function(y, f, b) {
+      return this.putCookie(f).then(
+        () => b?.(null),
+        (x) => b?.(x)
+      );
+    });
+    const C = function(f, b) {
+      if (f) {
+        o(f);
+        return;
+      }
+      const x = function(g) {
+        g ? o(g) : typeof e == "string" ? o(null, void 0) : o(null, e);
+      };
+      if (b) {
+        if (s && "http" in s && s.http === !1 && b.httpOnly) {
+          f = new Error("old Cookie is HttpOnly and this isn't an HTTP API"), s.ignoreError ? o(null, void 0) : o(f);
+          return;
+        }
+        e instanceof pe && (e.creation = b.creation, e.creationIndex = b.creationIndex, e.lastAccessed = d, _.updateCookie(b, e, x));
+      } else
+        e instanceof pe && (e.creation = e.lastAccessed = d, _.putCookie(e, x));
+    };
+    return _.findCookie(e.domain, e.path, e.key, C), r.promise;
+  }
+  /**
+   * Synchronously attempt to set the {@link Cookie} in the {@link CookieJar}.
+   *
+   * <strong>Note:</strong> Only works if the configured {@link Store} is also synchronous.
+   *
+   * @remarks
+   * - If successfully persisted, the {@link Cookie} will have updated
+   *     {@link Cookie.creation}, {@link Cookie.lastAccessed} and {@link Cookie.hostOnly}
+   *     properties.
+   *
+   * - As per the RFC, the {@link Cookie.hostOnly} flag is set if there was no `Domain={value}`
+   *     attribute on the cookie string. The {@link Cookie.domain} property is set to the
+   *     fully-qualified hostname of `currentUrl` in this case. Matching this cookie requires an
+   *     exact hostname match (not a {@link domainMatch} as per usual)
+   *
+   * @param cookie - The cookie object or cookie string to store. A string value will be parsed into a cookie using {@link Cookie.parse}.
+   * @param url - The domain to store the cookie with.
+   * @param options - Configuration settings to use when storing the cookie.
+   * @public
+   */
+  setCookieSync(e, a, s) {
+    const n = s ? this.setCookie.bind(this, e, a, s) : this.setCookie.bind(this, e, a);
+    return this.callSync(n);
+  }
+  /**
+   * @internal No doc because this is the overload implementation
+   */
+  getCookies(e, a, s) {
+    typeof a == "function" ? (s = a, a = En) : a === void 0 && (a = En);
+    const n = le(s), r = n.callback;
+    let o;
+    try {
+      typeof e == "string" && bt(La(e), r, e), o = In(e), bt(
+        sa(a),
+        r,
+        os(a)
+      ), bt(typeof r == "function", r);
+    } catch (f) {
+      return n.reject(f);
+    }
+    const i = ua(o.hostname), l = o.pathname || "/", c = Cn(
+      e,
+      this.allowSecureOnLocal
+    );
+    let u = 0;
+    if (a.sameSiteContext) {
+      const f = An(a.sameSiteContext);
+      if (f == null)
+        return n.reject(new Error(Oa));
+      if (u = pe.sameSiteLevel[f], !u)
+        return n.reject(new Error(Oa));
+    }
+    const d = a.http ?? !0, p = Date.now(), h = a.expire ?? !0, _ = a.allPaths ?? !1, C = this.store;
+    function y(f) {
+      if (f.hostOnly) {
+        if (f.domain != i)
+          return !1;
+      } else if (!Sn(i ?? void 0, f.domain ?? void 0))
+        return !1;
+      if (!_ && typeof f.path == "string" && !Dr(l, f.path) || f.secure && !c || f.httpOnly && !d)
+        return !1;
+      if (u) {
+        let x;
+        if (f.sameSite === "lax" ? x = pe.sameSiteLevel.lax : f.sameSite === "strict" ? x = pe.sameSiteLevel.strict : x = pe.sameSiteLevel.none, x > u)
+          return !1;
+      }
+      const b = f.expiryTime();
+      return h && b != null && b <= p ? (C.removeCookie(f.domain, f.path, f.key, () => {
+      }), !1) : !0;
+    }
+    return C.findCookies(
+      i,
+      _ ? null : l,
+      this.allowSpecialUseDomain,
+      (f, b) => {
+        if (f) {
+          r(f);
+          return;
+        }
+        if (b == null) {
+          r(null, []);
+          return;
+        }
+        b = b.filter(y), "sort" in a && a.sort !== !1 && (b = b.sort(xn));
+        const x = /* @__PURE__ */ new Date();
+        for (const g of b)
+          g.lastAccessed = x;
+        r(null, b);
+      }
+    ), n.promise;
+  }
+  /**
+   * Synchronously retrieve the list of cookies that can be sent in a Cookie header for the
+   * current URL.
+   *
+   * <strong>Note</strong>: Only works if the configured Store is also synchronous.
+   *
+   * @remarks
+   * - The array of cookies returned will be sorted according to {@link cookieCompare}.
+   *
+   * - The {@link Cookie.lastAccessed} property will be updated on all returned cookies.
+   *
+   * @param url - The domain to store the cookie with.
+   * @param options - Configuration settings to use when retrieving the cookies.
+   */
+  getCookiesSync(e, a) {
+    return this.callSync(this.getCookies.bind(this, e, a)) ?? [];
+  }
+  /**
+   * @internal No doc because this is the overload implementation
+   */
+  getCookieString(e, a, s) {
+    typeof a == "function" && (s = a, a = void 0);
+    const n = le(s), r = function(o, i) {
+      o ? n.callback(o) : n.callback(
+        null,
+        i?.sort(xn).map((l) => l.cookieString()).join("; ")
+      );
+    };
+    return this.getCookies(e, a, r), n.promise;
+  }
+  /**
+   * Synchronous version of `.getCookieString()`. Accepts the same options as `.getCookies()` but returns a string suitable for a
+   * `Cookie` header rather than an Array.
+   *
+   * <strong>Note</strong>: Only works if the configured Store is also synchronous.
+   *
+   * @param url - The domain to store the cookie with.
+   * @param options - Configuration settings to use when retrieving the cookies.
+   */
+  getCookieStringSync(e, a) {
+    return this.callSync(
+      a ? this.getCookieString.bind(this, e, a) : this.getCookieString.bind(this, e)
+    ) ?? "";
+  }
+  /**
+   * @internal No doc because this is the overload implementation
+   */
+  getSetCookieStrings(e, a, s) {
+    typeof a == "function" && (s = a, a = void 0);
+    const n = le(
+      s
+    ), r = function(o, i) {
+      o ? n.callback(o) : n.callback(
+        null,
+        i?.map((l) => l.toString())
+      );
+    };
+    return this.getCookies(e, a, r), n.promise;
+  }
+  /**
+   * Synchronous version of `.getSetCookieStrings()`. Returns an array of strings suitable for `Set-Cookie` headers.
+   * Accepts the same options as `.getCookies()`.
+   *
+   * <strong>Note</strong>: Only works if the configured Store is also synchronous.
+   *
+   * @param url - The domain to store the cookie with.
+   * @param options - Configuration settings to use when retrieving the cookies.
+   */
+  getSetCookieStringsSync(e, a = {}) {
+    return this.callSync(this.getSetCookieStrings.bind(this, e, a)) ?? [];
+  }
+  /**
+   * @internal No doc because this is the overload implementation
+   */
+  serialize(e) {
+    const a = le(e);
+    let s = this.store.constructor.name;
+    sa(s) && (s = null);
+    const n = {
+      // The version of tough-cookie that serialized this jar. Generally a good
+      // practice since future versions can make data import decisions based on
+      // known past behavior. When/if this matters, use `semver`.
+      version: `tough-cookie@${xc}`,
+      // add the store type, to make humans happy:
+      storeType: s,
+      // CookieJar configuration:
+      rejectPublicSuffixes: this.rejectPublicSuffixes,
+      enableLooseMode: this.enableLooseMode,
+      allowSpecialUseDomain: this.allowSpecialUseDomain,
+      enforceSecureOriginOnStorage: this.enforceSecureOriginOnStorage,
+      prefixSecurity: Vt(this.prefixSecurity),
+      // this gets filled from getAllCookies:
+      cookies: []
+    };
+    return typeof this.store.getAllCookies != "function" ? a.reject(
+      new Error(
+        "store does not support getAllCookies and cannot be serialized"
+      )
+    ) : (this.store.getAllCookies((r, o) => {
+      if (r) {
+        a.callback(r);
+        return;
+      }
+      if (o == null) {
+        a.callback(null, n);
+        return;
+      }
+      n.cookies = o.map((i) => {
+        const l = i.toJSON();
+        return delete l.creationIndex, l;
+      }), a.callback(null, n);
+    }), a.promise);
+  }
+  /**
+   * Serialize the CookieJar if the underlying store supports `.getAllCookies`.
+   *
+   * <strong>Note</strong>: Only works if the configured Store is also synchronous.
+   */
+  serializeSync() {
+    return this.callSync((e) => {
+      this.serialize(e);
+    });
+  }
+  /**
+   * Alias of {@link CookieJar.serializeSync}. Allows the cookie to be serialized
+   * with `JSON.stringify(cookieJar)`.
+   */
+  toJSON() {
+    return this.serializeSync();
+  }
+  /**
+   * Use the class method CookieJar.deserialize instead of calling this directly
+   * @internal
+   */
+  _importCookies(e, a) {
+    let s;
+    if (e && typeof e == "object" && Pt("cookies", e) && Array.isArray(e.cookies) && (s = e.cookies), !s) {
+      a(new Error("serialized jar has no cookies array"), void 0);
+      return;
+    }
+    s = s.slice();
+    const n = (r) => {
+      if (r) {
+        a(r, void 0);
+        return;
+      }
+      if (Array.isArray(s)) {
+        if (!s.length) {
+          a(r, this);
+          return;
+        }
+        let o;
+        try {
+          o = pe.fromJSON(s.shift());
+        } catch (i) {
+          a(i instanceof Error ? i : new Error(), void 0);
+          return;
+        }
+        if (o === void 0) {
+          n(null);
+          return;
+        }
+        this.store.putCookie(o, n);
+      }
+    };
+    n(null);
+  }
+  /**
+   * @internal
+   */
+  _importCookiesSync(e) {
+    this.callSync(this._importCookies.bind(this, e));
+  }
+  /**
+   * @internal No doc because this is the overload implementation
+   */
+  clone(e, a) {
+    typeof e == "function" && (a = e, e = void 0);
+    const s = le(a), n = s.callback;
+    return this.serialize((r, o) => r ? s.reject(r) : It.deserialize(o ?? "", e, n)), s.promise;
+  }
+  /**
+   * @internal
+   */
+  _cloneSync(e) {
+    const a = e && typeof e != "function" ? this.clone.bind(this, e) : this.clone.bind(this);
+    return this.callSync((s) => {
+      a(s);
+    });
+  }
+  /**
+   * Produces a deep clone of this CookieJar. Modifications to the original do
+   * not affect the clone, and vice versa.
+   *
+   * <strong>Note</strong>: Only works if both the configured Store and destination
+   * Store are synchronous.
+   *
+   * @remarks
+   * - When no {@link Store} is provided, a new {@link MemoryCookieStore} will be used.
+   *
+   * - Transferring between store types is supported so long as the source
+   *     implements `.getAllCookies()` and the destination implements `.putCookie()`.
+   *
+   * @param newStore - The target {@link Store} to clone cookies into.
+   */
+  cloneSync(e) {
+    if (!e)
+      return this._cloneSync();
+    if (!e.synchronous)
+      throw new Error(
+        "CookieJar clone destination store is not synchronous; use async API instead."
+      );
+    return this._cloneSync(e);
+  }
+  /**
+   * @internal No doc because this is the overload implementation
+   */
+  removeAllCookies(e) {
+    const a = le(e), s = a.callback, n = this.store;
+    return typeof n.removeAllCookies == "function" && n.removeAllCookies !== $r.prototype.removeAllCookies ? (n.removeAllCookies(s), a.promise) : (n.getAllCookies((r, o) => {
+      if (r) {
+        s(r);
+        return;
+      }
+      if (o || (o = []), o.length === 0) {
+        s(null, void 0);
+        return;
+      }
+      let i = 0;
+      const l = [], c = function(d) {
+        if (d && l.push(d), i++, i === o.length) {
+          l[0] ? s(l[0]) : s(null, void 0);
+          return;
+        }
+      };
+      o.forEach((u) => {
+        n.removeCookie(
+          u.domain,
+          u.path,
+          u.key,
+          c
+        );
+      });
+    }), a.promise);
+  }
+  /**
+   * Removes all cookies from the CookieJar.
+   *
+   * <strong>Note</strong>: Only works if the configured Store is also synchronous.
+   *
+   * @remarks
+   * - This is a new backwards-compatible feature of tough-cookie version 2.5,
+   *     so not all Stores will implement it efficiently. For Stores that do not
+   *     implement `removeAllCookies`, the fallback is to call `removeCookie` after
+   *     `getAllCookies`.
+   *
+   * - If `getAllCookies` fails or isn't implemented in the Store, an error is returned.
+   *
+   * - If one or more of the `removeCookie` calls fail, only the first error is returned.
+   */
+  removeAllCookiesSync() {
+    this.callSync((e) => {
+      this.removeAllCookies(e);
+    });
+  }
+  /**
+   * @internal No doc because this is the overload implementation
+   */
+  static deserialize(e, a, s) {
+    typeof a == "function" && (s = a, a = void 0);
+    const n = le(s);
+    let r;
+    if (typeof e == "string")
+      try {
+        r = JSON.parse(e);
+      } catch (u) {
+        return n.reject(u instanceof Error ? u : new Error());
+      }
+    else
+      r = e;
+    const o = (u) => r && typeof r == "object" && Pt(u, r) ? r[u] : void 0, i = (u) => {
+      const d = o(u);
+      return typeof d == "boolean" ? d : void 0;
+    }, l = (u) => {
+      const d = o(u);
+      return typeof d == "string" ? d : void 0;
+    }, c = new It(a, {
+      rejectPublicSuffixes: i("rejectPublicSuffixes"),
+      looseMode: i("enableLooseMode"),
+      allowSpecialUseDomain: i("allowSpecialUseDomain"),
+      enforceSecureOriginOnStorage: i(
+        "enforceSecureOriginOnStorage"
+      ),
+      prefixSecurity: Vt(
+        l("prefixSecurity") ?? "silent"
+      )
+    });
+    return c._importCookies(r, (u) => {
+      if (u) {
+        n.callback(u);
+        return;
+      }
+      n.callback(null, c);
+    }), n.promise;
+  }
+  /**
+   * A new CookieJar is created and the serialized {@link Cookie} values are added to
+   * the underlying store. Each {@link Cookie} is added via `store.putCookie(...)` in
+   * the order in which they appear in the serialization.
+   *
+   * <strong>Note</strong>: Only works if the configured Store is also synchronous.
+   *
+   * @remarks
+   * - When no {@link Store} is provided, a new {@link MemoryCookieStore} will be used.
+   *
+   * - As a convenience, if `strOrObj` is a string, it is passed through `JSON.parse` first.
+   *
+   * @param strOrObj - A JSON string or object representing the deserialized cookies.
+   * @param store - The underlying store to persist the deserialized cookies into.
+   */
+  static deserializeSync(e, a) {
+    const s = typeof e == "string" ? JSON.parse(e) : e, n = (l) => s && typeof s == "object" && Pt(l, s) ? s[l] : void 0, r = (l) => {
+      const c = n(l);
+      return typeof c == "boolean" ? c : void 0;
+    }, o = (l) => {
+      const c = n(l);
+      return typeof c == "string" ? c : void 0;
+    }, i = new It(a, {
+      rejectPublicSuffixes: r("rejectPublicSuffixes"),
+      looseMode: r("enableLooseMode"),
+      allowSpecialUseDomain: r("allowSpecialUseDomain"),
+      enforceSecureOriginOnStorage: r(
+        "enforceSecureOriginOnStorage"
+      ),
+      prefixSecurity: Vt(
+        o("prefixSecurity") ?? "silent"
+      )
+    });
+    if (!i.store.synchronous)
+      throw new Error(
+        "CookieJar store is not synchronous; use async API instead."
+      );
+    return i._importCookiesSync(s), i;
+  }
+  /**
+   * Alias of {@link CookieJar.deserializeSync}.
+   *
+   * @remarks
+   * - When no {@link Store} is provided, a new {@link MemoryCookieStore} will be used.
+   *
+   * - As a convenience, if `strOrObj` is a string, it is passed through `JSON.parse` first.
+   *
+   * @param jsonString - A JSON string or object representing the deserialized cookies.
+   * @param store - The underlying store to persist the deserialized cookies into.
+   */
+  static fromJSON(e, a) {
+    return It.deserializeSync(e, a);
+  }
+};
+/*!
+ * Copyright (c) 2015-2020, Salesforce.com, Inc.
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ * this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ * this list of conditions and the following disclaimer in the documentation
+ * and/or other materials provided with the distribution.
+ *
+ * 3. Neither the name of Salesforce.com nor the names of its contributors may
+ * be used to endorse or promote products derived from this software without
+ * specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ * ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+ * LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+function Qc(t) {
+  try {
+    return JSON.parse(t);
+  } catch {
+    return;
+  }
+}
+class Xc {
+  #e = "__msw-cookie-store__";
+  #t;
+  #a;
+  constructor() {
+    hr() || te(
+      typeof localStorage < "u",
+      "Failed to create a CookieStore: `localStorage` is not available in this environment. This is likely an issue with your environment, which has been detected as browser (or browser-like) environment and must implement global browser APIs correctly."
+    ), this.#a = new Ur(), this.#a.idx = this.getCookieStoreIndex(), this.#t = new Jc(this.#a);
+  }
+  getCookies(e) {
+    return this.#t.getCookiesSync(e);
+  }
+  async setCookie(e, a) {
+    await this.#t.setCookie(e, a), this.persist();
+  }
+  getCookieStoreIndex() {
+    if (typeof localStorage > "u" || typeof localStorage.getItem != "function")
+      return {};
+    const e = localStorage.getItem(this.#e);
+    if (e == null)
+      return {};
+    const a = Qc(e);
+    if (a == null)
+      return {};
+    const s = {};
+    for (const n of a) {
+      const r = pe.fromJSON(n);
+      r != null && r.domain != null && r.path != null && (s[r.domain] ||= {}, s[r.domain][r.path] ||= {}, s[r.domain][r.path][r.key] = r);
+    }
+    return s;
+  }
+  persist() {
+    if (typeof localStorage > "u" || typeof localStorage.setItem != "function")
+      return;
+    const e = [], { idx: a } = this.#a;
+    for (const s in a)
+      for (const n in a[s])
+        for (const r in a[s][n])
+          e.push(a[s][n][r].toJSON());
+    localStorage.setItem(this.#e, JSON.stringify(e));
+  }
+}
+const Hr = new Xc();
+async function Zc(t, e) {
+  const a = Pr(e);
+  a && await Hr.setCookie(a, t.url);
+}
+const el = "x-msw-intention";
+function tl(t) {
+  return !!t.headers.get("accept")?.includes("msw/passthrough");
+}
+function al(t) {
+  return t.status === 302 && t.headers.get(el) === "passthrough";
+}
+function sl(t) {
+  const e = t.headers.get("accept");
+  if (e) {
+    const a = e.replace(/(,\s+)?msw\/passthrough/, "");
+    a ? t.headers.set("accept", a) : t.headers.delete("accept");
+  }
+}
+function nl(t) {
+  for (var e = [], a = 0; a < t.length; ) {
+    var s = t[a];
+    if (s === "*" || s === "+" || s === "?") {
+      e.push({ type: "MODIFIER", index: a, value: t[a++] });
+      continue;
+    }
+    if (s === "\\") {
+      e.push({ type: "ESCAPED_CHAR", index: a++, value: t[a++] });
+      continue;
+    }
+    if (s === "{") {
+      e.push({ type: "OPEN", index: a, value: t[a++] });
+      continue;
+    }
+    if (s === "}") {
+      e.push({ type: "CLOSE", index: a, value: t[a++] });
+      continue;
+    }
+    if (s === ":") {
+      for (var n = "", r = a + 1; r < t.length; ) {
+        var o = t.charCodeAt(r);
+        if (
+          // `0-9`
+          o >= 48 && o <= 57 || // `A-Z`
+          o >= 65 && o <= 90 || // `a-z`
+          o >= 97 && o <= 122 || // `_`
+          o === 95
+        ) {
+          n += t[r++];
+          continue;
+        }
+        break;
+      }
+      if (!n)
+        throw new TypeError("Missing parameter name at ".concat(a));
+      e.push({ type: "NAME", index: a, value: n }), a = r;
+      continue;
+    }
+    if (s === "(") {
+      var i = 1, l = "", r = a + 1;
+      if (t[r] === "?")
+        throw new TypeError('Pattern cannot start with "?" at '.concat(r));
+      for (; r < t.length; ) {
+        if (t[r] === "\\") {
+          l += t[r++] + t[r++];
+          continue;
+        }
+        if (t[r] === ")") {
+          if (i--, i === 0) {
+            r++;
+            break;
+          }
+        } else if (t[r] === "(" && (i++, t[r + 1] !== "?"))
+          throw new TypeError("Capturing groups are not allowed at ".concat(r));
+        l += t[r++];
+      }
+      if (i)
+        throw new TypeError("Unbalanced pattern at ".concat(a));
+      if (!l)
+        throw new TypeError("Missing pattern at ".concat(a));
+      e.push({ type: "PATTERN", index: a, value: l }), a = r;
+      continue;
+    }
+    e.push({ type: "CHAR", index: a, value: t[a++] });
+  }
+  return e.push({ type: "END", index: a, value: "" }), e;
+}
+function rl(t, e) {
+  e === void 0 && (e = {});
+  for (var a = nl(t), s = e.prefixes, n = s === void 0 ? "./" : s, r = e.delimiter, o = r === void 0 ? "/#?" : r, i = [], l = 0, c = 0, u = "", d = function(z) {
+    if (c < a.length && a[c].type === z)
+      return a[c++].value;
+  }, p = function(z) {
+    var $ = d(z);
+    if ($ !== void 0)
+      return $;
+    var X = a[c], H = X.type, G = X.index;
+    throw new TypeError("Unexpected ".concat(H, " at ").concat(G, ", expected ").concat(z));
+  }, h = function() {
+    for (var z = "", $; $ = d("CHAR") || d("ESCAPED_CHAR"); )
+      z += $;
+    return z;
+  }, _ = function(z) {
+    for (var $ = 0, X = o; $ < X.length; $++) {
+      var H = X[$];
+      if (z.indexOf(H) > -1)
+        return !0;
+    }
+    return !1;
+  }, C = function(z) {
+    var $ = i[i.length - 1], X = z || ($ && typeof $ == "string" ? $ : "");
+    if ($ && !X)
+      throw new TypeError('Must have text between two parameters, missing text after "'.concat($.name, '"'));
+    return !X || _(X) ? "[^".concat(Be(o), "]+?") : "(?:(?!".concat(Be(X), ")[^").concat(Be(o), "])+?");
+  }; c < a.length; ) {
+    var y = d("CHAR"), f = d("NAME"), b = d("PATTERN");
+    if (f || b) {
+      var x = y || "";
+      n.indexOf(x) === -1 && (u += x, x = ""), u && (i.push(u), u = ""), i.push({
+        name: f || l++,
+        prefix: x,
+        suffix: "",
+        pattern: b || C(x),
+        modifier: d("MODIFIER") || ""
+      });
+      continue;
+    }
+    var g = y || d("ESCAPED_CHAR");
+    if (g) {
+      u += g;
+      continue;
+    }
+    u && (i.push(u), u = "");
+    var P = d("OPEN");
+    if (P) {
+      var x = h(), R = d("NAME") || "", L = d("PATTERN") || "", D = h();
+      p("CLOSE"), i.push({
+        name: R || (L ? l++ : ""),
+        pattern: R && !L ? C(x) : L,
+        prefix: x,
+        suffix: D,
+        modifier: d("MODIFIER") || ""
+      });
+      continue;
+    }
+    p("END");
+  }
+  return i;
+}
+function ol(t, e) {
+  var a = [], s = Gr(t, a, e);
+  return il(s, a, e);
+}
+function il(t, e, a) {
+  a === void 0 && (a = {});
+  var s = a.decode, n = s === void 0 ? function(r) {
+    return r;
+  } : s;
+  return function(r) {
+    var o = t.exec(r);
+    if (!o)
+      return !1;
+    for (var i = o[0], l = o.index, c = /* @__PURE__ */ Object.create(null), u = function(p) {
+      if (o[p] === void 0)
+        return "continue";
+      var h = e[p - 1];
+      h.modifier === "*" || h.modifier === "+" ? c[h.name] = o[p].split(h.prefix + h.suffix).map(function(_) {
+        return n(_, h);
+      }) : c[h.name] = n(o[p], h);
+    }, d = 1; d < o.length; d++)
+      u(d);
+    return { path: i, index: l, params: c };
+  };
+}
+function Be(t) {
+  return t.replace(/([.+*?=^!:${}()[\]|/\\])/g, "\\$1");
+}
+function Br(t) {
+  return t && t.sensitive ? "" : "i";
+}
+function cl(t, e) {
+  if (!e)
+    return t;
+  for (var a = /\((?:\?<(.*?)>)?(?!\?)/g, s = 0, n = a.exec(t.source); n; )
+    e.push({
+      // Use parenthesized substring match if available, index otherwise
+      name: n[1] || s++,
+      prefix: "",
+      suffix: "",
+      modifier: "",
+      pattern: ""
+    }), n = a.exec(t.source);
+  return t;
+}
+function ll(t, e, a) {
+  var s = t.map(function(n) {
+    return Gr(n, e, a).source;
+  });
+  return new RegExp("(?:".concat(s.join("|"), ")"), Br(a));
+}
+function ul(t, e, a) {
+  return dl(rl(t, a), e, a);
+}
+function dl(t, e, a) {
+  a === void 0 && (a = {});
+  for (var s = a.strict, n = s === void 0 ? !1 : s, r = a.start, o = r === void 0 ? !0 : r, i = a.end, l = i === void 0 ? !0 : i, c = a.encode, u = c === void 0 ? function($) {
+    return $;
+  } : c, d = a.delimiter, p = d === void 0 ? "/#?" : d, h = a.endsWith, _ = h === void 0 ? "" : h, C = "[".concat(Be(_), "]|$"), y = "[".concat(Be(p), "]"), f = o ? "^" : "", b = 0, x = t; b < x.length; b++) {
+    var g = x[b];
+    if (typeof g == "string")
+      f += Be(u(g));
+    else {
+      var P = Be(u(g.prefix)), R = Be(u(g.suffix));
+      if (g.pattern)
+        if (e && e.push(g), P || R)
+          if (g.modifier === "+" || g.modifier === "*") {
+            var L = g.modifier === "*" ? "?" : "";
+            f += "(?:".concat(P, "((?:").concat(g.pattern, ")(?:").concat(R).concat(P, "(?:").concat(g.pattern, "))*)").concat(R, ")").concat(L);
+          } else
+            f += "(?:".concat(P, "(").concat(g.pattern, ")").concat(R, ")").concat(g.modifier);
+        else {
+          if (g.modifier === "+" || g.modifier === "*")
+            throw new TypeError('Can not repeat "'.concat(g.name, '" without a prefix and suffix'));
+          f += "(".concat(g.pattern, ")").concat(g.modifier);
+        }
+      else
+        f += "(?:".concat(P).concat(R, ")").concat(g.modifier);
+    }
+  }
+  if (l)
+    n || (f += "".concat(y, "?")), f += a.endsWith ? "(?=".concat(C, ")") : "$";
+  else {
+    var D = t[t.length - 1], z = typeof D == "string" ? y.indexOf(D[D.length - 1]) > -1 : D === void 0;
+    n || (f += "(?:".concat(y, "(?=").concat(C, "))?")), z || (f += "(?=".concat(y, "|").concat(C, ")"));
+  }
+  return new RegExp(f, Br(a));
+}
+function Gr(t, e, a) {
+  return t instanceof RegExp ? cl(t, e) : Array.isArray(t) ? ll(t, e, a) : ul(t, e, a);
+}
+const hl = /[?|#].*$/g;
+function Kr(t) {
+  return t.endsWith("?") ? t : t.replace(hl, "");
+}
+function pl(t) {
+  return /^([a-z][a-z\d+\-.]*:)?\/\//i.test(t);
+}
+function ml(t, e) {
+  if (pl(t) || t.startsWith("*"))
+    return t;
+  const a = e || typeof location < "u" && location.href;
+  return a ? (
+    // Encode and decode the path to preserve escaped characters.
+    decodeURI(new URL(encodeURI(t), a).href)
+  ) : t;
+}
+function fl(t, e) {
+  if (t instanceof RegExp)
+    return t;
+  const a = ml(t, e);
+  return Kr(a);
+}
+function gl(t) {
+  return t.replace(
+    /([:a-zA-Z_-]*)(\*{1,2})+/g,
+    (e, a, s) => {
+      const n = "(.*)";
+      return a ? a.startsWith(":") ? `${a}${s}` : `${a}${n}` : n;
+    }
+  ).replace(/([^/])(:)(?=(?:\d+|\(\.\*\))(?=\/|$))/, "$1\\$2").replace(/^([^/]+)(:)(?=\/\/)/, "$1\\$2");
+}
+function yl(t, e, a) {
+  const s = fl(e, a), n = typeof s == "string" ? gl(s) : s, r = Si(t), o = ol(n, { decode: decodeURIComponent })(r), i = o && o.params || {};
+  return {
+    matches: o !== !1,
+    params: i
+  };
+}
+function _l(t) {
+  const e = /* @__PURE__ */ new Date();
+  return `${e.getHours().toString().padStart(2, "0")}:${e.getMinutes().toString().padStart(2, "0")}:${e.getSeconds().toString().padStart(2, "0")}`;
+}
+function kl(t) {
+  return t != null && typeof t == "object" && !Array.isArray(t);
+}
+const bl = /* @__PURE__ */ Symbol("kConnect"), vl = /* @__PURE__ */ Symbol("kAutoConnect"), wl = /* @__PURE__ */ Symbol("kSiblingHandlers");
+function xl(t) {
+  return Reflect.get(t, wl) || [];
+}
+function za(t) {
+  const e = {}, a = (s, n) => {
+    const r = e[s] ||= [];
+    r.includes(n) || r.push(n);
+  };
+  for (const s of t) {
+    a(s.kind, s);
+    for (const n of xl(s))
+      a(n.kind, n);
+  }
+  return e;
+}
+class Vr {
+  getInitialState(e) {
+    te(
+      this.#e(e),
+      Q.formatMessage(
+        "Failed to apply given request handlers: invalid input. Did you forget to spread the request handlers Array?"
+      )
+    );
+    const a = za(e);
+    return {
+      initialHandlers: a,
+      handlers: { ...a }
+    };
+  }
+  currentHandlers() {
+    return Object.values(this.getState().handlers).flat().filter((e) => e != null);
+  }
+  getHandlersByKind(e) {
+    return this.getState().handlers[e] || [];
+  }
+  use(e) {
+    if (te(
+      this.#e(e),
+      Q.formatMessage(
+        '[MSW] Failed to call "use()" with the given request handlers: invalid input. Did you forget to spread the array of request handlers?'
+      )
+    ), e.length === 0)
+      return;
+    const { handlers: a } = this.getState(), s = za(e);
+    for (const n in s) {
+      const r = s[n], o = a[n];
+      a[n] = o ? [...r, ...o] : r;
+    }
+    this.setState({ handlers: a });
+  }
+  reset(e) {
+    te(
+      e.length > 0 ? this.#e(e) : !0,
+      Q.formatMessage(
+        "Failed to replace initial handlers during reset: invalid handlers. Did you forget to spread the handlers array?"
+      )
+    );
+    for (const n of this.currentHandlers())
+      "reset" in n && n.reset();
+    const { initialHandlers: a } = this.getState();
+    if (e.length === 0) {
+      this.setState({
+        handlers: { ...a }
+      });
+      return;
+    }
+    const s = za(e);
+    this.setState({
+      initialHandlers: s,
+      handlers: { ...s }
+    });
+  }
+  restore() {
+    for (const e of this.currentHandlers())
+      "restore" in e && e.restore();
+  }
+  #e(e) {
+    return e.every((a) => !Array.isArray(a));
+  }
+}
+class Sl extends Vr {
+  #e;
+  #t;
+  constructor(e) {
+    super();
+    const a = this.getInitialState(e);
+    this.#t = a.initialHandlers, this.#e = a.handlers;
+  }
+  getState() {
+    return {
+      initialHandlers: this.#t,
+      handlers: this.#e
+    };
+  }
+  setState(e) {
+    e.initialHandlers && (this.#t = e.initialHandlers), e.handlers && (this.#e = e.handlers);
+  }
+}
+class Le extends ft {
+  requestId;
+  request;
+  constructor(e, a) {
+    super(e, {}), this.requestId = a.requestId, this.request = a.request;
+  }
+}
+class Yr extends ft {
+  requestId;
+  request;
+  response;
+  constructor(e, a) {
+    super(e, {}), this.requestId = a.requestId, this.request = a.request, this.response = a.response;
+  }
+}
+class Cl extends ft {
+  error;
+  requestId;
+  request;
+  constructor(e, a) {
+    super(e, {}), this.error = a.error, this.requestId = a.requestId, this.request = a.request;
+  }
+}
+class xa extends dr {
+  constructor(e) {
+    const a = e.id || yr();
+    super("http", { id: a, request: e.request });
+  }
+  getHandlers(e) {
+    return e.getHandlersByKind("request");
+  }
+  async getUnhandledMessage() {
+    const { request: e } = this.data, a = new URL(e.url), s = br(a) + a.search, n = e.body == null ? null : await e.clone().text();
+    return `intercepted a request without a matching request handler:${`
+
+  • ${e.method} ${s}
+
+${n ? `  • Request body: ${n}
+
+` : ""}`}If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests`;
+  }
+  async resolve(e, a, s) {
+    const { id: n, request: r } = this.data, o = s?.quiet ? null : r.clone();
+    if (this.events.emit(new Le("request:start", { requestId: n, request: r })), tl(r))
+      return this.events.emit(new Le("request:end", { requestId: n, request: r })), this.passthrough(), null;
+    const [i, l] = await oi(() => Ji({
+      requestId: n,
+      request: r,
+      handlers: e,
+      resolutionContext: {
+        baseUrl: s?.baseUrl?.toString(),
+        quiet: s?.quiet
+      }
+    }));
+    if (i != null)
+      return this.events.emit(
+        new Cl("unhandledException", {
+          error: i,
+          requestId: n,
+          request: r
+        })
+      ) || (console.error(i), Q.error(
+        'Encountered an unhandled exception during the handler lookup for "%s %s". Please see the original error above.',
+        r.method,
+        r.url
+      )), this.errorWith(i), null;
+    if (l == null)
+      return this.events.emit(
+        new Le("request:unhandled", {
+          requestId: n,
+          request: r
+        })
+      ), await da(this, a).then(
+        () => this.passthrough(),
+        (h) => this.errorWith(h)
+      ), this.events.emit(
+        new Le("request:end", {
+          requestId: n,
+          request: r
+        })
+      ), !1;
+    const { response: c, handler: u, parsedResult: d } = l;
+    if (this.events.emit(
+      new Le("request:match", {
+        requestId: n,
+        request: r
+      })
+    ), c == null)
+      return this.events.emit(
+        new Le("request:end", {
+          requestId: n,
+          request: r
+        })
+      ), this.passthrough(), null;
+    if (al(c))
+      return this.events.emit(
+        new Le("request:end", {
+          requestId: n,
+          request: r
+        })
+      ), this.passthrough(), null;
+    const p = s?.quiet ? null : c.clone();
+    return await Zc(r, c), this.respondWith(c), this.events.emit(
+      new Le("request:end", {
+        requestId: n,
+        request: r
+      })
+    ), s?.quiet || u.log({
+      request: o,
+      response: p,
+      parsedResult: d
+    }), !0;
+  }
+}
+async function da(t, e) {
+  const a = async (n) => {
+    if (n === "bypass")
+      return;
+    const r = await t.getUnhandledMessage();
+    switch (n) {
+      case "warn":
+        return Q.warn("Warning: %s", r);
+      case "error":
+        return Q.error("Error: %s", r);
+    }
+  }, s = async (n) => {
+    if (te.as(
+      Ka,
+      n === "bypass" || n === "warn" || n === "error",
+      /**
+       * @fixme Rename "onUnhandledRequest" to "onUnhandledFrame" in the error message
+       * with the next major release.
+       */
+      Q.formatMessage(
+        'Failed to react to an unhandled network frame: unknown strategy "%s". Please provide one of the supported strategies ("bypass", "warn", "error") or a custom callback function as the value of the "onUnhandledRequest" option.',
+        n
+      )
+    ), n !== "bypass" && (await a(n), n === "error"))
+      return Promise.reject(
+        new Ka(
+          Q.formatMessage(
+            'Cannot bypass a request when using the "error" strategy for the "onUnhandledRequest" option.'
+          )
+        )
+      );
+  };
+  if (typeof e == "function")
+    return e({
+      frame: t,
+      defaults: {
+        warn: a.bind(null, "warn"),
+        /**
+         * @note The defaults only print the corresponding messages now.
+         * They do not affect the frame resolution (e.g. do not error the frame).
+         * That is only for backward compatibility reasons. In the future, these should
+         * be an alias to `applyStrategy.bind(null, 'error')` instead.
+         */
+        error: a.bind(null, "error")
+      }
+    });
+  if (!(t instanceof xa && ai(t.data.request)))
+    return s(e);
+}
+function El(t) {
+  const e = [...t];
+  return Object.freeze(e), e;
+}
+class Il {
+  subscriptions = [];
+  dispose() {
+    let e;
+    const a = [];
+    for (; e = this.subscriptions.shift(); )
+      try {
+        e();
+      } catch (s) {
+        s instanceof Error && a.push(s);
+      }
+    a.length > 0 && console.error(
+      new AggregateError(
+        a,
+        Q.formatMessage(
+          "Failed to dispose of some side effects. This is likely an issue with MSW, please report it on GitHub: https://github.com/mswjs/msw/issues"
+        )
+      )
+    );
+  }
+}
+function Pn(t) {
+  const e = [];
+  for (const a of t)
+    a instanceof Promise && e.push(a);
+  if (e.length > 0)
+    return Promise.all(e).then(() => {
+    });
+}
+var cs = /* @__PURE__ */ ((t) => (t[t.DISABLED = 0] = "DISABLED", t[t.ENABLED = 1] = "ENABLED", t))(cs || {});
+function Al(t) {
+  let e = 0;
+  const a = new _s(), s = new Il(), n = (i) => i instanceof Vr ? i : new Sl(i || []);
+  let r = {
+    ...t
+  }, o = n(r.handlers);
+  return {
+    get readyState() {
+      return e;
+    },
+    events: a,
+    configure(i) {
+      te(
+        e === 0,
+        'Failed to call "configure()" on the network: cannot configure an already enabled network.'
+      ), i.handlers && !Object.is(i.handlers, r.handlers) && (o = n(i.handlers)), r = {
+        ...r,
+        ...i
+      };
+    },
+    enable() {
+      te(
+        e === 0,
+        'Failed to call "enable" on the network: already enabled'
+      ), e = 1;
+      const i = { active: !0 };
+      s.subscriptions.push(() => {
+        i.active = !1;
+      });
+      const l = r.sources.map((c) => (ks.prototype.disable.call(c), c.on("frame", async ({ frame: u }) => {
+        u.events.on("*", (p) => {
+          i.active && a.emit(p);
+        });
+        const d = u.getHandlers(o);
+        await u.resolve(
+          d,
+          r.onUnhandledFrame || "warn",
+          r.context
+        );
+      }), c.enable()));
+      return Pn(l);
+    },
+    disable() {
+      return te(
+        e === 1,
+        'Failed to call "disable" on the network: already disabled'
+      ), e = 0, s.dispose(), Pn(
+        r.sources.map((i) => i.disable())
+      );
+    },
+    use(...i) {
+      o.use(i);
+    },
+    resetHandlers(...i) {
+      o.reset(i);
+    },
+    restoreHandlers() {
+      o.restore();
+    },
+    listHandlers() {
+      return El(o.currentHandlers());
+    }
+  };
+}
+async function Pl(t, e, ...a) {
+  const s = t.listeners(e);
+  if (s.length !== 0)
+    for (const n of s) await n.apply(t, a);
+}
+var jl = class {
+  #e = /* @__PURE__ */ new Map();
+  applyPatch(e, a, s) {
+    const n = this.#e.get(e);
+    te(!n?.has(a), `Failed to replace a global value at "${String(a)}": already replaced.`);
+    const r = Jr(e, a);
+    if (typeof r > "u")
+      return console.warn(`Failed to replace a global value at "${String(a)}": not a global value.`), () => {
+      };
+    if (r.descriptor.configurable) Object.defineProperty(e, a, {
+      value: s(e[a]),
+      enumerable: !0,
+      configurable: !0
+    });
+    else if (r.descriptor.writable) e[a] = s(e[a]);
+    else throw new Error(`Failed to patch a non-configurable non-writable property "${a.toString()}"`);
+    const o = () => {
+      const i = this.#e.get(e);
+      i?.has(a) && (r.owner === e ? Object.defineProperty(r.owner, a, r.descriptor) : Reflect.deleteProperty(e, a), i.delete(a), i.size === 0 && this.#e.delete(e));
+    };
+    return n ? n.set(a, o) : this.#e.set(e, /* @__PURE__ */ new Map([[a, o]])), o;
+  }
+  restoreAllPatches() {
+    const e = [];
+    for (const [, a] of this.#e) for (const [, s] of a) try {
+      s();
+    } catch (n) {
+      if (n instanceof Error) e.push(n);
+      else throw n;
+    }
+    if (e.length > 0) throw new AggregateError(e, "FOO!");
+  }
+};
+const Ml = new jl();
+function Jr(t, e) {
+  let a = t, s;
+  for (; a; ) {
+    if (s = Object.getOwnPropertyDescriptor(a, e), s) return {
+      owner: a,
+      descriptor: s
+    };
+    a = Object.getPrototypeOf(a);
+  }
+}
+function Tl(t) {
+  const e = Jr(globalThis, t);
+  if (typeof e > "u") return !1;
+  const { descriptor: a } = e;
+  return typeof a.get == "function" && typeof a.get() > "u" || typeof a.get > "u" && a.value == null ? !1 : typeof a.set > "u" && !a.configurable ? (console.error(`[MSW] Failed to apply interceptor: the global \`${t}\` property is non-configurable. This is likely an issue with your environment. If you are using a framework, please open an issue about this in their repository.`), !1) : !0;
+}
+function oe(t, e) {
+  return Object.defineProperties(e, {
+    target: {
+      value: t,
+      enumerable: !0,
+      writable: !0
+    },
+    currentTarget: {
+      value: t,
+      enumerable: !0,
+      writable: !0
+    }
+  }), e;
+}
+const lt = Symbol("kCancelable"), Ce = Symbol("kDefaultPrevented");
+var Es = class extends MessageEvent {
+  constructor(e, a) {
+    super(e, a), this[lt] = !!a.cancelable, this[Ce] = !1;
+  }
+  get cancelable() {
+    return this[lt];
+  }
+  set cancelable(e) {
+    this[lt] = e;
+  }
+  get defaultPrevented() {
+    return this[Ce];
+  }
+  set defaultPrevented(e) {
+    this[Ce] = e;
+  }
+  preventDefault() {
+    this.cancelable && !this[Ce] && (this[Ce] = !0);
+  }
+}, Sa = class extends Event {
+  constructor(e, a = {}) {
+    super(e, a), this.code = a.code === void 0 ? 0 : a.code, this.reason = a.reason === void 0 ? "" : a.reason, this.wasClean = a.wasClean === void 0 ? !1 : a.wasClean;
+  }
+}, jn = class extends Sa {
+  constructor(e, a = {}) {
+    super(e, a), this[lt] = !!a.cancelable, this[Ce] = !1;
+  }
+  get cancelable() {
+    return this[lt];
+  }
+  set cancelable(e) {
+    this[lt] = e;
+  }
+  get defaultPrevented() {
+    return this[Ce];
+  }
+  set defaultPrevented(e) {
+    this[Ce] = e;
+  }
+  preventDefault() {
+    this.cancelable && !this[Ce] && (this[Ce] = !0);
+  }
+};
+const vt = Symbol("kEmitter"), Yt = Symbol("kBoundListener");
+var Rl = class {
+  constructor(e, a) {
+    this.socket = e, this.transport = a, this.id = yr(), this.url = new URL(e.url), this[vt] = new EventTarget(), this.transport.addEventListener("outgoing", (s) => {
+      const n = oe(this.socket, new Es("message", {
+        data: s.data,
+        origin: s.origin,
+        cancelable: !0
+      }));
+      this[vt].dispatchEvent(n), n.defaultPrevented && s.preventDefault();
+    }), this.transport.addEventListener("close", (s) => {
+      this[vt].dispatchEvent(oe(this.socket, new Sa("close", s)));
+    });
+  }
+  /**
+  * Listen for the outgoing events from the connected WebSocket client.
+  */
+  addEventListener(e, a, s) {
+    if (!Reflect.has(a, Yt)) {
+      const n = a.bind(this.socket);
+      Object.defineProperty(a, Yt, {
+        value: n,
+        enumerable: !1,
+        configurable: !1
+      });
+    }
+    this[vt].addEventListener(e, Reflect.get(a, Yt), s);
+  }
+  /**
+  * Removes the listener for the given event.
+  */
+  removeEventListener(e, a, s) {
+    this[vt].removeEventListener(e, Reflect.get(a, Yt), s);
+  }
+  /**
+  * Send data to the connected client.
+  */
+  send(e) {
+    this.transport.send(e);
+  }
+  /**
+  * Close the WebSocket connection.
+  * @param {number} code A status code (see https://www.rfc-editor.org/rfc/rfc6455#section-7.4.1).
+  * @param {string} reason A custom connection close reason.
+  */
+  close(e, a) {
+    this.transport.close(e, a);
+  }
+};
+const Mn = "InvalidAccessError: close code out of user configurable range", ha = Symbol("kPassthroughPromise"), Qr = Symbol("kOnSend"), Lt = Symbol("kClose");
+var ql = class extends EventTarget {
+  static {
+    this.CONNECTING = 0;
+  }
+  static {
+    this.OPEN = 1;
+  }
+  static {
+    this.CLOSING = 2;
+  }
+  static {
+    this.CLOSED = 3;
+  }
+  constructor(e, a) {
+    super(), this.CONNECTING = 0, this.OPEN = 1, this.CLOSING = 2, this.CLOSED = 3, this._onopen = null, this._onmessage = null, this._onerror = null, this._onclose = null, this.url = kr(e), this.protocol = "", this.extensions = "", this.binaryType = "blob", this.readyState = this.CONNECTING, this.bufferedAmount = 0, this[ha] = new vi(), queueMicrotask(async () => {
+      await this[ha] || (this.protocol = typeof a == "string" ? a : Array.isArray(a) && a.length > 0 ? a[0] : "", this.readyState === this.CONNECTING && (this.readyState = this.OPEN, this.dispatchEvent(oe(this, new Event("open")))));
+    });
+  }
+  set onopen(e) {
+    this.removeEventListener("open", this._onopen), this._onopen = e, e !== null && this.addEventListener("open", e);
+  }
+  get onopen() {
+    return this._onopen;
+  }
+  set onmessage(e) {
+    this.removeEventListener("message", this._onmessage), this._onmessage = e, e !== null && this.addEventListener("message", e);
+  }
+  get onmessage() {
+    return this._onmessage;
+  }
+  set onerror(e) {
+    this.removeEventListener("error", this._onerror), this._onerror = e, e !== null && this.addEventListener("error", e);
+  }
+  get onerror() {
+    return this._onerror;
+  }
+  set onclose(e) {
+    this.removeEventListener("close", this._onclose), this._onclose = e, e !== null && this.addEventListener("close", e);
+  }
+  get onclose() {
+    return this._onclose;
+  }
+  /**
+  * @see https://websockets.spec.whatwg.org/#ref-for-dom-websocket-send%E2%91%A0
+  */
+  send(e) {
+    if (this.readyState === this.CONNECTING)
+      throw this.close(), new DOMException("InvalidStateError");
+    this.readyState === this.CLOSING || this.readyState === this.CLOSED || (this.bufferedAmount += Ll(e), queueMicrotask(() => {
+      this.bufferedAmount = 0, this[Qr]?.(e);
+    }));
+  }
+  close(e = 1e3, a) {
+    te(e, Mn), te(e === 1e3 || e >= 3e3 && e <= 4999, Mn), this[Lt](e, a);
+  }
+  [Lt](e = 1e3, a, s = !0) {
+    this.readyState === this.CLOSING || this.readyState === this.CLOSED || (this.readyState = this.CLOSING, queueMicrotask(() => {
+      this.readyState = this.CLOSED, this.dispatchEvent(oe(this, new Sa("close", {
+        code: e,
+        reason: a,
+        wasClean: s
+      }))), this._onopen = null, this._onmessage = null, this._onerror = null, this._onclose = null;
+    }));
+  }
+  addEventListener(e, a, s) {
+    return super.addEventListener(e, a, s);
+  }
+  removeEventListener(e, a, s) {
+    return super.removeEventListener(e, a, s);
+  }
+};
+function Ll(t) {
+  return typeof t == "string" ? t.length : t instanceof Blob ? t.size : t.byteLength;
+}
+const Oe = Symbol("kEmitter"), Jt = Symbol("kBoundListener"), Da = Symbol("kSend");
+var Ol = class {
+  constructor(e, a, s) {
+    this.client = e, this.transport = a, this.createConnection = s, this[Oe] = new EventTarget(), this.mockCloseController = new AbortController(), this.realCloseController = new AbortController(), this.transport.addEventListener("outgoing", (n) => {
+      typeof this.realWebSocket > "u" || queueMicrotask(() => {
+        n.defaultPrevented || this[Da](n.data);
+      });
+    }), this.transport.addEventListener("incoming", this.handleIncomingMessage.bind(this));
+  }
+  /**
+  * The `WebSocket` instance connected to the original server.
+  * Accessing this before calling `server.connect()` will throw.
+  */
+  get socket() {
+    return te(this.realWebSocket, 'Cannot access "socket" on the original WebSocket server object: the connection is not open. Did you forget to call `server.connect()`?'), this.realWebSocket;
+  }
+  /**
+  * Open connection to the original WebSocket server.
+  */
+  connect() {
+    te(!this.realWebSocket || this.realWebSocket.readyState !== WebSocket.OPEN, 'Failed to call "connect()" on the original WebSocket instance: the connection already open');
+    const e = this.createConnection();
+    e.binaryType = this.client.binaryType, e.addEventListener("open", (a) => {
+      this[Oe].dispatchEvent(oe(this.realWebSocket, new Event("open", a)));
+    }, { once: !0 }), e.addEventListener("message", (a) => {
+      this.transport.dispatchEvent(oe(this.realWebSocket, new MessageEvent("incoming", {
+        data: a.data,
+        origin: a.origin
+      })));
+    }), this.client.addEventListener("close", (a) => {
+      this.handleMockClose(a);
+    }, { signal: this.mockCloseController.signal }), e.addEventListener("close", (a) => {
+      this.handleRealClose(a);
+    }, { signal: this.realCloseController.signal }), e.addEventListener("error", () => {
+      const a = oe(e, new Event("error", { cancelable: !0 }));
+      this[Oe].dispatchEvent(a), a.defaultPrevented || this.client.dispatchEvent(oe(this.client, new Event("error")));
+    }), this.realWebSocket = e;
+  }
+  /**
+  * Listen for the incoming events from the original WebSocket server.
+  */
+  addEventListener(e, a, s) {
+    if (!Reflect.has(a, Jt)) {
+      const n = a.bind(this.client);
+      Object.defineProperty(a, Jt, {
+        value: n,
+        enumerable: !1
+      });
+    }
+    this[Oe].addEventListener(e, Reflect.get(a, Jt), s);
+  }
+  /**
+  * Remove the listener for the given event.
+  */
+  removeEventListener(e, a, s) {
+    this[Oe].removeEventListener(e, Reflect.get(a, Jt), s);
+  }
+  /**
+  * Send data to the original WebSocket server.
+  * @example
+  * server.send('hello')
+  * server.send(new Blob(['hello']))
+  * server.send(new TextEncoder().encode('hello'))
+  */
+  send(e) {
+    this[Da](e);
+  }
+  [Da](e) {
+    const { realWebSocket: a } = this;
+    if (te(a, 'Failed to call "server.send()" for "%s": the connection is not open. Did you forget to call "server.connect()"?', this.client.url), !(a.readyState === WebSocket.CLOSING || a.readyState === WebSocket.CLOSED)) {
+      if (a.readyState === WebSocket.CONNECTING) {
+        a.addEventListener("open", () => {
+          a.send(e);
+        }, { once: !0 });
+        return;
+      }
+      a.send(e);
+    }
+  }
+  /**
+  * Close the actual server connection.
+  */
+  close() {
+    const { realWebSocket: e } = this;
+    te(e, 'Failed to close server connection for "%s": the connection is not open. Did you forget to call "server.connect()"?', this.client.url), this.realCloseController.abort(), !(e.readyState === WebSocket.CLOSING || e.readyState === WebSocket.CLOSED) && (e.close(), queueMicrotask(() => {
+      this[Oe].dispatchEvent(oe(this.realWebSocket, new jn("close", {
+        code: 1e3,
+        cancelable: !0
+      })));
+    }));
+  }
+  handleIncomingMessage(e) {
+    const a = oe(e.target, new Es("message", {
+      data: e.data,
+      origin: e.origin,
+      cancelable: !0
+    }));
+    this[Oe].dispatchEvent(a), a.defaultPrevented || this.client.dispatchEvent(oe(
+      /**
+      * @note Bind the forwarded original server events
+      * to the mock WebSocket instance so it would
+      * dispatch them straight away.
+      */
+      this.client,
+      new MessageEvent("message", {
+        data: e.data,
+        origin: e.origin
+      })
+    ));
+  }
+  handleMockClose(e) {
+    this.realWebSocket && this.realWebSocket.close();
+  }
+  handleRealClose(e) {
+    this.mockCloseController.abort();
+    const a = oe(this.realWebSocket, new jn("close", {
+      code: e.code,
+      reason: e.reason,
+      wasClean: e.wasClean,
+      cancelable: !0
+    }));
+    this[Oe].dispatchEvent(a), a.defaultPrevented || this.client[Lt](e.code, e.reason);
+  }
+}, zl = class extends EventTarget {
+  constructor(e) {
+    super(), this.socket = e, this.socket.addEventListener("close", (a) => {
+      this.dispatchEvent(oe(this.socket, new Sa("close", a)));
+    }), this.socket[Qr] = (a) => {
+      this.dispatchEvent(oe(this.socket, new Es("outgoing", {
+        data: a,
+        origin: this.socket.url,
+        cancelable: !0
+      })));
+    };
+  }
+  addEventListener(e, a, s) {
+    return super.addEventListener(e, a, s);
+  }
+  dispatchEvent(e) {
+    return super.dispatchEvent(e);
+  }
+  send(e) {
+    queueMicrotask(() => {
+      if (this.socket.readyState === this.socket.CLOSING || this.socket.readyState === this.socket.CLOSED) return;
+      const a = () => {
+        this.socket.dispatchEvent(oe(
+          /**
+          * @note Setting this event's "target" to the
+          * WebSocket override instance is important.
+          * This way it can tell apart original incoming events
+          * (must be forwarded to the transport) from the
+          * mocked message events like the one below
+          * (must be dispatched on the client instance).
+          */
+          this.socket,
+          new MessageEvent("message", {
+            data: e,
+            origin: this.socket.url
+          })
+        ));
+      };
+      this.socket.readyState === this.socket.CONNECTING ? this.socket.addEventListener("open", () => {
+        a();
+      }, { once: !0 }) : a();
+    });
+  }
+  close(e, a) {
+    this.socket[Lt](e, a);
+  }
+};
+(class Xr extends gr {
+  static {
+    this.symbol = Symbol.for("websocket-interceptor");
+  }
+  constructor() {
+    super(Xr.symbol);
+  }
+  checkEnvironment() {
+    return Tl("WebSocket");
+  }
+  setup() {
+    const e = this.logger.extend("setup"), a = new Proxy(globalThis.WebSocket, { construct: (s, n, r) => {
+      const [o, i] = n, l = () => Reflect.construct(s, n, r), c = new ql(o, i), u = new zl(c);
+      return queueMicrotask(async () => {
+        try {
+          const d = new Ol(c, u, l), p = this.emitter.listenerCount("connection") > 0;
+          await Pl(this.emitter, "connection", {
+            client: new Rl(c, u),
+            server: d,
+            info: { protocols: i }
+          }), p ? c[ha].resolve(!1) : (c[ha].resolve(!0), d.connect(), d.addEventListener("open", () => {
+            c.dispatchEvent(oe(c, new Event("open"))), d.realWebSocket && (c.protocol = d.realWebSocket.protocol);
+          }));
+        } catch (d) {
+          d instanceof Error && (c.dispatchEvent(new Event("error")), c.readyState !== WebSocket.CLOSING && c.readyState !== WebSocket.CLOSED && c[Lt](1011, d.message, !1), console.error(d));
+        }
+      }), c;
+    } });
+    e.info("patching global WebSocket..."), this.subscriptions.push(Ml.applyPatch(globalThis, "WebSocket", () => a)), e.info("global WebSocket patched!", globalThis.WebSocket.name);
+  }
+});
+class Dl extends ft {
+  url;
+  protocols;
+  constructor(e, a) {
+    super(e, {}), this.url = a.url, this.protocols = a.protocols;
+  }
+}
+class $l extends ft {
+  url;
+  protocols;
+  error;
+  constructor(e, a) {
+    super(e, {}), this.url = a.url, this.protocols = a.protocols, this.error = a.error;
+  }
+}
+class Zr extends dr {
+  constructor(e) {
+    super("ws", {
+      connection: e.connection
+    });
+  }
+  getHandlers(e) {
+    return e.getHandlersByKind("websocket");
+  }
+  async resolve(e, a, s) {
+    const { connection: n } = this.data;
+    if (this.events.emit(
+      new Dl("connection", {
+        url: n.client.url,
+        protocols: n.info.protocols
+      })
+    ), e.length === 0)
+      return await da(this, a).then(
+        () => this.passthrough(),
+        (o) => this.errorWith(o)
+      ), !1;
+    let r = !1;
+    for (const o of e) {
+      const i = await o.run(n, {
+        baseUrl: s?.baseUrl?.toString(),
+        /**
+         * @note Do not emit the "connection" event when running the handler.
+         * Use the run only to get the resolved connection object.
+         */
+        [vl]: !1
+      });
+      if (!i)
+        continue;
+      r = !0;
+      const l = s?.quiet ? void 0 : o.log(n);
+      try {
+        o[bl](i) || l?.();
+      } catch (c) {
+        throw this.events.emit(
+          new $l("unhandledException", {
+            error: c,
+            url: n.client.url,
+            protocols: n.info.protocols
+          })
+        ) || (console.error(c), Q.error(
+          'Encountered an unhandled exception during the handler lookup for "%s". Please see the original error above.',
+          n.client.url
+        )), c;
+      }
+    }
+    return r ? !0 : (await da(this, a).then(
+      () => this.passthrough(),
+      (o) => this.errorWith(o)
+    ), !1);
+  }
+  async getUnhandledMessage() {
+    const { connection: e } = this.data;
+    return `intercepted a WebSocket connection without a matching event handler:${`
+
+  • ${e.client.url}
+
+`}If you still wish to intercept this unhandled connection, please create an event handler for it.
+Read more: https://mswjs.io/docs/websocket`;
+  }
+}
+class eo extends ks {
+  #e;
+  #t;
+  constructor(e) {
+    super(), this.#e = new xi({
+      name: "interceptor-source",
+      interceptors: e.interceptors
+    }), this.#t = /* @__PURE__ */ new Map();
+  }
+  enable() {
+    this.#e.apply(), this.#e.on("request", this.#a.bind(this)).on("response", this.#n.bind(this)).on("connection", this.#s.bind(this));
+  }
+  disable() {
+    super.disable(), this.#e.dispose(), this.#t.clear();
+  }
+  async #a({
+    requestId: e,
+    request: a,
+    controller: s
+  }) {
+    const n = new Nl({
+      id: e,
+      request: a,
+      controller: s
+    });
+    this.#t.set(e, n), await this.queue(n);
+  }
+  async #n({
+    requestId: e,
+    request: a,
+    response: s,
+    isMockedResponse: n
+  }) {
+    const r = this.#t.get(e);
+    this.#t.delete(e), r != null && queueMicrotask(() => {
+      try {
+        r.events.emit(
+          new Yr(
+            n ? "response:mocked" : "response:bypass",
+            {
+              requestId: e,
+              request: a,
+              response: s
+            }
+          )
+        );
+      } finally {
+        r.events.removeAllListeners();
+      }
+    });
+  }
+  async #s(e) {
+    await this.queue(
+      new Ul({
+        connection: e
+      })
+    );
+  }
+}
+class Nl extends xa {
+  #e;
+  constructor(e) {
+    super({
+      id: e.id,
+      request: e.request
+    }), this.#e = e.controller;
+  }
+  passthrough() {
+    sl(this.data.request);
+  }
+  respondWith(e) {
+    e && this.#e.respondWith(e);
+  }
+  errorWith(e) {
+    if (e instanceof Response)
+      return this.respondWith(e);
+    throw e instanceof Ka && this.#e.errorWith(e), e;
+  }
+}
+class Ul extends Zr {
+  constructor(e) {
+    super({ connection: e.connection }), e.connection.client.addEventListener(
+      "close",
+      () => {
+        this.events.removeAllListeners();
+      },
+      {
+        once: !0
+      }
+    );
+  }
+  errorWith(e) {
+    if (e instanceof Error) {
+      const { client: a } = this.data.connection, s = new Event("error");
+      Object.defineProperty(s, "cause", {
+        enumerable: !0,
+        configurable: !1,
+        value: e
+      }), a.socket.dispatchEvent(s);
+    }
+  }
+  passthrough() {
+    this.data.connection.server.connect();
+  }
+}
+function Wl(t) {
+  return ({ frame: e, defaults: a }) => {
+    const s = t();
+    if (s != null) {
+      if (typeof s == "function") {
+        const n = e instanceof xa ? e.data.request : e instanceof Zr ? new Request(e.data.connection.client.url, {
+          headers: {
+            connection: "upgrade",
+            upgrade: "websocket"
+          }
+        }) : null;
+        return te(
+          n != null,
+          'Failed to coerce a network frame to a legacy `onUnhandledRequest` strategy: unknown frame protocol "%s"',
+          e.protocol
+        ), s(n, {
+          warning: a.warn,
+          error: a.error
+        });
+      }
+      return da(e, s);
+    }
+  };
+}
+function Fl(t) {
+  return {
+    status: t.status,
+    statusText: t.statusText,
+    headers: Object.fromEntries(t.headers.entries())
+  };
+}
+var Hl = /(%?)(%([sdijo]))/g;
+function Bl(t, e) {
+  switch (e) {
+    case "s":
+      return t;
+    case "d":
+    case "i":
+      return Number(t);
+    case "j":
+      return JSON.stringify(t);
+    case "o": {
+      if (typeof t == "string")
+        return t;
+      const a = JSON.stringify(t);
+      return a === "{}" || a === "[]" || /^\[object .+?\]$/.test(a) ? t : a;
+    }
+  }
+}
+function Ut(t, ...e) {
+  if (e.length === 0)
+    return t;
+  let a = 0, s = t.replace(
+    Hl,
+    (n, r, o, i) => {
+      const l = e[a], c = Bl(l, i);
+      return r ? n : (a++, c);
+    }
+  );
+  return a < e.length && (s += ` ${e.slice(a).join(" ")}`), s = s.replace(/%{2,2}/g, "%"), s;
+}
+var Gl = 2;
+function Kl(t) {
+  if (!t.stack)
+    return;
+  const e = t.stack.split(`
+`);
+  e.splice(1, Gl), t.stack = e.join(`
+`);
+}
+var Vl = class extends Error {
+  constructor(t, ...e) {
+    super(t), this.message = t, this.name = "Invariant Violation", this.message = Ut(t, ...e), Kl(this);
+  }
+}, ae = (t, e, ...a) => {
+  if (!t)
+    throw new Vl(e, ...a);
+};
+ae.as = (t, e, a, ...s) => {
+  if (!e) {
+    const n = s.length === 0 ? a : Ut(a, ...s);
+    let r;
+    try {
+      r = Reflect.construct(t, [
+        n
+      ]);
+    } catch {
+      r = t(n);
+    }
+    throw r;
+  }
+};
+function Is() {
+  if (typeof navigator < "u" && navigator.product === "ReactNative")
+    return !0;
+  if (typeof process < "u") {
+    const t = process.type;
+    return t === "renderer" || t === "worker" ? !1 : !!(process.versions && process.versions.node);
+  }
+  return !1;
+}
+var Yl = Object.defineProperty, Jl = (t, e) => {
+  for (var a in e)
+    Yl(t, a, { get: e[a], enumerable: !0 });
+}, ls = {};
+Jl(ls, {
+  blue: () => Xl,
+  gray: () => us,
+  green: () => eu,
+  red: () => Zl,
+  yellow: () => Ql
+});
+function Ql(t) {
+  return `\x1B[33m${t}\x1B[0m`;
+}
+function Xl(t) {
+  return `\x1B[34m${t}\x1B[0m`;
+}
+function us(t) {
+  return `\x1B[90m${t}\x1B[0m`;
+}
+function Zl(t) {
+  return `\x1B[31m${t}\x1B[0m`;
+}
+function eu(t) {
+  return `\x1B[32m${t}\x1B[0m`;
+}
+var Ca = Is(), to = class {
+  constructor(t) {
+    this.name = t, this.prefix = `[${this.name}]`;
+    const e = Tn("DEBUG"), a = Tn("LOG_LEVEL");
+    e === "1" || e === "true" || typeof e < "u" && this.name.startsWith(e) ? (this.debug = wt(a, "debug") ? we : this.debug, this.info = wt(a, "info") ? we : this.info, this.success = wt(a, "success") ? we : this.success, this.warning = wt(a, "warning") ? we : this.warning, this.error = wt(a, "error") ? we : this.error) : (this.info = we, this.success = we, this.warning = we, this.error = we, this.only = we);
+  }
+  prefix;
+  extend(t) {
+    return new to(`${this.name}:${t}`);
+  }
+  /**
+   * Print a debug message.
+   * @example
+   * logger.debug('no duplicates found, creating a document...')
+   */
+  debug(t, ...e) {
+    this.logEntry({
+      level: "debug",
+      message: us(t),
+      positionals: e,
+      prefix: this.prefix,
+      colors: {
+        prefix: "gray"
+      }
+    });
+  }
+  /**
+   * Print an info message.
+   * @example
+   * logger.info('start parsing...')
+   */
+  info(t, ...e) {
+    this.logEntry({
+      level: "info",
+      message: t,
+      positionals: e,
+      prefix: this.prefix,
+      colors: {
+        prefix: "blue"
+      }
+    });
+    const a = new tu();
+    return (s, ...n) => {
+      a.measure(), this.logEntry({
+        level: "info",
+        message: `${s} ${us(`${a.deltaTime}ms`)}`,
+        positionals: n,
+        prefix: this.prefix,
+        colors: {
+          prefix: "blue"
+        }
+      });
+    };
+  }
+  /**
+   * Print a success message.
+   * @example
+   * logger.success('successfully created document')
+   */
+  success(t, ...e) {
+    this.logEntry({
+      level: "info",
+      message: t,
+      positionals: e,
+      prefix: `✔ ${this.prefix}`,
+      colors: {
+        timestamp: "green",
+        prefix: "green"
+      }
+    });
+  }
+  /**
+   * Print a warning.
+   * @example
+   * logger.warning('found legacy document format')
+   */
+  warning(t, ...e) {
+    this.logEntry({
+      level: "warning",
+      message: t,
+      positionals: e,
+      prefix: `⚠ ${this.prefix}`,
+      colors: {
+        timestamp: "yellow",
+        prefix: "yellow"
+      }
+    });
+  }
+  /**
+   * Print an error message.
+   * @example
+   * logger.error('something went wrong')
+   */
+  error(t, ...e) {
+    this.logEntry({
+      level: "error",
+      message: t,
+      positionals: e,
+      prefix: `✖ ${this.prefix}`,
+      colors: {
+        timestamp: "red",
+        prefix: "red"
+      }
+    });
+  }
+  /**
+   * Execute the given callback only when the logging is enabled.
+   * This is skipped in its entirety and has no runtime cost otherwise.
+   * This executes regardless of the log level.
+   * @example
+   * logger.only(() => {
+   *   logger.info('additional info')
+   * })
+   */
+  only(t) {
+    t();
+  }
+  createEntry(t, e) {
+    return {
+      timestamp: /* @__PURE__ */ new Date(),
+      level: t,
+      message: e
+    };
+  }
+  logEntry(t) {
+    const {
+      level: e,
+      message: a,
+      prefix: s,
+      colors: n,
+      positionals: r = []
+    } = t, o = this.createEntry(e, a), i = n?.timestamp || "gray", l = n?.prefix || "gray", c = {
+      timestamp: ls[i],
+      prefix: ls[l]
+    };
+    this.getWriter(e)(
+      [c.timestamp(this.formatTimestamp(o.timestamp))].concat(s != null ? c.prefix(s) : []).concat(Rn(a)).join(" "),
+      ...r.map(Rn)
+    );
+  }
+  formatTimestamp(t) {
+    return `${t.toLocaleTimeString(
+      "en-GB"
+    )}:${t.getMilliseconds()}`;
+  }
+  getWriter(t) {
+    switch (t) {
+      case "debug":
+      case "success":
+      case "info":
+        return au;
+      case "warning":
+        return su;
+      case "error":
+        return nu;
+    }
+  }
+}, tu = class {
+  startTime;
+  endTime;
+  deltaTime;
+  constructor() {
+    this.startTime = performance.now();
+  }
+  measure() {
+    this.endTime = performance.now();
+    const t = this.endTime - this.startTime;
+    this.deltaTime = t.toFixed(2);
+  }
+}, we = () => {
+};
+function au(t, ...e) {
+  if (Ca) {
+    process.stdout.write(Ut(t, ...e) + `
+`);
+    return;
+  }
+  console.log(t, ...e);
+}
+function su(t, ...e) {
+  if (Ca) {
+    process.stderr.write(Ut(t, ...e) + `
+`);
+    return;
+  }
+  console.warn(t, ...e);
+}
+function nu(t, ...e) {
+  if (Ca) {
+    process.stderr.write(Ut(t, ...e) + `
+`);
+    return;
+  }
+  console.error(t, ...e);
+}
+function Tn(t) {
+  return Ca ? process.env[t] : globalThis[t]?.toString();
+}
+function wt(t, e) {
+  return t !== void 0 && t !== e;
+}
+function Rn(t) {
+  return typeof t > "u" ? "undefined" : t === null ? "null" : typeof t == "string" ? t : typeof t == "object" ? JSON.stringify(t) : t.toString();
+}
+var ru = class extends Error {
+  constructor(t, e, a) {
+    super(
+      `Possible EventEmitter memory leak detected. ${a} ${e.toString()} listeners added. Use emitter.setMaxListeners() to increase limit`
+    ), this.emitter = t, this.type = e, this.count = a, this.name = "MaxListenersExceededWarning";
+  }
+}, ao = class {
+  static listenerCount(t, e) {
+    return t.listenerCount(e);
+  }
+  constructor() {
+    this.events = /* @__PURE__ */ new Map(), this.maxListeners = ao.defaultMaxListeners, this.hasWarnedAboutPotentialMemoryLeak = !1;
+  }
+  _emitInternalEvent(t, e, a) {
+    this.emit(
+      t,
+      e,
+      a
+    );
+  }
+  _getListeners(t) {
+    return Array.prototype.concat.apply([], this.events.get(t)) || [];
+  }
+  _removeListener(t, e) {
+    const a = t.indexOf(e);
+    return a > -1 && t.splice(a, 1), [];
+  }
+  _wrapOnceListener(t, e) {
+    const a = (...s) => (this.removeListener(t, a), e.apply(this, s));
+    return Object.defineProperty(a, "name", { value: e.name }), a;
+  }
+  setMaxListeners(t) {
+    return this.maxListeners = t, this;
+  }
+  /**
+   * Returns the current max listener value for the `Emitter` which is
+   * either set by `emitter.setMaxListeners(n)` or defaults to
+   * `Emitter.defaultMaxListeners`.
+   */
+  getMaxListeners() {
+    return this.maxListeners;
+  }
+  /**
+   * Returns an array listing the events for which the emitter has registered listeners.
+   * The values in the array will be strings or Symbols.
+   */
+  eventNames() {
+    return Array.from(this.events.keys());
+  }
+  /**
+   * Synchronously calls each of the listeners registered for the event named `eventName`,
+   * in the order they were registered, passing the supplied arguments to each.
+   * Returns `true` if the event has listeners, `false` otherwise.
+   *
+   * @example
+   * const emitter = new Emitter<{ hello: [string] }>()
+   * emitter.emit('hello', 'John')
+   */
+  emit(t, ...e) {
+    const a = this._getListeners(t);
+    return a.forEach((s) => {
+      s.apply(this, e);
+    }), a.length > 0;
+  }
+  addListener(t, e) {
+    this._emitInternalEvent("newListener", t, e);
+    const a = this._getListeners(t).concat(e);
+    if (this.events.set(t, a), this.maxListeners > 0 && this.listenerCount(t) > this.maxListeners && !this.hasWarnedAboutPotentialMemoryLeak) {
+      this.hasWarnedAboutPotentialMemoryLeak = !0;
+      const s = new ru(
+        this,
+        t,
+        this.listenerCount(t)
+      );
+      console.warn(s);
+    }
+    return this;
+  }
+  on(t, e) {
+    return this.addListener(t, e);
+  }
+  once(t, e) {
+    return this.addListener(
+      t,
+      this._wrapOnceListener(t, e)
+    );
+  }
+  prependListener(t, e) {
+    const a = this._getListeners(t);
+    if (a.length > 0) {
+      const s = [e].concat(a);
+      this.events.set(t, s);
+    } else
+      this.events.set(t, a.concat(e));
+    return this;
+  }
+  prependOnceListener(t, e) {
+    return this.prependListener(
+      t,
+      this._wrapOnceListener(t, e)
+    );
+  }
+  removeListener(t, e) {
+    const a = this._getListeners(t);
+    return a.length > 0 && (this._removeListener(a, e), this.events.set(t, a), this._emitInternalEvent("removeListener", t, e)), this;
+  }
+  /**
+   * Alias for `emitter.removeListener()`.
+   *
+   * @example
+   * emitter.off('hello', listener)
+   */
+  off(t, e) {
+    return this.removeListener(t, e);
+  }
+  removeAllListeners(t) {
+    return t ? this.events.delete(t) : this.events.clear(), this;
+  }
+  /**
+   * Returns a copy of the array of listeners for the event named `eventName`.
+   */
+  listeners(t) {
+    return Array.from(this._getListeners(t));
+  }
+  /**
+   * Returns the number of listeners listening to the event named `eventName`.
+   */
+  listenerCount(t) {
+    return this._getListeners(t).length;
+  }
+  rawListeners(t) {
+    return this.listeners(t);
+  }
+}, so = ao;
+so.defaultMaxListeners = 10;
+var ou = "x-interceptors-internal-request-id";
+function qn(t) {
+  return globalThis[t] || void 0;
+}
+function iu(t, e) {
+  globalThis[t] = e;
+}
+function cu(t) {
+  delete globalThis[t];
+}
+var xe = /* @__PURE__ */ (function(t) {
+  return t.INACTIVE = "INACTIVE", t.APPLYING = "APPLYING", t.APPLIED = "APPLIED", t.DISPOSING = "DISPOSING", t.DISPOSED = "DISPOSED", t;
+})({}), As = class {
+  constructor(t) {
+    this.symbol = t, this.readyState = xe.INACTIVE, this.emitter = new so(), this.subscriptions = [], this.logger = new to(t.description), this.emitter.setMaxListeners(0), this.logger.info("constructing the interceptor...");
+  }
+  /**
+  * Determine if this interceptor can be applied
+  * in the current environment.
+  */
+  checkEnvironment() {
+    return !0;
+  }
+  /**
+  * Apply this interceptor to the current process.
+  * Returns an already running interceptor instance if it's present.
+  */
+  apply() {
+    const t = this.logger.extend("apply");
+    if (t.info("applying the interceptor..."), this.readyState === xe.APPLIED) {
+      t.info("intercepted already applied!");
+      return;
+    }
+    if (!this.checkEnvironment()) {
+      t.info("the interceptor cannot be applied in this environment!");
+      return;
+    }
+    this.readyState = xe.APPLYING;
+    const e = this.getInstance();
+    if (e) {
+      t.info("found a running instance, reusing..."), this.on = (a, s) => (t.info('proxying the "%s" listener', a), e.emitter.addListener(a, s), this.subscriptions.push(() => {
+        e.emitter.removeListener(a, s), t.info('removed proxied "%s" listener!', a);
+      }), this), this.readyState = xe.APPLIED;
+      return;
+    }
+    t.info("no running instance found, setting up a new instance..."), this.setup(), this.setInstance(), this.readyState = xe.APPLIED;
+  }
+  /**
+  * Setup the module augments and stubs necessary for this interceptor.
+  * This method is not run if there's a running interceptor instance
+  * to prevent instantiating an interceptor multiple times.
+  */
+  setup() {
+  }
+  /**
+  * Listen to the interceptor's public events.
+  */
+  on(t, e) {
+    const a = this.logger.extend("on");
+    return this.readyState === xe.DISPOSING || this.readyState === xe.DISPOSED ? (a.info("cannot listen to events, already disposed!"), this) : (a.info('adding "%s" event listener:', t, e), this.emitter.on(t, e), this);
+  }
+  once(t, e) {
+    return this.emitter.once(t, e), this;
+  }
+  off(t, e) {
+    return this.emitter.off(t, e), this;
+  }
+  removeAllListeners(t) {
+    return this.emitter.removeAllListeners(t), this;
+  }
+  /**
+  * Disposes of any side-effects this interceptor has introduced.
+  */
+  dispose() {
+    const t = this.logger.extend("dispose");
+    if (this.readyState === xe.DISPOSED) {
+      t.info("cannot dispose, already disposed!");
+      return;
+    }
+    if (t.info("disposing the interceptor..."), this.readyState = xe.DISPOSING, !this.getInstance()) {
+      t.info("no interceptors running, skipping dispose...");
+      return;
+    }
+    if (this.clearInstance(), t.info("global symbol deleted:", qn(this.symbol)), this.subscriptions.length > 0) {
+      t.info("disposing of %d subscriptions...", this.subscriptions.length);
+      for (const e of this.subscriptions) e();
+      this.subscriptions = [], t.info("disposed of all subscriptions!", this.subscriptions.length);
+    }
+    this.emitter.removeAllListeners(), t.info("destroyed the listener!"), this.readyState = xe.DISPOSED;
+  }
+  getInstance() {
+    const t = qn(this.symbol);
+    return this.logger.info("retrieved global instance:", t?.constructor?.name), t;
+  }
+  setInstance() {
+    iu(this.symbol, this), this.logger.info("set global instance!", this.symbol.description);
+  }
+  clearInstance() {
+    cu(this.symbol), this.logger.info("cleared global instance!", this.symbol.description);
+  }
+};
+function Ps() {
+  return Math.random().toString(16).slice(2);
+}
+function no(t) {
+  if (typeof t == "string") return no(new URL(t, typeof location < "u" ? location.href : void 0));
+  if (t.protocol === "http:" ? t.protocol = "ws:" : t.protocol === "https:" && (t.protocol = "wss:"), t.protocol !== "ws:" && t.protocol !== "wss:")
+    throw new SyntaxError(`Failed to construct 'WebSocket': The URL's scheme must be either 'http', 'https', 'ws', or 'wss'. '${t.protocol}' is not allowed.`);
+  if (t.hash !== "") throw new SyntaxError(`Failed to construct 'WebSocket': The URL contains a fragment identifier ('${t.hash}'). Fragment identifiers are not allowed in WebSocket URLs.`);
+  return t.href;
+}
+async function Ot(t, e, ...a) {
+  const s = t.listeners(e);
+  if (s.length !== 0)
+    for (const n of s) await n.apply(t, a);
+}
+var lu = class {
+  #e = /* @__PURE__ */ new Map();
+  applyPatch(t, e, a) {
+    const s = this.#e.get(t);
+    ae(!s?.has(e), `Failed to replace a global value at "${String(e)}": already replaced.`);
+    const n = ro(t, e);
+    if (typeof n > "u")
+      return console.warn(`Failed to replace a global value at "${String(e)}": not a global value.`), () => {
+      };
+    if (n.descriptor.configurable) Object.defineProperty(t, e, {
+      value: a(t[e]),
+      enumerable: !0,
+      configurable: !0
+    });
+    else if (n.descriptor.writable) t[e] = a(t[e]);
+    else throw new Error(`Failed to patch a non-configurable non-writable property "${e.toString()}"`);
+    const r = () => {
+      const o = this.#e.get(t);
+      o?.has(e) && (n.owner === t ? Object.defineProperty(n.owner, e, n.descriptor) : Reflect.deleteProperty(t, e), o.delete(e), o.size === 0 && this.#e.delete(t));
+    };
+    return s ? s.set(e, r) : this.#e.set(t, /* @__PURE__ */ new Map([[e, r]])), r;
+  }
+  restoreAllPatches() {
+    const t = [];
+    for (const [, e] of this.#e) for (const [, a] of e) try {
+      a();
+    } catch (s) {
+      if (s instanceof Error) t.push(s);
+      else throw s;
+    }
+    if (t.length > 0) throw new AggregateError(t, "FOO!");
+  }
+}, js = new lu();
+function ro(t, e) {
+  let a = t, s;
+  for (; a; ) {
+    if (s = Object.getOwnPropertyDescriptor(a, e), s) return {
+      owner: a,
+      descriptor: s
+    };
+    a = Object.getPrototypeOf(a);
+  }
+}
+function Ms(t) {
+  const e = ro(globalThis, t);
+  if (typeof e > "u") return !1;
+  const { descriptor: a } = e;
+  return typeof a.get == "function" && typeof a.get() > "u" || typeof a.get > "u" && a.value == null ? !1 : typeof a.set > "u" && !a.configurable ? (console.error(`[MSW] Failed to apply interceptor: the global \`${t}\` property is non-configurable. This is likely an issue with your environment. If you are using a framework, please open an issue about this in their repository.`), !1) : !0;
+}
+function uu() {
+  const t = (e, a) => {
+    t.state = "pending", t.resolve = (s) => {
+      if (t.state !== "pending")
+        return;
+      t.result = s;
+      const n = (r) => (t.state = "fulfilled", r);
+      return e(
+        s instanceof Promise ? s : Promise.resolve(s).then(n)
+      );
+    }, t.reject = (s) => {
+      if (t.state === "pending")
+        return queueMicrotask(() => {
+          t.state = "rejected";
+        }), a(t.rejectionReason = s);
+    };
+  };
+  return t;
+}
+var Ea = class extends Promise {
+  #e;
+  resolve;
+  reject;
+  constructor(t = null) {
+    const e = uu();
+    super((a, s) => {
+      e(a, s), t?.(e.resolve, e.reject);
+    }), this.#e = e, this.resolve = this.#e.resolve, this.reject = this.#e.reject;
+  }
+  get state() {
+    return this.#e.state;
+  }
+  get rejectionReason() {
+    return this.#e.rejectionReason;
+  }
+  then(t, e) {
+    return this.#t(super.then(t, e));
+  }
+  catch(t) {
+    return this.#t(super.catch(t));
+  }
+  finally(t) {
+    return this.#t(super.finally(t));
+  }
+  #t(t) {
+    return Object.defineProperties(t, {
+      resolve: { configurable: !0, value: this.resolve },
+      reject: { configurable: !0, value: this.reject }
+    });
+  }
+};
+function ie(t, e) {
+  return Object.defineProperties(e, {
+    target: {
+      value: t,
+      enumerable: !0,
+      writable: !0
+    },
+    currentTarget: {
+      value: t,
+      enumerable: !0,
+      writable: !0
+    }
+  }), e;
+}
+var ut = /* @__PURE__ */ Symbol("kCancelable"), Ee = /* @__PURE__ */ Symbol("kDefaultPrevented"), Ts = class extends MessageEvent {
+  constructor(t, e) {
+    super(t, e), this[ut] = !!e.cancelable, this[Ee] = !1;
+  }
+  get cancelable() {
+    return this[ut];
+  }
+  set cancelable(t) {
+    this[ut] = t;
+  }
+  get defaultPrevented() {
+    return this[Ee];
+  }
+  set defaultPrevented(t) {
+    this[Ee] = t;
+  }
+  preventDefault() {
+    this.cancelable && !this[Ee] && (this[Ee] = !0);
+  }
+}, Ia = class extends Event {
+  constructor(t, e = {}) {
+    super(t, e), this.code = e.code === void 0 ? 0 : e.code, this.reason = e.reason === void 0 ? "" : e.reason, this.wasClean = e.wasClean === void 0 ? !1 : e.wasClean;
+  }
+}, Ln = class extends Ia {
+  constructor(t, e = {}) {
+    super(t, e), this[ut] = !!e.cancelable, this[Ee] = !1;
+  }
+  get cancelable() {
+    return this[ut];
+  }
+  set cancelable(t) {
+    this[ut] = t;
+  }
+  get defaultPrevented() {
+    return this[Ee];
+  }
+  set defaultPrevented(t) {
+    this[Ee] = t;
+  }
+  preventDefault() {
+    this.cancelable && !this[Ee] && (this[Ee] = !0);
+  }
+}, xt = /* @__PURE__ */ Symbol("kEmitter"), Qt = /* @__PURE__ */ Symbol("kBoundListener"), du = class {
+  constructor(t, e) {
+    this.socket = t, this.transport = e, this.id = Ps(), this.url = new URL(t.url), this[xt] = new EventTarget(), this.transport.addEventListener("outgoing", (a) => {
+      const s = ie(this.socket, new Ts("message", {
+        data: a.data,
+        origin: a.origin,
+        cancelable: !0
+      }));
+      this[xt].dispatchEvent(s), s.defaultPrevented && a.preventDefault();
+    }), this.transport.addEventListener("close", (a) => {
+      this[xt].dispatchEvent(ie(this.socket, new Ia("close", a)));
+    });
+  }
+  /**
+  * Listen for the outgoing events from the connected WebSocket client.
+  */
+  addEventListener(t, e, a) {
+    if (!Reflect.has(e, Qt)) {
+      const s = e.bind(this.socket);
+      Object.defineProperty(e, Qt, {
+        value: s,
+        enumerable: !1,
+        configurable: !1
+      });
+    }
+    this[xt].addEventListener(t, Reflect.get(e, Qt), a);
+  }
+  /**
+  * Removes the listener for the given event.
+  */
+  removeEventListener(t, e, a) {
+    this[xt].removeEventListener(t, Reflect.get(e, Qt), a);
+  }
+  /**
+  * Send data to the connected client.
+  */
+  send(t) {
+    this.transport.send(t);
+  }
+  /**
+  * Close the WebSocket connection.
+  * @param {number} code A status code (see https://www.rfc-editor.org/rfc/rfc6455#section-7.4.1).
+  * @param {string} reason A custom connection close reason.
+  */
+  close(t, e) {
+    this.transport.close(t, e);
+  }
+}, On = "InvalidAccessError: close code out of user configurable range", pa = /* @__PURE__ */ Symbol("kPassthroughPromise"), oo = /* @__PURE__ */ Symbol("kOnSend"), zt = /* @__PURE__ */ Symbol("kClose"), hu = class extends EventTarget {
+  static {
+    this.CONNECTING = 0;
+  }
+  static {
+    this.OPEN = 1;
+  }
+  static {
+    this.CLOSING = 2;
+  }
+  static {
+    this.CLOSED = 3;
+  }
+  constructor(t, e) {
+    super(), this.CONNECTING = 0, this.OPEN = 1, this.CLOSING = 2, this.CLOSED = 3, this._onopen = null, this._onmessage = null, this._onerror = null, this._onclose = null, this.url = no(t), this.protocol = "", this.extensions = "", this.binaryType = "blob", this.readyState = this.CONNECTING, this.bufferedAmount = 0, this[pa] = new Ea(), queueMicrotask(async () => {
+      await this[pa] || (this.protocol = typeof e == "string" ? e : Array.isArray(e) && e.length > 0 ? e[0] : "", this.readyState === this.CONNECTING && (this.readyState = this.OPEN, this.dispatchEvent(ie(this, new Event("open")))));
+    });
+  }
+  set onopen(t) {
+    this.removeEventListener("open", this._onopen), this._onopen = t, t !== null && this.addEventListener("open", t);
+  }
+  get onopen() {
+    return this._onopen;
+  }
+  set onmessage(t) {
+    this.removeEventListener("message", this._onmessage), this._onmessage = t, t !== null && this.addEventListener("message", t);
+  }
+  get onmessage() {
+    return this._onmessage;
+  }
+  set onerror(t) {
+    this.removeEventListener("error", this._onerror), this._onerror = t, t !== null && this.addEventListener("error", t);
+  }
+  get onerror() {
+    return this._onerror;
+  }
+  set onclose(t) {
+    this.removeEventListener("close", this._onclose), this._onclose = t, t !== null && this.addEventListener("close", t);
+  }
+  get onclose() {
+    return this._onclose;
+  }
+  /**
+  * @see https://websockets.spec.whatwg.org/#ref-for-dom-websocket-send%E2%91%A0
+  */
+  send(t) {
+    if (this.readyState === this.CONNECTING)
+      throw this.close(), new DOMException("InvalidStateError");
+    this.readyState === this.CLOSING || this.readyState === this.CLOSED || (this.bufferedAmount += pu(t), queueMicrotask(() => {
+      this.bufferedAmount = 0, this[oo]?.(t);
+    }));
+  }
+  close(t = 1e3, e) {
+    ae(t, On), ae(t === 1e3 || t >= 3e3 && t <= 4999, On), this[zt](t, e);
+  }
+  [zt](t = 1e3, e, a = !0) {
+    this.readyState === this.CLOSING || this.readyState === this.CLOSED || (this.readyState = this.CLOSING, queueMicrotask(() => {
+      this.readyState = this.CLOSED, this.dispatchEvent(ie(this, new Ia("close", {
+        code: t,
+        reason: e,
+        wasClean: a
+      }))), this._onopen = null, this._onmessage = null, this._onerror = null, this._onclose = null;
+    }));
+  }
+  addEventListener(t, e, a) {
+    return super.addEventListener(t, e, a);
+  }
+  removeEventListener(t, e, a) {
+    return super.removeEventListener(t, e, a);
+  }
+};
+function pu(t) {
+  return typeof t == "string" ? t.length : t instanceof Blob ? t.size : t.byteLength;
+}
+var ze = /* @__PURE__ */ Symbol("kEmitter"), Xt = /* @__PURE__ */ Symbol("kBoundListener"), $a = /* @__PURE__ */ Symbol("kSend"), mu = class {
+  constructor(t, e, a) {
+    this.client = t, this.transport = e, this.createConnection = a, this[ze] = new EventTarget(), this.mockCloseController = new AbortController(), this.realCloseController = new AbortController(), this.transport.addEventListener("outgoing", (s) => {
+      typeof this.realWebSocket > "u" || queueMicrotask(() => {
+        s.defaultPrevented || this[$a](s.data);
+      });
+    }), this.transport.addEventListener("incoming", this.handleIncomingMessage.bind(this));
+  }
+  /**
+  * The `WebSocket` instance connected to the original server.
+  * Accessing this before calling `server.connect()` will throw.
+  */
+  get socket() {
+    return ae(this.realWebSocket, 'Cannot access "socket" on the original WebSocket server object: the connection is not open. Did you forget to call `server.connect()`?'), this.realWebSocket;
+  }
+  /**
+  * Open connection to the original WebSocket server.
+  */
+  connect() {
+    ae(!this.realWebSocket || this.realWebSocket.readyState !== WebSocket.OPEN, 'Failed to call "connect()" on the original WebSocket instance: the connection already open');
+    const t = this.createConnection();
+    t.binaryType = this.client.binaryType, t.addEventListener("open", (e) => {
+      this[ze].dispatchEvent(ie(this.realWebSocket, new Event("open", e)));
+    }, { once: !0 }), t.addEventListener("message", (e) => {
+      this.transport.dispatchEvent(ie(this.realWebSocket, new MessageEvent("incoming", {
+        data: e.data,
+        origin: e.origin
+      })));
+    }), this.client.addEventListener("close", (e) => {
+      this.handleMockClose(e);
+    }, { signal: this.mockCloseController.signal }), t.addEventListener("close", (e) => {
+      this.handleRealClose(e);
+    }, { signal: this.realCloseController.signal }), t.addEventListener("error", () => {
+      const e = ie(t, new Event("error", { cancelable: !0 }));
+      this[ze].dispatchEvent(e), e.defaultPrevented || this.client.dispatchEvent(ie(this.client, new Event("error")));
+    }), this.realWebSocket = t;
+  }
+  /**
+  * Listen for the incoming events from the original WebSocket server.
+  */
+  addEventListener(t, e, a) {
+    if (!Reflect.has(e, Xt)) {
+      const s = e.bind(this.client);
+      Object.defineProperty(e, Xt, {
+        value: s,
+        enumerable: !1
+      });
+    }
+    this[ze].addEventListener(t, Reflect.get(e, Xt), a);
+  }
+  /**
+  * Remove the listener for the given event.
+  */
+  removeEventListener(t, e, a) {
+    this[ze].removeEventListener(t, Reflect.get(e, Xt), a);
+  }
+  /**
+  * Send data to the original WebSocket server.
+  * @example
+  * server.send('hello')
+  * server.send(new Blob(['hello']))
+  * server.send(new TextEncoder().encode('hello'))
+  */
+  send(t) {
+    this[$a](t);
+  }
+  [$a](t) {
+    const { realWebSocket: e } = this;
+    if (ae(e, 'Failed to call "server.send()" for "%s": the connection is not open. Did you forget to call "server.connect()"?', this.client.url), !(e.readyState === WebSocket.CLOSING || e.readyState === WebSocket.CLOSED)) {
+      if (e.readyState === WebSocket.CONNECTING) {
+        e.addEventListener("open", () => {
+          e.send(t);
+        }, { once: !0 });
+        return;
+      }
+      e.send(t);
+    }
+  }
+  /**
+  * Close the actual server connection.
+  */
+  close() {
+    const { realWebSocket: t } = this;
+    ae(t, 'Failed to close server connection for "%s": the connection is not open. Did you forget to call "server.connect()"?', this.client.url), this.realCloseController.abort(), !(t.readyState === WebSocket.CLOSING || t.readyState === WebSocket.CLOSED) && (t.close(), queueMicrotask(() => {
+      this[ze].dispatchEvent(ie(this.realWebSocket, new Ln("close", {
+        code: 1e3,
+        cancelable: !0
+      })));
+    }));
+  }
+  handleIncomingMessage(t) {
+    const e = ie(t.target, new Ts("message", {
+      data: t.data,
+      origin: t.origin,
+      cancelable: !0
+    }));
+    this[ze].dispatchEvent(e), e.defaultPrevented || this.client.dispatchEvent(ie(
+      /**
+      * @note Bind the forwarded original server events
+      * to the mock WebSocket instance so it would
+      * dispatch them straight away.
+      */
+      this.client,
+      new MessageEvent("message", {
+        data: t.data,
+        origin: t.origin
+      })
+    ));
+  }
+  handleMockClose(t) {
+    this.realWebSocket && this.realWebSocket.close();
+  }
+  handleRealClose(t) {
+    this.mockCloseController.abort();
+    const e = ie(this.realWebSocket, new Ln("close", {
+      code: t.code,
+      reason: t.reason,
+      wasClean: t.wasClean,
+      cancelable: !0
+    }));
+    this[ze].dispatchEvent(e), e.defaultPrevented || this.client[zt](t.code, t.reason);
+  }
+}, fu = class extends EventTarget {
+  constructor(t) {
+    super(), this.socket = t, this.socket.addEventListener("close", (e) => {
+      this.dispatchEvent(ie(this.socket, new Ia("close", e)));
+    }), this.socket[oo] = (e) => {
+      this.dispatchEvent(ie(this.socket, new Ts("outgoing", {
+        data: e,
+        origin: this.socket.url,
+        cancelable: !0
+      })));
+    };
+  }
+  addEventListener(t, e, a) {
+    return super.addEventListener(t, e, a);
+  }
+  dispatchEvent(t) {
+    return super.dispatchEvent(t);
+  }
+  send(t) {
+    queueMicrotask(() => {
+      if (this.socket.readyState === this.socket.CLOSING || this.socket.readyState === this.socket.CLOSED) return;
+      const e = () => {
+        this.socket.dispatchEvent(ie(
+          /**
+          * @note Setting this event's "target" to the
+          * WebSocket override instance is important.
+          * This way it can tell apart original incoming events
+          * (must be forwarded to the transport) from the
+          * mocked message events like the one below
+          * (must be dispatched on the client instance).
+          */
+          this.socket,
+          new MessageEvent("message", {
+            data: t,
+            origin: this.socket.url
+          })
+        ));
+      };
+      this.socket.readyState === this.socket.CONNECTING ? this.socket.addEventListener("open", () => {
+        e();
+      }, { once: !0 }) : e();
+    });
+  }
+  close(t, e) {
+    this.socket[zt](t, e);
+  }
+}, gu = class io extends As {
+  static {
+    this.symbol = /* @__PURE__ */ Symbol.for("websocket-interceptor");
+  }
+  constructor() {
+    super(io.symbol);
+  }
+  checkEnvironment() {
+    return Ms("WebSocket");
+  }
+  setup() {
+    const e = this.logger.extend("setup"), a = new Proxy(globalThis.WebSocket, { construct: (s, n, r) => {
+      const [o, i] = n, l = () => Reflect.construct(s, n, r), c = new hu(o, i), u = new fu(c);
+      return queueMicrotask(async () => {
+        try {
+          const d = new mu(c, u, l), p = this.emitter.listenerCount("connection") > 0;
+          await Ot(this.emitter, "connection", {
+            client: new du(c, u),
+            server: d,
+            info: { protocols: i }
+          }), p ? c[pa].resolve(!1) : (c[pa].resolve(!0), d.connect(), d.addEventListener("open", () => {
+            c.dispatchEvent(ie(c, new Event("open"))), d.realWebSocket && (c.protocol = d.realWebSocket.protocol);
+          }));
+        } catch (d) {
+          d instanceof Error && (c.dispatchEvent(new Event("error")), c.readyState !== WebSocket.CLOSING && c.readyState !== WebSocket.CLOSED && c[zt](1011, d.message, !1), console.error(d));
+        }
+      }), c;
+    } });
+    e.info("patching global WebSocket..."), this.subscriptions.push(js.applyPatch(globalThis, "WebSocket", () => a)), e.info("global WebSocket patched!", globalThis.WebSocket.name);
+  }
+};
+function Rs() {
+  return typeof navigator < "u" && "serviceWorker" in navigator && typeof location < "u" && location.protocol !== "file:";
+}
+function yu() {
+  try {
+    const t = new ReadableStream({
+      start: (a) => a.close()
+    });
+    return new MessageChannel().port1.postMessage(t, [t]), !0;
+  } catch {
+    return !1;
+  }
+}
+function _u() {
+  const t = ((e, a) => {
+    t.state = "pending", t.resolve = (s) => {
+      if (t.state !== "pending") return;
+      t.result = s;
+      const n = (r) => (t.state = "fulfilled", r);
+      return e(s instanceof Promise ? s : Promise.resolve(s).then(n));
+    }, t.reject = (s) => {
+      if (t.state === "pending")
+        return queueMicrotask(() => {
+          t.state = "rejected";
+        }), a(t.rejectionReason = s);
+    };
+  });
+  return t;
+}
+var St = class extends Promise {
+  #e;
+  resolve;
+  reject;
+  constructor(t = null) {
+    const e = _u();
+    super((a, s) => {
+      e(a, s), t?.(e.resolve, e.reject);
+    }), this.#e = e, this.resolve = this.#e.resolve, this.reject = this.#e.reject;
+  }
+  get state() {
+    return this.#e.state;
+  }
+  get rejectionReason() {
+    return this.#e.rejectionReason;
+  }
+  then(t, e) {
+    return this.#t(super.then(t, e));
+  }
+  catch(t) {
+    return this.#t(super.catch(t));
+  }
+  finally(t) {
+    return this.#t(super.finally(t));
+  }
+  #t(t) {
+    return Object.defineProperties(t, {
+      resolve: {
+        configurable: !0,
+        value: this.resolve
+      },
+      reject: {
+        configurable: !0,
+        value: this.reject
+      }
+    });
+  }
+}, na = class co extends Error {
+  constructor(e) {
+    super(e), this.name = "InterceptorError", Object.setPrototypeOf(this, co.prototype);
+  }
+}, jt = class Ue {
+  static {
+    this.PENDING = 0;
+  }
+  static {
+    this.PASSTHROUGH = 1;
+  }
+  static {
+    this.RESPONSE = 2;
+  }
+  static {
+    this.ERROR = 3;
+  }
+  constructor(e, a) {
+    this.request = e, this.source = a, this.readyState = Ue.PENDING, this.handled = new Ea();
+  }
+  get #e() {
+    return this.handled;
+  }
+  /**
+  * Perform this request as-is.
+  */
+  async passthrough() {
+    ae.as(na, this.readyState === Ue.PENDING, 'Failed to passthrough the "%s %s" request: the request has already been handled', this.request.method, this.request.url), this.readyState = Ue.PASSTHROUGH, await this.source.passthrough(), this.#e.resolve();
+  }
+  /**
+  * Respond to this request with the given `Response` instance.
+  *
+  * @example
+  * controller.respondWith(new Response())
+  * controller.respondWith(Response.json({ id }))
+  * controller.respondWith(Response.error())
+  */
+  respondWith(e) {
+    ae.as(na, this.readyState === Ue.PENDING, 'Failed to respond to the "%s %s" request with "%d %s": the request has already been handled (%d)', this.request.method, this.request.url, e.status, e.statusText || "OK", this.readyState), this.readyState = Ue.RESPONSE, this.#e.resolve(), this.source.respondWith(e);
+  }
+  /**
+  * Error this request with the given reason.
+  *
+  * @example
+  * controller.errorWith()
+  * controller.errorWith(new Error('Oops!'))
+  * controller.errorWith({ message: 'Oops!'})
+  */
+  errorWith(e) {
+    ae.as(na, this.readyState === Ue.PENDING, 'Failed to error the "%s %s" request with "%s": the request has already been handled (%d)', this.request.method, this.request.url, e?.toString(), this.readyState), this.readyState = Ue.ERROR, this.source.errorWith(e), this.#e.resolve();
+  }
+};
+function lo(t) {
+  try {
+    return new URL(t), !0;
+  } catch {
+    return !1;
+  }
+}
+function ds(t, e) {
+  const a = Object.getOwnPropertySymbols(e).find((s) => s.description === t);
+  if (a) return Reflect.get(e, a);
+}
+var uo = class We extends Request {
+  static #e(e, a = {}, s) {
+    return a[s] ?? (e instanceof Request ? e[s] : void 0);
+  }
+  /**
+  * Check if the given request method is configurable.
+  * @see https://fetch.spec.whatwg.org/#methods
+  */
+  static isConfigurableMethod(e) {
+    return e !== "CONNECT" && e !== "TRACE" && e !== "TRACK";
+  }
+  static isMethodWithBody(e) {
+    return e !== "HEAD" && e !== "GET" && We.isConfigurableMethod(e);
+  }
+  /**
+  * Check if the given request `mode` is configurable.
+  * @see https://fetch.spec.whatwg.org/#concept-request-mode
+  */
+  static isConfigurableMode(e) {
+    return e !== "navigate" && e !== "websocket" && e !== "webtransport";
+  }
+  constructor(e, a) {
+    const s = We.#e(e, a, "method") || "GET", n = We.isConfigurableMethod(s) ? s : "GET", r = a != null && "body" in a, o = We.isMethodWithBody(s) ? r ? { body: a.body } : {} : { body: void 0 }, i = We.#e(e, a, "mode") ?? void 0, l = We.isConfigurableMode(i) ? i : void 0;
+    if (super(e, {
+      ...a || {},
+      method: n,
+      mode: l,
+      duplex: a?.duplex ?? (We.isMethodWithBody(s) ? "half" : void 0),
+      ...o
+    }), s !== n && this.#t("method", s), s === "CONNECT") {
+      const c = new URL(e instanceof Request ? e.url : e);
+      let u;
+      c.protocol === "localhost:" ? u = c.href : u = c.pathname.replace(/^\/+/, ""), Object.defineProperty(this, "url", {
+        get: () => u,
+        enumerable: !0,
+        configurable: !0
+      });
+    }
+    i != null && i !== l && this.#t("mode", i);
+  }
+  #t(e, a) {
+    const s = ds("state", this);
+    s ? Reflect.set(s, e, a) : Object.defineProperty(this, e, {
+      value: a,
+      enumerable: !0,
+      configurable: !0,
+      writable: !1
+    });
+  }
+}, zn = /* @__PURE__ */ Symbol("kStatus"), Dn = /* @__PURE__ */ Symbol("kUrl"), Ge = class Me extends Response {
+  static {
+    this.STATUS_CODES_WITHOUT_BODY = [
+      101,
+      103,
+      204,
+      205,
+      304
+    ];
+  }
+  static {
+    this.STATUS_CODES_WITH_REDIRECT = [
+      301,
+      302,
+      303,
+      307,
+      308
+    ];
+  }
+  static isConfigurableStatusCode(e) {
+    return e >= 200 && e <= 599;
+  }
+  static isRedirectResponse(e) {
+    return Me.STATUS_CODES_WITH_REDIRECT.includes(e);
+  }
+  /**
+  * Returns a boolean indicating whether the given response status
+  * code represents a response that can have a body.
+  */
+  static isResponseWithBody(e) {
+    return !Me.STATUS_CODES_WITHOUT_BODY.includes(e);
+  }
+  static setStatus(e, a) {
+    const s = ds("state", a);
+    s ? s.status = e : Object.defineProperty(a, "status", {
+      value: e,
+      enumerable: !0,
+      configurable: !0,
+      writable: !1
+    }), Object.defineProperty(a, zn, {
+      value: e,
+      enumerable: !1
+    });
+  }
+  static setUrl(e, a) {
+    if (!e || e === "about:" || !lo(e)) return;
+    const s = ds("state", a);
+    s ? s.urlList.push(new URL(e)) : Object.defineProperty(a, "url", {
+      value: e,
+      enumerable: !0,
+      configurable: !0,
+      writable: !1
+    }), Object.defineProperty(a, Dn, {
+      value: e,
+      enumerable: !1
+    });
+  }
+  /**
+  * Parses the given raw HTTP headers into a Fetch API `Headers` instance.
+  */
+  static parseRawHeaders(e) {
+    const a = new Headers();
+    for (let s = 0; s < e.length; s += 2) a.append(e[s], e[s + 1]);
+    return a;
+  }
+  /**
+  * Safely clones the given `Response`.
+  * Coerces response clone exceptions into 500 mocked responses.
+  * Handy in the environments that introduce arbitrary response
+  * cloning restrictions, like "101 Switching Protocols" cloning
+  * in "miniflare".
+  */
+  static clone(e) {
+    try {
+      return e.clone();
+    } catch (a) {
+      return Response.json(a instanceof Error ? {
+        name: a.name,
+        message: a.message,
+        stack: a.stack
+      } : {}, {
+        status: 500,
+        statusText: "Unclonable Response"
+      });
+    }
+  }
+  constructor(e, a = {}) {
+    const s = a.status ?? 200, n = Me.isConfigurableStatusCode(s) ? s : 200, r = Me.isResponseWithBody(s) ? e : null;
+    super(r, {
+      status: n,
+      statusText: a.statusText,
+      headers: a.headers
+    }), s !== n && Me.setStatus(s, this), Me.setUrl(a.url, this);
+  }
+  clone() {
+    const e = super.clone(), a = Reflect.get(this, zn);
+    a && Me.setStatus(a, e);
+    const s = Reflect.get(this, Dn);
+    return s && Me.setUrl(s, e), e;
+  }
+}, ku = /* @__PURE__ */ Symbol("kRawRequest");
+function ho(t, e) {
+  Reflect.set(t, ku, e);
+}
+var bu = new TextEncoder();
+function vu(t) {
+  return bu.encode(t);
+}
+function wu(t, e) {
+  return new TextDecoder(e).decode(t);
+}
+function xu(t) {
+  return t.buffer.slice(t.byteOffset, t.byteOffset + t.byteLength);
+}
+async function Su(t) {
+  try {
+    return [null, await t().catch((e) => {
+      throw e;
+    })];
+  } catch (e) {
+    return [e, null];
+  }
+}
+function Cu(t) {
+  return new URL(t, location.href).href;
+}
+function Na(t, e, a) {
+  return [
+    t.active,
+    t.installing,
+    t.waiting
+  ].filter((o) => o != null).find((o) => a(o.scriptURL, e)) || null;
+}
+var Eu = async (t, e = {}, a) => {
+  const s = Cu(t), n = await navigator.serviceWorker.getRegistrations().then(
+    (l) => l.filter(
+      (c) => Na(c, s, a)
+    )
+  );
+  !navigator.serviceWorker.controller && n.length > 0 && location.reload();
+  const [r] = n;
+  if (r)
+    return r.update(), [
+      Na(
+        r,
+        s,
+        a
+      ),
+      r
+    ];
+  const [o, i] = await Su(async () => {
+    const l = await navigator.serviceWorker.register(t, e);
+    return [
+      // Compare existing worker registration by its worker URL,
+      // to prevent irrelevant workers to resolve here (such as Codesandbox worker).
+      Na(l, s, a),
+      l
+    ];
+  });
+  if (o) {
+    if (o.message.includes("(404)")) {
+      const c = new URL(e?.scope || "/", location.href);
+      throw new Error(
+        Q.formatMessage(`Failed to register a Service Worker for scope ('${c.href}') with script ('${s}'): Service Worker script does not exist at the given path.
+
+Did you forget to run "npx msw init <PUBLIC_DIR>"?
+
+Learn more about creating the Service Worker script: https://mswjs.io/docs/cli/init`)
+      );
+    }
+    throw new Error(
+      Q.formatMessage(
+        `Failed to register the Service Worker:
+
+%s`,
+        o.message
+      )
+    );
+  }
+  return i;
+}, $n = class {
+  #e;
+  #t;
+  constructor() {
+    this.#e = [], this.#t = /* @__PURE__ */ new Map();
+  }
+  get [Symbol.iterator]() {
+    return this.#e[Symbol.iterator].bind(this.#e);
+  }
+  entries() {
+    return this.#t.entries();
+  }
+  /**
+  * Return an order-sensitive list of values by the given key.
+  */
+  get(t) {
+    return this.#t.get(t) || [];
+  }
+  /**
+  * Return an order-sensitive list of all values.
+  */
+  getAll() {
+    return this.#e.map(([, t]) => t);
+  }
+  /**
+  * Append a new value to the given key.
+  */
+  append(t, e) {
+    this.#e.push([t, e]), this.#a(t, (a) => a.push(e));
+  }
+  /**
+  * Prepend a new value to the given key.
+  */
+  prepend(t, e) {
+    this.#e.unshift([t, e]), this.#a(t, (a) => a.unshift(e));
+  }
+  /**
+  * Delete the value belonging to the given key.
+  * Returns `true` if the value was present and removed, `false` otherwise.
+  */
+  delete(t, e) {
+    if (this.size === 0) return !1;
+    const a = this.#t.get(t);
+    if (!a) return !1;
+    const s = a.indexOf(e);
+    return s === -1 ? !1 : (a.splice(s, 1), this.#e.splice(this.#e.findIndex((n) => n[0] === t && n[1] === e), 1), !0);
+  }
+  /**
+  * Delete all values belogning to the given key.
+  */
+  deleteAll(t) {
+    this.size !== 0 && (this.#e = this.#e.filter((e) => e[0] !== t), this.#t.delete(t));
+  }
+  get size() {
+    return this.#e.length;
+  }
+  clear() {
+    this.size !== 0 && (this.#e.length = 0, this.#t.clear());
+  }
+  #a(t, e) {
+    e(this.#t.get(t) || this.#t.set(t, []).get(t));
+  }
+}, Zt = /* @__PURE__ */ Symbol("kDefaultPrevented"), Fe = /* @__PURE__ */ Symbol("kPropagationStopped"), Mt = /* @__PURE__ */ Symbol("kImmediatePropagationStopped"), Iu = class extends MessageEvent {
+  /**
+  * @note Keep a placeholder property with the return type
+  * because the type must be set somewhere in order to be
+  * correctly associated and inferred from the event.
+  */
+  #e;
+  [Zt];
+  [Fe];
+  [Mt];
+  constructor(...t) {
+    super(t[0], t[1]), this[Zt] = !1;
+  }
+  get defaultPrevented() {
+    return this[Zt];
+  }
+  preventDefault() {
+    super.preventDefault(), this[Zt] = !0;
+  }
+  stopImmediatePropagation() {
+    super.stopImmediatePropagation(), this[Mt] = !0;
+  }
+}, Au = class {
+  #e;
+  #t;
+  #a;
+  #n;
+  #s;
+  #i;
+  #r;
+  hooks;
+  constructor() {
+    this.#e = new $n(), this.#t = /* @__PURE__ */ new WeakMap(), this.#a = /* @__PURE__ */ new WeakMap(), this.#n = /* @__PURE__ */ new WeakSet(), this.#s = new $n(), this.#i = /* @__PURE__ */ new WeakMap(), this.#r = /* @__PURE__ */ new WeakMap(), this.hooks = {
+      on: (t, e, a) => {
+        if (!a?.signal?.aborted) {
+          if (a?.once) {
+            const s = e, n = ((...r) => (this.#o(t, n), s(...r)));
+            e = n;
+          }
+          if (this.#s.append(t, e), a && this.#i.set(e, a), a?.signal) {
+            const { signal: s } = a, n = () => {
+              this.#o(t, e);
+            };
+            s.addEventListener("abort", n, { once: !0 }), this.#r.set(e, () => {
+              s.removeEventListener("abort", n);
+            });
+          }
+        }
+      },
+      removeListener: (t, e) => {
+        this.#o(t, e);
+      }
+    };
+  }
+  #o(t, e) {
+    this.#s.delete(t, e);
+    const a = this.#r.get(e);
+    a && (a(), this.#r.delete(e));
+  }
+  #h(t, e) {
+    const a = this.#e.delete(t, e), s = this.#a.get(e);
+    return s && (s(), this.#a.delete(e)), a;
+  }
+  /**
+  * Adds a listener for the given event type.
+  */
+  on(t, e, a) {
+    return this.#p(t, e, a), this;
+  }
+  /**
+  * Adds a one-time listener for the given event type.
+  */
+  once(t, e, a) {
+    return this.on(t, e, {
+      ...a || {},
+      once: !0
+    });
+  }
+  /**
+  * Prepends a listener for the given event type.
+  */
+  earlyOn(t, e, a) {
+    return this.#p(t, e, a, "prepend"), this;
+  }
+  /**
+  * Prepends a one-time listener for the given event type.
+  */
+  earlyOnce(t, e, a) {
+    return this.earlyOn(t, e, {
+      ...a || {},
+      once: !0
+    });
+  }
+  /**
+  * Emits the given typed event.
+  *
+  * @returns {boolean} Returns `true` if the event had any listeners, `false` otherwise.
+  */
+  emit(t) {
+    if (this.#e.size === 0) return !1;
+    const e = this.listenerCount(t.type) > 0, a = this.#c(t);
+    for (const s of this.#u(t.type)) {
+      if (a.event[Fe] != null && a.event[Fe] !== this)
+        return a.revoke(), !1;
+      if (a.event[Mt]) break;
+      this.#l(a.event, s);
+    }
+    return a.revoke(), e;
+  }
+  /**
+  * Emits the given typed event and returns a promise that resolves
+  * when all the listeners for that event have settled.
+  *
+  * @returns {Promise<Array<Emitter.ListenerReturnType>>} A promise that resolves
+  * with the return values of all listeners.
+  */
+  async emitAsPromise(t) {
+    if (this.#e.size === 0) return [];
+    const e = [], a = this.#c(t);
+    for (const s of this.#u(t.type)) {
+      if (a.event[Fe] != null && a.event[Fe] !== this)
+        return a.revoke(), [];
+      if (a.event[Mt]) break;
+      const n = await Promise.resolve(this.#l(a.event, s));
+      this.#d(s) || e.push(n);
+    }
+    return a.revoke(), Promise.allSettled(e).then((s) => s.map((n) => n.status === "fulfilled" ? n.value : n.reason));
+  }
+  /**
+  * Emits the given event and returns a generator that yields
+  * the result of each listener in the order of their registration.
+  * This way, you stop exhausting the listeners once you get the expected value.
+  */
+  *emitAsGenerator(t) {
+    if (this.#e.size === 0) return;
+    const e = this.#c(t);
+    for (const a of this.#u(t.type)) {
+      if (e.event[Fe] != null && e.event[Fe] !== this) {
+        e.revoke();
+        return;
+      }
+      if (e.event[Mt]) break;
+      const s = this.#l(e.event, a);
+      this.#d(a) || (yield s);
+    }
+    e.revoke();
+  }
+  /**
+  * Removes a listener for the given event type.
+  */
+  removeListener(t, e) {
+    const a = this.#t.get(e);
+    if (this.#h(t, e))
+      for (const s of this.#s.get("removeListener").slice()) s(t, e, a);
+  }
+  /**
+  * Removes all listeners for the given event type.
+  * If no event type is provided, removes all existing listeners.
+  */
+  removeAllListeners(t) {
+    if (t == null) {
+      for (const [a, s] of this.#e.entries()) for (; s.length > 0; ) this.removeListener(a, s[0]);
+      for (const [a, s] of [...this.#s]) this.#i.get(s)?.persist || this.#o(a, s);
+      return;
+    }
+    const e = this.listeners(t);
+    for (; e.length > 0; ) this.removeListener(t, e[0]);
+  }
+  /**
+  * Returns the list of listeners for the given event type.
+  * If no even type is provided, returns all listeners.
+  */
+  listeners(t) {
+    return t == null ? this.#e.getAll() : this.#e.get(t);
+  }
+  /**
+  * Returns the number of listeners for the given event type.
+  * If no even type is provided, returns the total number of listeners.
+  */
+  listenerCount(t) {
+    return t == null ? this.#e.size : this.listeners(t).length;
+  }
+  #p(t, e, a, s = "append") {
+    if (!a?.signal?.aborted) {
+      for (const n of this.#s.get("newListener").slice()) n(t, e, a);
+      if (t === "*" && this.#n.add(e), s === "prepend" ? this.#e.prepend(t, e) : this.#e.append(t, e), a && (this.#t.set(e, a), a.signal)) {
+        const { signal: n } = a, r = () => {
+          this.removeListener(t, e);
+        };
+        n.addEventListener("abort", r, { once: !0 }), this.#a.set(e, () => {
+          n.removeEventListener("abort", r);
+        });
+      }
+    }
+  }
+  #c(t) {
+    const { stopPropagation: e } = t;
+    return t.stopPropagation = () => {
+      t[Fe] = this, e.call(t);
+    }, {
+      event: t,
+      revoke() {
+        t.stopPropagation = e;
+      }
+    };
+  }
+  #l(t, e) {
+    for (const n of this.#s.get("beforeEmit").slice()) if (n(t) === !1) return;
+    const a = e.call(this, t), s = this.#t.get(e);
+    if (s?.once) {
+      const n = this.#d(e) ? "*" : t.type;
+      if (this.#h(n, e)) for (const r of this.#s.get("removeListener").slice()) r(n, e, s);
+    }
+    return a;
+  }
+  /**
+  * Return a list of all event listeners relevant for the given event type.
+  * This includes the explicit event listeners and also typeless event listeners.
+  *
+  * @note Snapshot the matching listeners before yielding. Listeners can add or
+  * remove other listeners during emission (e.g. `earlyOn` unshifts `#list`),
+  * which would otherwise shift the live iterator and re-yield prior entries.
+  */
+  *#u(t) {
+    const e = [];
+    for (const [a, s] of this.#e) (a === "*" || a === t) && e.push(s);
+    yield* e;
+  }
+  #d(t) {
+    return this.#n.has(t);
+  }
+}, Nn = Rs(), Pu = class extends Iu {
+  #e;
+  constructor(t) {
+    const e = t.data.type, a = t.data.payload;
+    super(
+      // @ts-expect-error Troublesome `TypedEvent` extension.
+      e,
+      { data: a }
+    ), this.#e = t;
+  }
+  get ports() {
+    return this.#e.ports;
+  }
+  /**
+   * Reply directly to this event using its `MessagePort`.
+   */
+  postMessage(t, ...e) {
+    this.#e.ports[0].postMessage(
+      { type: t, data: e[0] },
+      { transfer: e[1] }
+    );
+  }
+}, ju = class extends Au {
+  #e;
+  #t;
+  constructor(t) {
+    super(), ae(
+      Nn,
+      "Failed to open a WorkerChannel: Service Worker is not supported in this environment."
+    ), this.#e = t.getWorker, this.#t = new AbortController(), navigator.serviceWorker.addEventListener(
+      "message",
+      async (e) => {
+        const a = await this.#e();
+        e.source != null && e.source !== a || e.data && kl(e.data) && "type" in e.data && this.emit(new Pu(e));
+      },
+      {
+        signal: this.#t.signal
+      }
+    );
+  }
+  /**
+   * Send data to the Service Worker controlling this client.
+   * This triggers the `message` event listener on ServiceWorkerGlobalScope.
+   */
+  postMessage(t) {
+    ae(
+      Nn,
+      "Failed to post message on a WorkerChannel: the Service Worker API is unavailable in this environment. This is likely an issue with MSW. Please report it on GitHub: https://github.com/mswjs/msw/issues"
+    ), this.#e().then((e) => {
+      e.postMessage(t);
+    });
+  }
+  /**
+   * Terminal teardown. Removes the `navigator.serviceWorker` message listener
+   * and all emitter subscriptions. The channel is not usable afterwards.
+   */
+  terminate() {
+    this.#t.abort(), this.removeAllListeners();
+  }
+};
+function Mu(t) {
+  if (!["HEAD", "GET"].includes(t.method))
+    return t.body;
+}
+function Un(t) {
+  return new Request(t.url, {
+    ...t,
+    body: Mu(t)
+  });
+}
+function Tu(t) {
+  location.href.startsWith(t.scope) || Q.warn(
+    `Cannot intercept requests on this page because it's outside of the worker's scope ("${t.scope}"). If you wish to mock API requests on this page, you must resolve this scope issue.
+
+- (Recommended) Register the worker at the root level ("/") of your application.
+- Set the "Service-Worker-Allowed" response header to allow out-of-scope workers.`
+  );
+}
+function Ru(t, e) {
+  return t.findWorker !== e.findWorker || t.serviceWorker.url !== e.serviceWorker.url || JSON.stringify(t.serviceWorker.options) !== JSON.stringify(e.serviceWorker.options);
+}
+var Wn = class ye extends ks {
+  static #e;
+  /**
+   * Create a new Service Worker source or reuse an existing one.
+   * These sources act as a singleton and only get recreated if the options change.
+   */
+  static async from(e) {
+    return ye.#e == null ? ye.#e = new ye(e) : Ru(ye.#e.#t, e) && (await ye.#e.terminate(), ye.#e = new ye(e)), ye.#e;
+  }
+  #t;
+  #a;
+  #n;
+  #s;
+  #i;
+  #r;
+  #o;
+  workerPromise;
+  constructor(e) {
+    super(), ae(
+      Rs(),
+      "Failed to use Service Worker as the network source: the Service Worker API is not supported in this environment"
+    ), this.#t = e, this.#a = /* @__PURE__ */ new Map(), this.workerPromise = new St(), this.#n = new ju({
+      getWorker: () => this.workerPromise.then(([a]) => a)
+    });
+  }
+  async enable() {
+    if (this.workerPromise.state === "fulfilled" && typeof this.#o > "u")
+      return Q.warn(
+        'Found a redundant "worker.start()" call. Note that starting the worker while mocking is already enabled will have no effect. Consider removing this "worker.start()" call.'
+      ), this.workerPromise.then(([, n]) => n);
+    this.#o = void 0, this.#n.removeAllListeners(), this.#a.clear(), this.#s = new AbortController();
+    const [e, a] = await this.#h();
+    if (e.state !== "activated") {
+      const n = new AbortController(), r = new St();
+      r.then(() => n.abort()), e.addEventListener(
+        "statechange",
+        () => {
+          e.state === "activated" && r.resolve();
+        },
+        {
+          signal: n.signal
+        }
+      ), await r;
+    }
+    this.#n.postMessage("MOCK_ACTIVATE");
+    const s = new St();
+    return this.#i = s, this.#n.once("MOCKING_ENABLED", (n) => {
+      s.resolve(n.data.client);
+    }), await s, this.#t.quiet || this.#d(), a;
+  }
+  disable() {
+    if (typeof this.#o < "u") {
+      Q.warn(
+        'Found a redundant "worker.stop()" call. Notice that stopping the worker after it has already been stopped has no effect. Consider removing this "worker.stop()" call.'
+      );
+      return;
+    }
+    this.#o = Date.now(), this.#s?.abort(), this.#s = void 0, this.#n.postMessage("CLIENT_CLOSED"), this.#t.quiet || this.#m();
+  }
+  /**
+   * Terminal teardown. Unregisters the Service Worker, tears down the channel,
+   * and clears timers. Called when the singleton is being replaced with one
+   * that has different options. The instance is not usable afterwards.
+   */
+  async terminate() {
+    if (this.#r != null && (clearInterval(this.#r), this.#r = void 0), this.#a.clear(), this.#n.terminate(), this.#s?.abort(), this.#s = void 0, this.workerPromise.state === "fulfilled") {
+      const [, e] = await this.workerPromise;
+      await e.unregister();
+    }
+    ye.#e === this && (ye.#e = void 0);
+  }
+  async #h() {
+    this.#r && clearInterval(this.#r);
+    const e = this.#t.serviceWorker.url, [a, s] = await Eu(
+      e,
+      this.#t.serviceWorker.options,
+      this.#t.findWorker || this.#l
+    );
+    if (a == null) {
+      const n = this.#t?.findWorker ? Q.formatMessage(
+        `Failed to locate the Service Worker registration using a custom "findWorker" predicate.
+
+Please ensure that the custom predicate properly locates the Service Worker registration at "%s".
+More details: https://mswjs.io/docs/api/setup-worker/start#findworker
+     `,
+        e
+      ) : Q.formatMessage(
+        `Failed to locate the Service Worker registration.
+
+This most likely means that the worker script URL "%s" cannot resolve against the actual public hostname (%s). This may happen if your application runs behind a proxy, or has a dynamic hostname.
+
+Please consider using a custom "serviceWorker.url" option to point to the actual worker script location, or a custom "findWorker" option to resolve the Service Worker registration manually. More details: https://mswjs.io/docs/api/setup-worker/start`,
+        e,
+        location.host
+      );
+      throw new Error(n);
+    }
+    return this.workerPromise.state === "pending" ? this.workerPromise.resolve([a, s]) : this.workerPromise = new St((n) => {
+      n([a, s]);
+    }), this.#n.on("REQUEST", this.#p.bind(this)), this.#n.on("RESPONSE", this.#c.bind(this)), window.addEventListener(
+      "beforeunload",
+      () => {
+        a.state !== "redundant" && this.#n.postMessage("CLIENT_CLOSED"), clearInterval(this.#r), window.postMessage({ type: "msw/worker:stop" });
+      },
+      {
+        signal: this.#s?.signal
+      }
+    ), await this.#u().catch((n) => {
+      Q.error(
+        "Error while checking the worker script integrity. Please report this on GitHub (https://github.com/mswjs/msw/issues) and include the original error below."
+      ), console.error(n);
+    }), this.#r = window.setInterval(() => {
+      this.#n.postMessage("KEEPALIVE_REQUEST");
+    }, 5e3), this.#t.quiet || Tu(s), [a, s];
+  }
+  async #p(e) {
+    if (this.#o && e.data.interceptedAt > this.#o)
+      return e.postMessage("PASSTHROUGH");
+    const a = Un(e.data);
+    qt.cache.set(a, a.clone());
+    const s = new qu({
+      event: e,
+      request: a
+    });
+    this.#a.set(e.data.id, s), await this.queue(s);
+  }
+  async #c(e) {
+    const { request: a, response: s, isMockedResponse: n } = e.data, r = this.#a.get(a.id);
+    if (s.type?.includes("opaque")) {
+      this.#a.delete(a.id), r?.events.removeAllListeners();
+      return;
+    }
+    if (this.#a.delete(a.id), r == null)
+      return;
+    const o = Un(a), i = s.status === 0 ? Response.error() : new Ge(
+      /**
+       * Responses may be streams here, but when we create a response object
+       * with null-body status codes, like 204, 205, 304 Response will
+       * throw when passed a non-null body, so ensure it's null here
+       * for those codes
+       */
+      Ge.isResponseWithBody(s.status) ? s.body : null,
+      {
+        ...s,
+        /**
+         * Set response URL if it's not set already.
+         * @see https://github.com/mswjs/msw/issues/2030
+         * @see https://developer.mozilla.org/en-US/docs/Web/API/Response/url
+         */
+        url: a.url
+      }
+    );
+    try {
+      r.events.emit(
+        new Yr(
+          n ? "response:mocked" : "response:bypass",
+          {
+            requestId: r.data.id,
+            request: o,
+            response: i,
+            isMockedResponse: n
+          }
+        )
+      );
+    } finally {
+      r.events.removeAllListeners();
+    }
+  }
+  #l = (e, a) => e === a;
+  async #u() {
+    const e = new St();
+    return this.#n.postMessage("INTEGRITY_CHECK_REQUEST"), this.#n.once("INTEGRITY_CHECK_RESPONSE", (a) => {
+      const { checksum: s, packageVersion: n } = a.data;
+      s !== "03cb67ac84128e63d7cd722a6e5b7f1e" && Q.warn(
+        `The currently registered Service Worker has been generated by a different version of MSW (${n}) and may not be fully compatible with the installed version.
+
+It's recommended you update your worker script by running this command:
+
+  • npx msw init <PUBLIC_DIR>
+
+You can also automate this process and make the worker script update automatically upon the library installations. Read more: https://mswjs.io/docs/cli/init.`
+      ), e.resolve();
+    }), e;
+  }
+  async #d() {
+    if (this.workerPromise.state === "rejected")
+      return;
+    ae(
+      this.#i != null,
+      "[ServiceWorkerSource] Failed to print a start message: client confirmation not received"
+    );
+    const e = await this.#i, [a, s] = await this.workerPromise;
+    console.groupCollapsed(
+      `%c${Q.formatMessage("Mocking enabled.")}`,
+      "color:orangered;font-weight:bold;"
+    ), console.log(
+      "%cDocumentation: %chttps://mswjs.io/docs",
+      "font-weight:bold",
+      "font-weight:normal"
+    ), console.log("Found an issue? https://github.com/mswjs/msw/issues"), console.log("Worker script URL:", a.scriptURL), console.log("Worker scope:", s.scope), e && console.log("Client ID: %s (%s)", e.id, e.frameType), console.groupEnd();
+  }
+  #m() {
+    console.log(
+      `%c${Q.formatMessage("Mocking disabled.")}`,
+      "color:orangered;font-weight:bold;"
+    );
+  }
+}, qu = class extends xa {
+  #e;
+  constructor(t) {
+    super({ request: t.request }), this.#e = t.event;
+  }
+  passthrough() {
+    this.#e.postMessage("PASSTHROUGH");
+  }
+  respondWith(t) {
+    t && this.#t(t);
+  }
+  errorWith(t) {
+    if (t instanceof Response)
+      return this.respondWith(t);
+    Q.warn(
+      `Uncaught exception in the request handler for "%s %s". This exception has been gracefully handled as a 500 response, however, it's strongly recommended to resolve this error, as it indicates a mistake in your code. If you wish to mock an error response, please see this guide: https://mswjs.io/docs/http/mocking-responses/error-responses`,
+      this.data.request.method,
+      this.data.request.url
+    );
+    const e = t instanceof Error ? t : new Error(t?.toString() || "Request failure");
+    this.respondWith(
+      me.json(
+        {
+          name: e.name,
+          message: e.message,
+          stack: e.stack
+        },
+        {
+          status: 500,
+          statusText: "Request Handler Error"
+        }
+      )
+    );
+  }
+  async #t(t) {
+    let e, a;
+    const s = Fl(t);
+    yu() ? (e = t.body, a = t.body == null ? void 0 : [t.body]) : e = t.body == null ? null : await t.clone().arrayBuffer(), this.#e.postMessage(
+      "MOCK_RESPONSE",
+      {
+        ...s,
+        body: e
+      },
+      a
+    );
+  }
+}, po = async (t) => {
+  try {
+    return { error: null, data: await t().catch((a) => {
+      throw a;
+    }) };
+  } catch (e) {
+    return { error: e, data: null };
+  }
+};
+function mo(t, e = !1) {
+  return e ? Object.prototype.toString.call(t).startsWith("[object ") : Object.prototype.toString.call(t) === "[object Object]";
+}
+function ra(t, e) {
+  try {
+    return t[e], !0;
+  } catch {
+    return !1;
+  }
+}
+function Lu(t) {
+  return new Response(JSON.stringify(t instanceof Error ? {
+    name: t.name,
+    message: t.message,
+    stack: t.stack
+  } : t), {
+    status: 500,
+    statusText: "Unhandled Exception",
+    headers: { "Content-Type": "application/json" }
+  });
+}
+function qs(t) {
+  return t != null && t instanceof Response && ra(t, "type") && t.type === "error";
+}
+function Ou(t) {
+  return mo(t, !0) && ra(t, "status") && ra(t, "statusText") && ra(t, "bodyUsed");
+}
+function zu(t) {
+  return t == null || !(t instanceof Error) ? !1 : "code" in t && "errno" in t;
+}
+async function fo(t) {
+  const e = async (o) => o instanceof Error ? (await t.controller.errorWith(o), !0) : qs(o) ? (await t.controller.respondWith(o), !0) : Ou(o) ? (await t.controller.respondWith(o), !0) : mo(o) ? (await t.controller.errorWith(o), !0) : !1, a = async (o) => {
+    if (o instanceof na) throw r.error;
+    return zu(o) ? (await t.controller.errorWith(o), !0) : o instanceof Response ? await e(o) : !1;
+  }, s = new Ea(), n = () => {
+    s.reject(t.request.signal?.reason);
+  };
+  if (t.request.signal) {
+    if (t.request.signal.aborted) {
+      await t.controller.errorWith(t.request.signal.reason);
+      return;
+    }
+    t.request.signal.addEventListener("abort", n, { once: !0 });
+  }
+  const r = await po(async () => {
+    const o = Ot(t.emitter, "request", {
+      requestId: t.requestId,
+      request: t.request,
+      controller: t.controller
+    });
+    await Promise.race([
+      s,
+      o,
+      t.controller.handled
+    ]);
+  });
+  if (t.request.signal?.removeEventListener("abort", n), s.state === "rejected") {
+    await t.controller.errorWith(s.rejectionReason);
+    return;
+  }
+  if (r.error) {
+    if (await a(r.error)) return;
+    if (t.emitter.listenerCount("unhandledException") > 0) {
+      const o = new jt(t.request, {
+        passthrough() {
+        },
+        async respondWith(i) {
+          await e(i);
+        },
+        async errorWith(i) {
+          await t.controller.errorWith(i);
+        }
+      });
+      if (await Ot(t.emitter, "unhandledException", {
+        error: r.error,
+        request: t.request,
+        requestId: t.requestId,
+        controller: o
+      }), o.readyState !== jt.PENDING) return;
+    }
+    await t.controller.respondWith(Lu(r.error));
+    return;
+  }
+  return t.controller.readyState === jt.PENDING ? await t.controller.passthrough() : t.controller.handled;
+}
+function Qe(t) {
+  return Object.assign(/* @__PURE__ */ new TypeError("Failed to fetch"), { cause: t });
+}
+var Du = [
+  "content-encoding",
+  "content-language",
+  "content-location",
+  "content-type",
+  "content-length"
+], Ua = /* @__PURE__ */ Symbol("kRedirectCount");
+async function $u(t, e) {
+  if (e.status !== 303 && t.body != null) return Promise.reject(Qe());
+  const a = new URL(t.url);
+  let s;
+  try {
+    s = new URL(e.headers.get("location"), t.url);
+  } catch (o) {
+    return Promise.reject(Qe(o));
+  }
+  if (!(s.protocol === "http:" || s.protocol === "https:")) return Promise.reject(Qe("URL scheme must be a HTTP(S) scheme"));
+  if (Reflect.get(t, Ua) > 20) return Promise.reject(Qe("redirect count exceeded"));
+  if (Object.defineProperty(t, Ua, { value: (Reflect.get(t, Ua) || 0) + 1 }), t.mode === "cors" && (s.username || s.password) && !Fn(a, s)) return Promise.reject(Qe('cross origin not allowed for request mode "cors"'));
+  const n = {};
+  ([301, 302].includes(e.status) && t.method === "POST" || e.status === 303 && !["HEAD", "GET"].includes(t.method)) && (n.method = "GET", n.body = null, Du.forEach((o) => {
+    t.headers.delete(o);
+  })), Fn(a, s) || (t.headers.delete("authorization"), t.headers.delete("proxy-authorization"), t.headers.delete("cookie"), t.headers.delete("host")), n.headers = t.headers;
+  const r = await fetch(new Request(s, n));
+  return Object.defineProperty(r, "redirected", {
+    value: !0,
+    configurable: !0
+  }), r;
+}
+function Fn(t, e) {
+  return t.origin === e.origin && t.origin === "null" || t.protocol === e.protocol && t.hostname === e.hostname && t.port === e.port;
+}
+var Nu = class extends TransformStream {
+  constructor() {
+    console.warn("[Interceptors]: Brotli decompression of response streams is not supported in the browser"), super({ transform(t, e) {
+      e.enqueue(t);
+    } });
+  }
+}, Uu = class extends TransformStream {
+  constructor(t, ...e) {
+    super({}, ...e);
+    const a = [super.readable, ...t].reduce((s, n) => s.pipeThrough(n));
+    Object.defineProperty(this, "readable", { get() {
+      return a;
+    } });
+  }
+};
+function Wu(t) {
+  return t.toLowerCase().split(",").map((e) => e.trim());
+}
+function Fu(t) {
+  if (t === "") return null;
+  const e = Wu(t);
+  return e.length === 0 ? null : new Uu(e.reduceRight((a, s) => s === "gzip" || s === "x-gzip" ? a.concat(new DecompressionStream("gzip")) : s === "deflate" ? a.concat(new DecompressionStream("deflate")) : s === "br" ? a.concat(new Nu()) : (a.length = 0, a), []));
+}
+function Hu(t) {
+  if (t.body === null) return null;
+  const e = Fu(t.headers.get("content-encoding") || "");
+  return e ? (t.body.pipeTo(e.writable), e.readable) : null;
+}
+var Bu = class go extends As {
+  static {
+    this.symbol = /* @__PURE__ */ Symbol.for("fetch-interceptor");
+  }
+  constructor() {
+    super(go.symbol);
+  }
+  checkEnvironment() {
+    return Ms("fetch");
+  }
+  async setup() {
+    const e = this.logger.extend("setup"), a = globalThis.fetch, s = async (n, r) => {
+      const o = Ps(), i = new uo(typeof n == "string" && typeof location < "u" && !lo(n) ? new URL(n, location.href) : n, r);
+      n instanceof Request && ho(i, n);
+      const l = new Ea(), c = new jt(i, {
+        passthrough: async () => {
+          this.logger.info("request has not been handled, passthrough...");
+          const u = i.clone(), { error: d, data: p } = await po(() => a(i));
+          if (d) return l.reject(d);
+          if (this.logger.info("original fetch performed", p), this.emitter.listenerCount("response") > 0) {
+            this.logger.info('emitting the "response" event...');
+            const h = Ge.clone(p);
+            await Ot(this.emitter, "response", {
+              response: h,
+              isMockedResponse: !1,
+              request: u,
+              requestId: o
+            });
+          }
+          l.resolve(p);
+        },
+        respondWith: async (u) => {
+          if (qs(u)) {
+            this.logger.info("request has errored!", { response: u }), l.reject(Qe(u));
+            return;
+          }
+          this.logger.info("received mocked response!", { rawResponse: u });
+          const d = new Ge(Hu(u) || u.body, {
+            url: i.url,
+            status: u.status,
+            statusText: u.statusText,
+            headers: u.headers
+          });
+          if (Ge.isRedirectResponse(d.status)) {
+            if (i.redirect === "error") {
+              l.reject(Qe("unexpected redirect"));
+              return;
+            }
+            if (i.redirect === "follow") {
+              $u(i, d).then((p) => {
+                l.resolve(p);
+              }, (p) => {
+                l.reject(p);
+              });
+              return;
+            }
+          }
+          this.emitter.listenerCount("response") > 0 && (this.logger.info('emitting the "response" event...'), await Ot(this.emitter, "response", {
+            response: Ge.clone(d),
+            isMockedResponse: !0,
+            request: i,
+            requestId: o
+          })), l.resolve(d);
+        },
+        errorWith: (u) => {
+          this.logger.info("request has been aborted!", { reason: u }), l.reject(u);
+        }
+      });
+      return this.logger.info("[%s] %s", i.method, i.url), this.logger.info("awaiting for the mocked response..."), this.logger.info('emitting the "request" event for %s listener(s)...', this.emitter.listenerCount("request")), await fo({
+        request: i,
+        requestId: o,
+        emitter: this.emitter,
+        controller: c
+      }), l;
+    };
+    e.info("patching global fetch..."), this.subscriptions.push(js.applyPatch(globalThis, "fetch", () => s)), e.info("global fetch patched!", globalThis.fetch.name);
+  }
+};
+function Gu(t, e) {
+  const a = new Uint8Array(t.byteLength + e.byteLength);
+  return a.set(t, 0), a.set(e, t.byteLength), a;
+}
+var yo = class {
+  constructor(t, e) {
+    this.NONE = 0, this.CAPTURING_PHASE = 1, this.AT_TARGET = 2, this.BUBBLING_PHASE = 3, this.type = "", this.srcElement = null, this.currentTarget = null, this.eventPhase = 0, this.isTrusted = !0, this.composed = !1, this.cancelable = !0, this.defaultPrevented = !1, this.bubbles = !0, this.lengthComputable = !0, this.loaded = 0, this.total = 0, this.cancelBubble = !1, this.returnValue = !0, this.type = t, this.target = e?.target || null, this.currentTarget = e?.currentTarget || null, this.timeStamp = Date.now();
+  }
+  composedPath() {
+    return [];
+  }
+  initEvent(t, e, a) {
+    this.type = t, this.bubbles = !!e, this.cancelable = !!a;
+  }
+  preventDefault() {
+    this.defaultPrevented = !0;
+  }
+  stopPropagation() {
+  }
+  stopImmediatePropagation() {
+  }
+}, Ku = class extends yo {
+  constructor(t, e) {
+    super(t), this.lengthComputable = e?.lengthComputable || !1, this.composed = e?.composed || !1, this.loaded = e?.loaded || 0, this.total = e?.total || 0;
+  }
+}, Vu = typeof ProgressEvent < "u";
+function Yu(t, e, a) {
+  const s = [
+    "error",
+    "progress",
+    "loadstart",
+    "loadend",
+    "load",
+    "timeout",
+    "abort"
+  ], n = Vu ? ProgressEvent : Ku;
+  return s.includes(e) ? new n(e, {
+    lengthComputable: !0,
+    loaded: a?.loaded || 0,
+    total: a?.total || 0
+  }) : new yo(e, {
+    target: t,
+    currentTarget: t
+  });
+}
+function _o(t, e) {
+  if (!(e in t)) return null;
+  if (Object.prototype.hasOwnProperty.call(t, e)) return t;
+  const a = Reflect.getPrototypeOf(t);
+  return a ? _o(a, e) : null;
+}
+function Wa(t, e) {
+  return new Proxy(t, Ju(e));
+}
+function Ju(t) {
+  const { constructorCall: e, methodCall: a, getProperty: s, setProperty: n } = t, r = {};
+  return typeof e < "u" && (r.construct = function(o, i, l) {
+    const c = Reflect.construct.bind(null, o, i, l);
+    return e.call(l, i, c);
+  }), r.set = function(o, i, l) {
+    const c = () => {
+      const u = _o(o, i) || o, d = Reflect.getOwnPropertyDescriptor(u, i);
+      return typeof d?.set < "u" ? (d.set.apply(o, [l]), !0) : Reflect.defineProperty(u, i, {
+        writable: !0,
+        enumerable: !0,
+        configurable: !0,
+        value: l
+      });
+    };
+    return typeof n < "u" ? n.call(o, [i, l], c) : c();
+  }, r.get = function(o, i, l) {
+    const c = () => o[i], u = typeof s < "u" ? s.call(o, [i, l], c) : c();
+    return typeof u == "function" ? (...d) => {
+      const p = u.bind(o, ...d);
+      return typeof a < "u" ? a.call(o, [i, d], p) : p();
+    } : u;
+  }, r;
+}
+function Qu(t) {
+  return [
+    "application/xhtml+xml",
+    "application/xml",
+    "image/svg+xml",
+    "text/html",
+    "text/xml"
+  ].some((e) => t.startsWith(e));
+}
+function Xu(t) {
+  try {
+    return JSON.parse(t);
+  } catch {
+    return null;
+  }
+}
+function Zu(t, e) {
+  return new Ge(Ge.isResponseWithBody(t.status) ? e : null, {
+    url: t.responseURL,
+    status: t.status,
+    statusText: t.statusText,
+    headers: e0(t.getAllResponseHeaders())
+  });
+}
+function e0(t) {
+  const e = new Headers(), a = t.split(/[\r\n]+/);
+  for (const s of a) {
+    if (s.trim() === "") continue;
+    const [n, ...r] = s.split(": "), o = r.join(": ");
+    e.append(n, o);
+  }
+  return e;
+}
+async function Hn(t) {
+  const e = t.headers.get("content-length");
+  return e != null && e !== "" ? Number(e) : (await t.arrayBuffer()).byteLength;
+}
+var Ct = /* @__PURE__ */ Symbol("kIsRequestHandled"), t0 = Is(), Fa = /* @__PURE__ */ Symbol("kFetchRequest"), a0 = class {
+  constructor(t, e) {
+    this.initialRequest = t, this.logger = e, this.method = "GET", this.url = null, this[Ct] = !1, this.events = /* @__PURE__ */ new Map(), this.uploadEvents = /* @__PURE__ */ new Map(), this.requestId = Ps(), this.requestHeaders = new Headers(), this.responseBuffer = new Uint8Array(), this.request = Wa(t, {
+      setProperty: ([a, s], n) => {
+        switch (a) {
+          case "ontimeout": {
+            const r = a.slice(2);
+            return this.request.addEventListener(r, s), n();
+          }
+          default:
+            return n();
+        }
+      },
+      methodCall: ([a, s], n) => {
+        switch (a) {
+          case "open": {
+            const [r, o] = s;
+            return typeof o > "u" ? (this.method = "GET", this.url = Bn(r)) : (this.method = r, this.url = Bn(o)), this.logger = this.logger.extend(`${this.method} ${this.url.href}`), this.logger.info("open", this.method, this.url.href), n();
+          }
+          case "addEventListener": {
+            const [r, o] = s;
+            return this.registerEvent(r, o), this.logger.info("addEventListener", r, o), n();
+          }
+          case "setRequestHeader": {
+            const [r, o] = s;
+            return this.requestHeaders.set(r, o), this.logger.info("setRequestHeader", r, o), n();
+          }
+          case "send": {
+            const [r] = s;
+            this.request.addEventListener("load", () => {
+              if (typeof this.onResponse < "u") {
+                const l = Zu(
+                  this.request,
+                  /**
+                  * The `response` property is the right way to read
+                  * the ambiguous response body, as the request's "responseType" may differ.
+                  * @see https://xhr.spec.whatwg.org/#the-response-attribute
+                  */
+                  this.request.response
+                );
+                this.onResponse.call(this, {
+                  response: l,
+                  isMockedResponse: this[Ct],
+                  request: i,
+                  requestId: this.requestId
+                });
+              }
+            });
+            const o = typeof r == "string" ? vu(r) : r, i = this.toFetchApiRequest(o);
+            this[Fa] = i.clone(), queueMicrotask(() => {
+              (this.onRequest?.call(this, {
+                request: i,
+                requestId: this.requestId
+              }) || Promise.resolve()).finally(() => {
+                if (!this[Ct])
+                  return this.logger.info("request callback settled but request has not been handled (readystate %d), performing as-is...", this.request.readyState), t0 && this.request.setRequestHeader(ou, this.requestId), n();
+              });
+            });
+            break;
+          }
+          default:
+            return n();
+        }
+      }
+    }), rt(this.request, "upload", Wa(this.request.upload, {
+      setProperty: ([a, s], n) => {
+        switch (a) {
+          case "onloadstart":
+          case "onprogress":
+          case "onaboart":
+          case "onerror":
+          case "onload":
+          case "ontimeout":
+          case "onloadend": {
+            const r = a.slice(2);
+            this.registerUploadEvent(r, s);
+          }
+        }
+        return n();
+      },
+      methodCall: ([a, s], n) => {
+        switch (a) {
+          case "addEventListener": {
+            const [r, o] = s;
+            return this.registerUploadEvent(r, o), this.logger.info("upload.addEventListener", r, o), n();
+          }
+        }
+      }
+    }));
+  }
+  registerEvent(t, e) {
+    const a = (this.events.get(t) || []).concat(e);
+    this.events.set(t, a), this.logger.info('registered event "%s"', t, e);
+  }
+  registerUploadEvent(t, e) {
+    const a = (this.uploadEvents.get(t) || []).concat(e);
+    this.uploadEvents.set(t, a), this.logger.info('registered upload event "%s"', t, e);
+  }
+  /**
+  * Responds to the current request with the given
+  * Fetch API `Response` instance.
+  */
+  async respondWith(t) {
+    if (this[Ct] = !0, this[Fa]) {
+      const s = await Hn(this[Fa]);
+      this.trigger("loadstart", this.request.upload, {
+        loaded: 0,
+        total: s
+      }), this.trigger("progress", this.request.upload, {
+        loaded: s,
+        total: s
+      }), this.trigger("load", this.request.upload, {
+        loaded: s,
+        total: s
+      }), this.trigger("loadend", this.request.upload, {
+        loaded: s,
+        total: s
+      });
+    }
+    this.logger.info("responding with a mocked response: %d %s", t.status, t.statusText), rt(this.request, "status", t.status), rt(this.request, "statusText", t.statusText), rt(this.request, "responseURL", this.url.href), this.request.getResponseHeader = new Proxy(this.request.getResponseHeader, { apply: (s, n, r) => {
+      if (this.logger.info("getResponseHeader", r[0]), this.request.readyState < this.request.HEADERS_RECEIVED)
+        return this.logger.info("headers not received yet, returning null"), null;
+      const o = t.headers.get(r[0]);
+      return this.logger.info('resolved response header "%s" to', r[0], o), o;
+    } }), this.request.getAllResponseHeaders = new Proxy(this.request.getAllResponseHeaders, { apply: () => {
+      if (this.logger.info("getAllResponseHeaders"), this.request.readyState < this.request.HEADERS_RECEIVED)
+        return this.logger.info("headers not received yet, returning empty string"), "";
+      const s = Array.from(t.headers.entries()).map(([n, r]) => `${n}: ${r}`).join(`\r
+`);
+      return this.logger.info("resolved all response headers to", s), s;
+    } }), Object.defineProperties(this.request, {
+      response: {
+        enumerable: !0,
+        configurable: !1,
+        get: () => this.response
+      },
+      responseText: {
+        enumerable: !0,
+        configurable: !1,
+        get: () => this.responseText
+      },
+      responseXML: {
+        enumerable: !0,
+        configurable: !1,
+        get: () => this.responseXML
+      }
+    });
+    const e = await Hn(t.clone());
+    this.logger.info("calculated response body length", e), this.trigger("loadstart", this.request, {
+      loaded: 0,
+      total: e
+    }), this.setReadyState(this.request.HEADERS_RECEIVED), this.setReadyState(this.request.LOADING);
+    const a = () => {
+      this.logger.info("finalizing the mocked response..."), this.setReadyState(this.request.DONE), this.trigger("load", this.request, {
+        loaded: this.responseBuffer.byteLength,
+        total: e
+      }), this.trigger("loadend", this.request, {
+        loaded: this.responseBuffer.byteLength,
+        total: e
+      });
+    };
+    if (t.body) {
+      this.logger.info("mocked response has body, streaming...");
+      const s = t.body.getReader(), n = async () => {
+        const { value: r, done: o } = await s.read();
+        if (o) {
+          this.logger.info("response body stream done!"), a();
+          return;
+        }
+        r && (this.logger.info("read response body chunk:", r), this.responseBuffer = Gu(this.responseBuffer, r), this.trigger("progress", this.request, {
+          loaded: this.responseBuffer.byteLength,
+          total: e
+        })), n();
+      };
+      n();
+    } else a();
+  }
+  responseBufferToText() {
+    return wu(this.responseBuffer);
+  }
+  get response() {
+    if (this.logger.info("getResponse (responseType: %s)", this.request.responseType), this.request.readyState !== this.request.DONE) return null;
+    switch (this.request.responseType) {
+      case "json": {
+        const t = Xu(this.responseBufferToText());
+        return this.logger.info("resolved response JSON", t), t;
+      }
+      case "arraybuffer": {
+        const t = xu(this.responseBuffer);
+        return this.logger.info("resolved response ArrayBuffer", t), t;
+      }
+      case "blob": {
+        const t = this.request.getResponseHeader("Content-Type") || "text/plain", e = new Blob([this.responseBufferToText()], { type: t });
+        return this.logger.info("resolved response Blob (mime type: %s)", e, t), e;
+      }
+      default: {
+        const t = this.responseBufferToText();
+        return this.logger.info('resolving "%s" response type as text', this.request.responseType, t), t;
+      }
+    }
+  }
+  get responseText() {
+    if (ae(this.request.responseType === "" || this.request.responseType === "text", "InvalidStateError: The object is in invalid state."), this.request.readyState !== this.request.LOADING && this.request.readyState !== this.request.DONE) return "";
+    const t = this.responseBufferToText();
+    return this.logger.info('getResponseText: "%s"', t), t;
+  }
+  get responseXML() {
+    if (ae(this.request.responseType === "" || this.request.responseType === "document", "InvalidStateError: The object is in invalid state."), this.request.readyState !== this.request.DONE) return null;
+    const t = this.request.getResponseHeader("Content-Type") || "";
+    return typeof DOMParser > "u" ? (console.warn("Cannot retrieve XMLHttpRequest response body as XML: DOMParser is not defined. You are likely using an environment that is not browser or does not polyfill browser globals correctly."), null) : Qu(t) ? new DOMParser().parseFromString(this.responseBufferToText(), t) : null;
+  }
+  errorWith(t) {
+    this[Ct] = !0, this.logger.info("responding with an error"), this.setReadyState(this.request.DONE), this.trigger("error", this.request), this.trigger("loadend", this.request);
+  }
+  /**
+  * Transitions this request's `readyState` to the given one.
+  */
+  setReadyState(t) {
+    if (this.logger.info("setReadyState: %d -> %d", this.request.readyState, t), this.request.readyState === t) {
+      this.logger.info("ready state identical, skipping transition...");
+      return;
+    }
+    rt(this.request, "readyState", t), this.logger.info("set readyState to: %d", t), t !== this.request.UNSENT && (this.logger.info('triggering "readystatechange" event...'), this.trigger("readystatechange", this.request));
+  }
+  /**
+  * Triggers given event on the `XMLHttpRequest` instance.
+  */
+  trigger(t, e, a) {
+    const s = e[`on${t}`], n = Yu(e, t, a);
+    this.logger.info('trigger "%s"', t, a || ""), typeof s == "function" && (this.logger.info('found a direct "%s" callback, calling...', t), s.call(e, n));
+    const r = e instanceof XMLHttpRequestUpload ? this.uploadEvents : this.events;
+    for (const [o, i] of r) o === t && (this.logger.info('found %d listener(s) for "%s" event, calling...', i.length, t), i.forEach((l) => l.call(e, n)));
+  }
+  /**
+  * Converts this `XMLHttpRequest` instance into a Fetch API `Request` instance.
+  */
+  toFetchApiRequest(t) {
+    this.logger.info("converting request to a Fetch API Request...");
+    const e = t instanceof Document ? t.documentElement.innerText : t, a = new uo(this.url.href, {
+      method: this.method,
+      headers: this.requestHeaders,
+      credentials: this.request.withCredentials ? "include" : "same-origin",
+      body: ["GET", "HEAD"].includes(this.method.toUpperCase()) ? null : e
+    });
+    return rt(a, "headers", Wa(a.headers, { methodCall: ([s, n], r) => {
+      switch (s) {
+        case "append":
+        case "set": {
+          const [o, i] = n;
+          this.request.setRequestHeader(o, i);
+          break;
+        }
+        case "delete": {
+          const [o] = n;
+          console.warn(`XMLHttpRequest: Cannot remove a "${o}" header from the Fetch API representation of the "${a.method} ${a.url}" request. XMLHttpRequest headers cannot be removed.`);
+          break;
+        }
+      }
+      return r();
+    } })), ho(a, this.request), this.logger.info("converted request to a Fetch API Request!", a), a;
+  }
+};
+function Bn(t) {
+  return typeof location > "u" ? new URL(t) : new URL(t.toString(), location.href);
+}
+function rt(t, e, a) {
+  Reflect.defineProperty(t, e, {
+    writable: !0,
+    enumerable: !0,
+    value: a
+  });
+}
+function s0({ emitter: t, logger: e }) {
+  return new Proxy(globalThis.XMLHttpRequest, { construct(a, s, n) {
+    e.info("constructed new XMLHttpRequest");
+    const r = Reflect.construct(a, s, n), o = Object.getOwnPropertyDescriptors(a.prototype);
+    for (const l in o) Reflect.defineProperty(r, l, o[l]);
+    const i = new a0(r, e);
+    return i.onRequest = async function({ request: l, requestId: c }) {
+      const u = new jt(l, {
+        passthrough: () => {
+          this.logger.info("no mocked response received, performing request as-is...");
+        },
+        respondWith: async (d) => {
+          if (qs(d)) {
+            this.errorWith(/* @__PURE__ */ new TypeError("Network error"));
+            return;
+          }
+          await this.respondWith(d);
+        },
+        errorWith: (d) => {
+          this.logger.info("request errored!", { error: d }), d instanceof Error && this.errorWith(d);
+        }
+      });
+      this.logger.info("awaiting mocked response..."), this.logger.info('emitting the "request" event for %s listener(s)...', t.listenerCount("request")), await fo({
+        request: l,
+        requestId: c,
+        controller: u,
+        emitter: t
+      });
+    }, i.onResponse = async function({ response: l, isMockedResponse: c, request: u, requestId: d }) {
+      this.logger.info('emitting the "response" event for %s listener(s)...', t.listenerCount("response")), t.emit("response", {
+        response: l,
+        isMockedResponse: c,
+        request: u,
+        requestId: d
+      });
+    }, i.request;
+  } });
+}
+var n0 = class ko extends As {
+  static {
+    this.symbol = /* @__PURE__ */ Symbol.for("xhr-interceptor");
+  }
+  constructor() {
+    super(ko.symbol);
+  }
+  checkEnvironment() {
+    return Ms("XMLHttpRequest");
+  }
+  setup() {
+    const e = this.logger.extend("setup");
+    e.info("patching global XMLHttpRequest..."), this.subscriptions.push(js.applyPatch(globalThis, "XMLHttpRequest", () => s0({
+      emitter: this.emitter,
+      logger: this.logger
+    }))), e.info("global XMLHttpRequest patched!", globalThis.XMLHttpRequest.name);
+  }
+}, r0 = class extends eo {
+  constructor(t) {
+    super({
+      interceptors: [new n0(), new Bu()]
+    }), this.options = t;
+  }
+  options;
+  enable() {
+    super.enable(), this.options.quiet || this.#e();
+  }
+  disable() {
+    super.disable(), this.options.quiet || this.#t();
+  }
+  #e() {
+    console.groupCollapsed(
+      `%c${Q.formatMessage("Mocking enabled (fallback mode).")}`,
+      "color:orangered;font-weight:bold;"
+    ), console.log(
+      "%cDocumentation: %chttps://mswjs.io/docs",
+      "font-weight:bold",
+      "font-weight:normal"
+    ), console.log("Found an issue? https://github.com/mswjs/msw/issues"), console.groupEnd();
+  }
+  #t() {
+    console.log(
+      `%c${Q.formatMessage("Mocking disabled.")}`,
+      "color:orangered;font-weight:bold;"
+    );
+  }
+}, o0 = "/mockServiceWorker.js";
+function i0(...t) {
+  ae(
+    !Is(),
+    Q.formatMessage(
+      "Failed to execute `setupWorker` in a non-browser environment"
+    )
+  );
+  const e = Al({
+    sources: [],
+    handlers: t
+  });
+  return {
+    async start(a) {
+      if (a?.waitUntilReady != null && Q.warn(
+        'The "waitUntilReady" option has been deprecated. Please remove it from this "worker.start()" call. Follow the recommended Browser integration (https://mswjs.io/docs/integrations/browser) to eliminate any race conditions between the Service Worker registration and any requests made by your application on initial render.'
+      ), e.readyState === cs.ENABLED) {
+        Q.warn(
+          'Found a redundant "worker.start()" call. Note that starting the worker while mocking is already enabled will have no effect. Consider removing this "worker.start()" call.'
+        );
+        return;
+      }
+      const s = Rs() ? await Wn.from({
+        serviceWorker: {
+          url: a?.serviceWorker?.url?.toString() || o0,
+          options: a?.serviceWorker?.options
+        },
+        findWorker: a?.findWorker,
+        quiet: a?.quiet
+      }) : new r0({
+        quiet: a?.quiet
+      });
+      if (e.configure({
+        sources: [
+          s,
+          new eo({
+            interceptors: [new gu()]
+          })
+        ],
+        onUnhandledFrame: Wl(() => a?.onUnhandledRequest || "warn"),
+        context: {
+          quiet: a?.quiet
+        }
+      }), await e.enable(), s instanceof Wn) {
+        const [, n] = await s.workerPromise;
+        return n;
+      }
+    },
+    stop() {
+      if (e.readyState === cs.DISABLED) {
+        Q.warn(
+          'Found a redundant "worker.stop()" call. Notice that stopping the worker after it has already been stopped has no effect. Consider removing this "worker.stop()" call.'
+        );
+        return;
+      }
+      e.disable(), window.postMessage({ type: "msw/worker:stop" });
+    },
+    events: e.events,
+    use: e.use.bind(e),
+    resetHandlers: e.resetHandlers.bind(e),
+    restoreHandlers: e.restoreHandlers.bind(e),
+    listHandlers: e.listHandlers.bind(e)
+  };
+}
+const c0 = "cmp_admin_demo_synthetic_v2_0001", et = "/v2", bo = "/v2/api/v2", l0 = "/v2/api/v2/cpamp", pt = "2.0.0-beta.1", Ie = "8.0.55", vo = "cli-proxy-auth", u0 = "cli-proxy-language", Gn = "cpamp_v2_demo_booted", Kn = "cpamp_v2_redirect", d0 = "enc::v2::", h0 = "cli-proxy-api-webui::secure-storage", Vn = new TextEncoder();
+function p0(t, e) {
+  const a = new Uint8Array(t.length);
+  for (let s = 0; s < t.length; s += 1)
+    a[s] = t[s] ^ e[s % e.length];
+  return a;
+}
+function m0(t) {
+  let e = "";
+  for (let a = 0; a < t.length; a += 1)
+    e += String.fromCharCode(t[a]);
+  return btoa(e);
+}
+function f0(t, e = window.location.host) {
+  if (!t) return t;
+  const a = Vn.encode(`${h0}|v2|${e}`), s = p0(Vn.encode(t), a);
+  return `${d0}${m0(s)}`;
+}
+function g0(t = window.location.origin) {
+  return new URL(`${bo}/cpamp`, t).toString();
+}
+function y0(t = window.location.origin) {
+  const e = g0(t);
+  return {
+    state: {
+      apiBase: e,
+      managementKey: c0,
+      rememberPassword: !0,
+      serverVersion: pt,
+      serverBuildDate: (/* @__PURE__ */ new Date()).toISOString().slice(0, 10),
+      sessionMode: "manager_embedded",
+      sessionPanelBase: e
+    },
+    version: 0
+  };
+}
+function wo() {
+  try {
+    return localStorage.getItem(vo) !== null;
+  } catch {
+    return !1;
+  }
+}
+function ma(t = window.location.origin, e = window.location.host) {
+  try {
+    const a = y0(t), s = JSON.stringify(a);
+    localStorage.setItem(vo, f0(s, e));
+  } catch {
+  }
+}
+function _0(t = window.location.origin, e = window.location.host) {
+  try {
+    return sessionStorage.getItem(Gn) === "1" ? wo() : (ma(t, e), sessionStorage.setItem(Gn, "1"), !0);
+  } catch {
+    return ma(t, e), !0;
+  }
+}
+function k0() {
+  try {
+    const e = localStorage.getItem(u0);
+    if (e) {
+      if (e.includes("en")) return !1;
+      if (e.includes("zh")) return !0;
+    }
+  } catch {
+  }
+  const t = document.documentElement.lang || "";
+  return t ? t.toLowerCase().startsWith("zh") : (navigator.language || "zh").toLowerCase().startsWith("zh");
+}
+const b0 = `
+#cpamp-v2-demo-badge {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 950;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.36);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.28);
+  font: 600 12px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  letter-spacing: 0.01em;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition: opacity 0.15s ease, visibility 0.15s ease;
+}
+#cpamp-v2-demo-badge .cpamp-demo-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.28);
+  flex: none;
+}
+#cpamp-v2-demo-badge .cpamp-demo-label {
+  white-space: nowrap;
+  user-select: none;
+}
+#cpamp-v2-demo-badge .cpamp-demo-sep {
+  width: 1px;
+  height: 12px;
+  background: rgba(148, 163, 184, 0.35);
+  flex: none;
+}
+#cpamp-v2-demo-badge .cpamp-demo-action {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+#cpamp-v2-demo-badge .cpamp-demo-action:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+#cpamp-v2-demo-badge .cpamp-demo-action.cpamp-demo-primary {
+  background: rgba(16, 185, 129, 0.26);
+  color: #a7f3d0;
+}
+#cpamp-v2-demo-badge .cpamp-demo-action.cpamp-demo-primary:hover {
+  background: rgba(16, 185, 129, 0.42);
+  color: #ffffff;
+}
+#cpamp-v2-demo-badge .cpamp-demo-reenter[hidden] {
+  display: none;
+}
+body:has(.sidebar.open, [role="dialog"]) #cpamp-v2-demo-badge {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+@media (max-width: 640px) {
+  #cpamp-v2-demo-badge {
+    right: 8px;
+    bottom: 8px;
+    padding: 5px 8px;
+    gap: 6px;
+    font-size: 11px;
+  }
+  #cpamp-v2-demo-badge .cpamp-demo-label {
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+`;
+function v0(t) {
+  if (document.getElementById("cpamp-v2-demo-badge")) return;
+  const e = document.createElement("style");
+  e.id = "cpamp-v2-demo-badge-style", e.textContent = b0, document.head.appendChild(e);
+  const a = document.createElement("div");
+  a.id = "cpamp-v2-demo-badge", a.setAttribute("role", "region"), a.setAttribute("aria-label", "CPAMP v2 Beta Demo Controls");
+  const s = document.createElement("span");
+  s.className = "cpamp-demo-dot", s.setAttribute("aria-hidden", "true");
+  const n = document.createElement("span");
+  n.className = "cpamp-demo-label";
+  const r = document.createElement("span");
+  r.className = "cpamp-demo-sep", r.setAttribute("aria-hidden", "true");
+  const o = document.createElement("button");
+  o.type = "button", o.className = "cpamp-demo-action cpamp-demo-primary cpamp-demo-reenter", o.addEventListener("click", () => t.onReenter());
+  const i = document.createElement("button");
+  i.type = "button", i.className = "cpamp-demo-action", i.addEventListener("click", () => t.onReset());
+  const l = document.createElement("a");
+  l.className = "cpamp-demo-action", l.href = "/", a.append(s, n, r, o, i, l), document.body.appendChild(a);
+  const c = () => {
+    const d = k0();
+    n.textContent = d ? "v2 Beta 演示" : "v2 Beta Demo", o.textContent = d ? "一键进入演示" : "Enter Demo", i.textContent = d ? "重置数据" : "Reset", l.textContent = d ? "1.x 演示" : "1.x Demo";
+    const p = wo();
+    o.hidden = p;
+  };
+  c(), new MutationObserver(() => c()).observe(document.documentElement, {
+    attributes: !0,
+    attributeFilter: ["lang"]
+  }), window.setInterval(c, 1200);
+}
+function w0() {
+  te(
+    typeof URL < "u",
+    Q.formatMessage(
+      `Global "URL" class is not defined. This likely means that you're running MSW in an environment that doesn't support all Node.js standard API (e.g. React Native). If that's the case, please use an appropriate polyfill for the "URL" class, like "react-native-url-polyfill".`
+    )
+  );
+}
+function x0(t, e) {
+  return t.toLowerCase() === e.toLowerCase();
+}
+function S0(t) {
+  return t < 300 ? "#69AB32" : t < 400 ? "#F0BB4B" : "#E95F5D";
+}
+async function C0(t) {
+  const a = await t.clone().text();
+  return {
+    url: new URL(t.url),
+    method: t.method,
+    headers: Object.fromEntries(t.headers.entries()),
+    body: a
+  };
+}
+const { message: E0 } = Ir;
+async function I0(t) {
+  const e = t.clone(), a = await e.text(), s = e.status || 200, n = e.statusText || E0[s] || "OK";
+  return {
+    status: s,
+    statusText: n,
+    headers: Object.fromEntries(e.headers.entries()),
+    body: a
+  };
+}
+var A0 = Object.create, xo = Object.defineProperty, P0 = Object.getOwnPropertyDescriptor, So = Object.getOwnPropertyNames, j0 = Object.getPrototypeOf, M0 = Object.prototype.hasOwnProperty, T0 = (t, e) => function() {
+  return e || (0, t[So(t)[0]])((e = { exports: {} }).exports, e), e.exports;
+}, R0 = (t, e, a, s) => {
+  if (e && typeof e == "object" || typeof e == "function")
+    for (let n of So(e))
+      !M0.call(t, n) && n !== a && xo(t, n, { get: () => e[n], enumerable: !(s = P0(e, n)) || s.enumerable });
+  return t;
+}, q0 = (t, e, a) => (a = t != null ? A0(j0(t)) : {}, R0(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  xo(a, "default", { value: t, enumerable: !0 }),
+  t
+)), L0 = T0({
+  "node_modules/.pnpm/cookie@1.1.1/node_modules/cookie/dist/index.js"(t) {
+    Object.defineProperty(t, "__esModule", { value: !0 }), t.parseCookie = l, t.parse = l, t.stringifyCookie = c, t.stringifySetCookie = u, t.serialize = u, t.parseSetCookie = d, t.stringifySetCookie = u, t.serialize = u;
+    var e = /^[\u0021-\u003A\u003C\u003E-\u007E]+$/, a = /^[\u0021-\u003A\u003C-\u007E]*$/, s = /^([.]?[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)([.][a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/i, n = /^[\u0020-\u003A\u003D-\u007E]*$/, r = /^-?\d+$/, o = Object.prototype.toString, i = /* @__PURE__ */ (() => {
+      const f = function() {
+      };
+      return f.prototype = /* @__PURE__ */ Object.create(null), f;
+    })();
+    function l(f, b) {
+      const x = new i(), g = f.length;
+      if (g < 2)
+        return x;
+      const P = b?.decode || C;
+      let R = 0;
+      do {
+        const L = h(f, R, g);
+        if (L === -1)
+          break;
+        const D = p(f, R, g);
+        if (L > D) {
+          R = f.lastIndexOf(";", L - 1) + 1;
+          continue;
+        }
+        const z = _(f, R, L);
+        x[z] === void 0 && (x[z] = P(_(f, L + 1, D))), R = D + 1;
+      } while (R < g);
+      return x;
+    }
+    function c(f, b) {
+      const x = b?.encode || encodeURIComponent, g = [];
+      for (const P of Object.keys(f)) {
+        const R = f[P];
+        if (R === void 0)
+          continue;
+        if (!e.test(P))
+          throw new TypeError(`cookie name is invalid: ${P}`);
+        const L = x(R);
+        if (!a.test(L))
+          throw new TypeError(`cookie val is invalid: ${R}`);
+        g.push(`${P}=${L}`);
+      }
+      return g.join("; ");
+    }
+    function u(f, b, x) {
+      const g = typeof f == "object" ? f : { ...x, name: f, value: String(b) }, R = (typeof b == "object" ? b : x)?.encode || encodeURIComponent;
+      if (!e.test(g.name))
+        throw new TypeError(`argument name is invalid: ${g.name}`);
+      const L = g.value ? R(g.value) : "";
+      if (!a.test(L))
+        throw new TypeError(`argument val is invalid: ${g.value}`);
+      let D = g.name + "=" + L;
+      if (g.maxAge !== void 0) {
+        if (!Number.isInteger(g.maxAge))
+          throw new TypeError(`option maxAge is invalid: ${g.maxAge}`);
+        D += "; Max-Age=" + g.maxAge;
+      }
+      if (g.domain) {
+        if (!s.test(g.domain))
+          throw new TypeError(`option domain is invalid: ${g.domain}`);
+        D += "; Domain=" + g.domain;
+      }
+      if (g.path) {
+        if (!n.test(g.path))
+          throw new TypeError(`option path is invalid: ${g.path}`);
+        D += "; Path=" + g.path;
+      }
+      if (g.expires) {
+        if (!y(g.expires) || !Number.isFinite(g.expires.valueOf()))
+          throw new TypeError(`option expires is invalid: ${g.expires}`);
+        D += "; Expires=" + g.expires.toUTCString();
+      }
+      if (g.httpOnly && (D += "; HttpOnly"), g.secure && (D += "; Secure"), g.partitioned && (D += "; Partitioned"), g.priority)
+        switch (typeof g.priority == "string" ? g.priority.toLowerCase() : void 0) {
+          case "low":
+            D += "; Priority=Low";
+            break;
+          case "medium":
+            D += "; Priority=Medium";
+            break;
+          case "high":
+            D += "; Priority=High";
+            break;
+          default:
+            throw new TypeError(`option priority is invalid: ${g.priority}`);
+        }
+      if (g.sameSite)
+        switch (typeof g.sameSite == "string" ? g.sameSite.toLowerCase() : g.sameSite) {
+          case !0:
+          case "strict":
+            D += "; SameSite=Strict";
+            break;
+          case "lax":
+            D += "; SameSite=Lax";
+            break;
+          case "none":
+            D += "; SameSite=None";
+            break;
+          default:
+            throw new TypeError(`option sameSite is invalid: ${g.sameSite}`);
+        }
+      return D;
+    }
+    function d(f, b) {
+      const x = b?.decode || C, g = f.length, P = p(f, 0, g), R = h(f, 0, P), L = R === -1 ? { name: "", value: x(_(f, 0, P)) } : {
+        name: _(f, 0, R),
+        value: x(_(f, R + 1, P))
+      };
+      let D = P + 1;
+      for (; D < g; ) {
+        const z = p(f, D, g), $ = h(f, D, z), X = $ === -1 ? _(f, D, z) : _(f, D, $), H = $ === -1 ? void 0 : _(f, $ + 1, z);
+        switch (X.toLowerCase()) {
+          case "httponly":
+            L.httpOnly = !0;
+            break;
+          case "secure":
+            L.secure = !0;
+            break;
+          case "partitioned":
+            L.partitioned = !0;
+            break;
+          case "domain":
+            L.domain = H;
+            break;
+          case "path":
+            L.path = H;
+            break;
+          case "max-age":
+            H && r.test(H) && (L.maxAge = Number(H));
+            break;
+          case "expires":
+            if (!H)
+              break;
+            const G = new Date(H);
+            Number.isFinite(G.valueOf()) && (L.expires = G);
+            break;
+          case "priority":
+            if (!H)
+              break;
+            const ue = H.toLowerCase();
+            (ue === "low" || ue === "medium" || ue === "high") && (L.priority = ue);
+            break;
+          case "samesite":
+            if (!H)
+              break;
+            const se = H.toLowerCase();
+            (se === "lax" || se === "strict" || se === "none") && (L.sameSite = se);
+            break;
+        }
+        D = z + 1;
+      }
+      return L;
+    }
+    function p(f, b, x) {
+      const g = f.indexOf(";", b);
+      return g === -1 ? x : g;
+    }
+    function h(f, b, x) {
+      const g = f.indexOf("=", b);
+      return g < x ? g : -1;
+    }
+    function _(f, b, x) {
+      let g = b, P = x;
+      do {
+        const R = f.charCodeAt(g);
+        if (R !== 32 && R !== 9)
+          break;
+      } while (++g < P);
+      for (; P > g; ) {
+        const R = f.charCodeAt(P - 1);
+        if (R !== 32 && R !== 9)
+          break;
+        P--;
+      }
+      return f.slice(g, P);
+    }
+    function C(f) {
+      if (f.indexOf("%") === -1)
+        return f;
+      try {
+        return decodeURIComponent(f);
+      } catch {
+        return f;
+      }
+    }
+    function y(f) {
+      return o.call(f) === "[object Date]";
+    }
+  }
+}), Yn = q0(L0()), Co = Yn.default || Yn, O0 = Co.parse, z0 = Co.serialize;
+function Eo(t) {
+  const e = O0(t), a = {};
+  for (const s in e)
+    typeof e[s] < "u" && (a[s] = e[s]);
+  return a;
+}
+function Jn() {
+  return Eo(document.cookie);
+}
+function D0(t) {
+  if (typeof document > "u" || typeof location > "u")
+    return {};
+  switch (t.credentials) {
+    case "same-origin": {
+      const e = new URL(t.url);
+      return location.origin === e.origin ? Jn() : {};
+    }
+    case "include":
+      return Jn();
+    default:
+      return {};
+  }
+}
+function $0(t) {
+  const e = t.headers.get("cookie"), a = e ? Eo(e) : {}, s = D0(t);
+  for (const o in s)
+    t.headers.append(
+      "cookie",
+      z0(o, s[o])
+    );
+  const n = Hr.getCookies(t.url), r = Object.fromEntries(
+    n.map((o) => [o.key, o.value])
+  );
+  for (const o of n)
+    t.headers.append("cookie", o.toString());
+  return {
+    ...s,
+    ...r,
+    ...a
+  };
+}
+var He = /* @__PURE__ */ ((t) => (t.HEAD = "HEAD", t.GET = "GET", t.POST = "POST", t.PUT = "PUT", t.PATCH = "PATCH", t.OPTIONS = "OPTIONS", t.DELETE = "DELETE", t))(He || {});
+class N0 extends qt {
+  constructor(e, a, s, n) {
+    const r = typeof a == "function" ? "[custom predicate]" : a;
+    super({
+      info: {
+        header: `${e}${r ? ` ${r}` : ""}`,
+        path: a,
+        method: e
+      },
+      resolver: s,
+      options: n
+    }), this.checkRedundantQueryParameters();
+  }
+  checkRedundantQueryParameters() {
+    const { method: e, path: a } = this.info;
+    !a || a instanceof RegExp || typeof a == "function" || Kr(a) === a || Q.warn(
+      `Found a redundant usage of query parameters in the request handler URL for "${e} ${a}". Please match against a path instead and access query parameters using "new URL(request.url).searchParams" instead. Learn more: https://mswjs.io/docs/http/intercepting-requests#querysearch-parameters`
+    );
+  }
+  async parse(e) {
+    const a = new URL(e.request.url), s = $0(e.request);
+    if (typeof this.info.path == "function") {
+      const r = await this.info.path({
+        request: e.request,
+        cookies: s
+      });
+      return {
+        match: typeof r == "boolean" ? {
+          matches: r,
+          params: {}
+        } : r,
+        cookies: s
+      };
+    }
+    return {
+      match: this.info.path ? yl(a, this.info.path, e.resolutionContext?.baseUrl) : { matches: !1, params: {} },
+      cookies: s
+    };
+  }
+  async predicate(e) {
+    const a = this.matchMethod(e.request.method), s = e.parsedResult.match.matches;
+    return a && s;
+  }
+  matchMethod(e) {
+    return this.info.method instanceof RegExp ? this.info.method.test(e) : x0(this.info.method, e);
+  }
+  extendResolverArgs(e) {
+    return {
+      params: e.parsedResult.match?.params || {},
+      cookies: e.parsedResult.cookies
+    };
+  }
+  async log(e) {
+    const a = br(e.request.url), s = await C0(e.request), n = await I0(e.response), r = S0(n.status);
+    console.groupCollapsed(
+      Q.formatMessage(
+        `${_l()} ${e.request.method} ${a} (%c${n.status} ${n.statusText}%c)`
+      ),
+      `color:${r}`,
+      "color:inherit"
+    ), console.log("Request", s), console.log("Handler:", this), console.log("Response", n), console.groupEnd();
+  }
+}
+function De(t) {
+  return (e, a, s = {}) => new N0(t, e, a, s);
+}
+const k = {
+  all: De(/.+/),
+  head: De(He.HEAD),
+  get: De(He.GET),
+  post: De(He.POST),
+  put: De(He.PUT),
+  delete: De(He.DELETE),
+  patch: De(He.PATCH),
+  options: De(He.OPTIONS)
+};
+w0();
+function m(t, e = 200, a) {
+  return me.json(t, {
+    status: e,
+    headers: {
+      "Cache-Control": "no-store",
+      ...a
+    }
+  });
+}
+function O(t, e, a, s) {
+  return me.json(
+    {
+      error: e,
+      code: e,
+      message: a,
+      ...s ?? {}
+    },
+    {
+      status: t,
+      headers: { "Cache-Control": "no-store" }
+    }
+  );
+}
+function Tt(t, e = "text/plain; charset=utf-8", a = 200, s) {
+  return new me(t, {
+    status: a,
+    headers: {
+      "Content-Type": e,
+      "Cache-Control": "no-store",
+      ...s
+    }
+  });
+}
+function hs() {
+  return new me(null, {
+    status: 204,
+    headers: { "Cache-Control": "no-store" }
+  });
+}
+function B(t) {
+  const e = t.startsWith("/") ? t : `/${t}`;
+  return `*${bo}${e}`;
+}
+function I(t) {
+  const e = t.startsWith("/") ? t : `/${t}`;
+  return `*${l0}${e}`;
+}
+async function U(t) {
+  try {
+    const e = await t.text();
+    return e.trim() ? JSON.parse(e) : {};
+  } catch {
+    return {};
+  }
+}
+function U0(t) {
+  const e = t.headers.get("authorization") ?? t.headers.get("Authorization") ?? "", a = /^Bearer\s+(.+)$/i.exec(e.trim());
+  return a ? a[1].trim() : (t.headers.get("x-management-key") ?? t.headers.get("X-Management-Key") ?? "").trim();
+}
+function v(t) {
+  return U0(t) ? null : O(401, "unauthorized", "Missing demo authorization token");
+}
+function j(t) {
+  return structuredClone(t);
+}
+function ee(t) {
+  let e = 2166136261, a = 2654435769, s = 2246822507, n = 3266489909;
+  for (let o = 0; o < t.length; o += 1) {
+    const i = t.charCodeAt(o);
+    e = Math.imul(e ^ i, 16777619) >>> 0, a = Math.imul(a ^ i + o, 668265261) >>> 0, s = Math.imul(s ^ i << 3, 374761393) >>> 0, n = Math.imul(n ^ i + 31, 2654435761) >>> 0;
+  }
+  return [e, a, s, n, e ^ s, a ^ n, e + a >>> 0, s + n >>> 0].map((o) => o.toString(16).padStart(8, "0")).join("");
+}
+function T() {
+  return Date.now();
+}
+function Ls(t, e = Date.now()) {
+  return new Date(e - t).toISOString();
+}
+function Ye(t, e = Date.now()) {
+  return new Date(e + t).toISOString();
+}
+function Z(t, e = Date.now()) {
+  return Ls(t * 6e4, e);
+}
+function it(t, e = Date.now()) {
+  return Ls(t * 36e5, e);
+}
+function Te(t, e = Date.now()) {
+  return Ls(t * 864e5, e);
+}
+function Io(t) {
+  const e = t.getFullYear(), a = String(t.getMonth() + 1).padStart(2, "0"), s = String(t.getDate()).padStart(2, "0");
+  return `${e}-${a}-${s}`;
+}
+function Ao(t, e = Date.now()) {
+  const a = [];
+  for (let s = t - 1; s >= 0; s -= 1)
+    a.push(Io(new Date(e - s * 864e5)));
+  return a;
+}
+function W0(t, e = Date.now()) {
+  const a = [];
+  for (let s = t - 1; s >= 0; s -= 1) {
+    const n = new Date(e - s * 36e5), r = String(n.getMonth() + 1).padStart(2, "0"), o = String(n.getDate()).padStart(2, "0"), i = String(n.getHours()).padStart(2, "0");
+    a.push(`${r}-${o} ${i}:00`);
+  }
+  return a;
+}
+function Os(t) {
+  let e = t >>> 0;
+  return () => {
+    e = e + 1831565813 >>> 0;
+    let a = Math.imul(e ^ e >>> 15, 1 | e);
+    return a = a + Math.imul(a ^ a >>> 7, 61 | a) ^ a, ((a ^ a >>> 14) >>> 0) / 4294967296;
+  };
+}
+const fa = "/v1", F0 = "inst_demo_cpamp_v2_0001", H0 = "adm_demo_cpamp_v2_0001", Qn = "op_demo_cpamp_v2_0001", B0 = "/var/lib/cpamp/cpamp.db", Po = "cpa-builtin-demo-01", ps = "sha256:8f4e2b91c0d3a76541e2f9b8c7d6e5a4031298ab76cd54ef3210fedcba987654", ms = /^[a-f0-9]{32}$/, jo = [
+  {
+    id: "routing",
+    prefix: "routing",
+    paths: [
+      "routing.strategy",
+      "routing.session-affinity",
+      "routing.session-affinity-ttl",
+      "routing.session-affinity-subagents",
+      "routing.session-affinity-rebind-on",
+      "routing.force-model-prefix"
+    ]
+  },
+  {
+    id: "quota",
+    prefix: "quota-exceeded",
+    paths: ["quota-exceeded.switch-project", "quota-exceeded.switch-preview-model"]
+  },
+  {
+    id: "retry",
+    prefix: "routing.retry",
+    paths: [
+      "routing.retry.request-retry",
+      "routing.retry.max-retry-credentials",
+      "routing.retry.max-retry-interval"
+    ]
+  },
+  {
+    id: "cooldown",
+    prefix: "routing.cooldown",
+    paths: [
+      "routing.cooldown.disable-cooling",
+      "routing.cooldown.save-cooldown-status",
+      "routing.cooldown.transient-error-cooldown-seconds"
+    ]
+  },
+  {
+    id: "oauth",
+    prefix: "oauth",
+    paths: ["oauth.auth-auto-refresh-workers"]
+  },
+  {
+    id: "request",
+    prefix: "requests",
+    paths: [
+      "requests.proxy-url",
+      "requests.tls-handshake-timeout-seconds",
+      "requests.passthrough-headers",
+      "requests.nonstream-keepalive-interval"
+    ]
+  },
+  {
+    id: "streaming",
+    prefix: "requests.streaming",
+    paths: [
+      "requests.streaming.keepalive-seconds",
+      "requests.streaming.bootstrap-retries",
+      "requests.streaming.send-keepalive-before-ft"
+    ]
+  },
+  {
+    id: "server",
+    prefix: "server",
+    paths: [
+      "server.max-request-body-bytes",
+      "server.shutdown-timeout",
+      "server.commercial-mode"
+    ]
+  },
+  {
+    id: "compression",
+    prefix: "server.response-compression",
+    paths: [
+      "server.response-compression.enabled",
+      "server.response-compression.min-bytes"
+    ]
+  },
+  {
+    id: "aistudio",
+    prefix: "oauth.providers.aistudio",
+    paths: ["oauth.providers.aistudio.ws-auth"]
+  },
+  {
+    id: "media",
+    prefix: "multimedia",
+    paths: [
+      "multimedia.disable-image-generation",
+      "multimedia.gpt-image-2-base-model",
+      "multimedia.video-result-auth-cache-ttl"
+    ]
+  },
+  {
+    id: "live_relay",
+    prefix: "oauth.providers.codex.live-media-relay",
+    paths: [
+      "oauth.providers.codex.live-media-relay.enabled",
+      "oauth.providers.codex.live-media-relay.max-sessions",
+      "oauth.providers.codex.live-media-relay.disable-private-remote-ips",
+      "oauth.providers.codex.live-media-relay.public-ip",
+      "oauth.providers.codex.live-media-relay.udp-port-min",
+      "oauth.providers.codex.live-media-relay.udp-port-max"
+    ]
+  },
+  {
+    id: "client",
+    prefix: "client.codex",
+    paths: [
+      "client.codex.enable-apply-patch",
+      "client.codex.optimize-multi-agent-v2",
+      "client.codex.web-search-result-cache.enabled",
+      "client.codex.web-search-result-cache.ttl",
+      "client.codex.web-search-result-cache.limit"
+    ]
+  },
+  {
+    id: "client_claude",
+    prefix: "client.claude",
+    paths: ["client.claude.show-codex-commentary"]
+  },
+  {
+    id: "codex",
+    prefix: "upstream.codex",
+    paths: [
+      "upstream.codex.response-steering",
+      "upstream.codex.disable-codex-cloaking",
+      "upstream.codex.stream-bootstrap-buffering",
+      "upstream.codex.stream-bootstrap-timeout",
+      "upstream.codex.orphan-delegation-compatibility",
+      "upstream.codex.model-level-cooling",
+      "upstream.codex.upstream-request-compression",
+      "upstream.codex.upstream-request-compression-min-bytes",
+      "upstream.codex.websocket-compression"
+    ]
+  },
+  {
+    id: "codex_oauth",
+    prefix: "oauth.providers.codex",
+    paths: [
+      "oauth.providers.codex.signin-with-chatgpt-identifier",
+      "oauth.providers.codex.header-defaults.user-agent",
+      "oauth.providers.codex.header-defaults.beta-features"
+    ]
+  },
+  {
+    id: "claude",
+    prefix: "upstream.claude",
+    paths: [
+      "upstream.claude.model-level-cooling",
+      "upstream.claude.disable-claude-cloak-mode",
+      "upstream.claude.disable-cloaking-model-list",
+      "upstream.claude.tool-search",
+      "upstream.claude.server-side-fallback",
+      "upstream.claude.session-date-pin-days"
+    ]
+  },
+  {
+    id: "headers",
+    prefix: "upstream.claude.header-defaults",
+    paths: [
+      "upstream.claude.header-defaults.user-agent",
+      "upstream.claude.header-defaults.package-version",
+      "upstream.claude.header-defaults.runtime-version",
+      "upstream.claude.header-defaults.os",
+      "upstream.claude.header-defaults.arch",
+      "upstream.claude.header-defaults.timeout",
+      "upstream.claude.header-defaults.timezone",
+      "upstream.claude.header-defaults.stabilize-device-profile",
+      "upstream.claude.header-defaults.inject-diagnostics",
+      "upstream.claude.header-defaults.client-request-id",
+      "upstream.claude.header-defaults.native-entrypoints",
+      "upstream.claude.header-defaults.anthropic-beta-strip",
+      "upstream.claude.header-defaults.anthropic-beta-append"
+    ]
+  },
+  {
+    id: "antigravity",
+    prefix: "oauth.providers.antigravity",
+    paths: [
+      "oauth.providers.antigravity.antigravity-credits",
+      "oauth.providers.antigravity.signature-cache-enabled",
+      "oauth.providers.antigravity.signature-bypass-strict",
+      "oauth.providers.antigravity.tos-pause-window",
+      "oauth.providers.antigravity.connection-pool.enabled",
+      "oauth.providers.antigravity.connection-pool.idle-conn-timeout",
+      "oauth.providers.antigravity.connection-pool.max-idle-conns-per-host",
+      "oauth.providers.antigravity.sensitive-words",
+      "oauth.providers.antigravity.sensitive-words-replace",
+      "oauth.providers.antigravity.sensitive-patterns-replace"
+    ]
+  },
+  {
+    id: "devin",
+    prefix: "oauth.providers.devin",
+    paths: [
+      "oauth.providers.devin.sensitive-words",
+      "oauth.providers.devin.sensitive-words-replace",
+      "oauth.providers.devin.sensitive-patterns-replace"
+    ]
+  },
+  {
+    id: "xai",
+    prefix: "upstream.xai",
+    paths: ["upstream.xai.inject-x-search"]
+  }
+];
+function G0() {
+  const t = (e, a, s, n, r, o = "present", i) => ({
+    path: a,
+    type: s,
+    kind: n,
+    group: e,
+    presence: o,
+    value: o === "present" ? r : null,
+    editable: !0
+  });
+  return [
+    // routing
+    t("routing", "routing.strategy", "string", "select", "weighted-round-robin"),
+    t("routing", "routing.session-affinity", "bool", "bool", !0),
+    t("routing", "routing.session-affinity-ttl", "string", "duration", "30m"),
+    t("routing", "routing.session-affinity-subagents", "bool", "bool", !0),
+    t("routing", "routing.session-affinity-rebind-on", "string", "select", "quota"),
+    t("routing", "routing.force-model-prefix", "bool", "bool", !1),
+    // quota
+    t("quota", "quota-exceeded.switch-project", "bool", "bool", !0),
+    t("quota", "quota-exceeded.switch-preview-model", "bool", "bool", !0),
+    // retry
+    t("retry", "routing.retry.request-retry", "int", "number", 3),
+    t("retry", "routing.retry.max-retry-credentials", "int", "number", 4),
+    t("retry", "routing.retry.max-retry-interval", "int", "number", 30),
+    // cooldown
+    t("cooldown", "routing.cooldown.disable-cooling", "bool", "bool", !1),
+    t("cooldown", "routing.cooldown.save-cooldown-status", "bool", "bool", !0),
+    t("cooldown", "routing.cooldown.transient-error-cooldown-seconds", "int", "number", 15),
+    // oauth
+    t("oauth", "oauth.auth-auto-refresh-workers", "int", "number", 4),
+    // request
+    t("request", "requests.proxy-url", "string", "url", null, "missing"),
+    t("request", "requests.tls-handshake-timeout-seconds", "int", "number", 15),
+    t("request", "requests.passthrough-headers", "bool", "bool", !1),
+    t("request", "requests.nonstream-keepalive-interval", "int", "number", 20),
+    // streaming
+    t("streaming", "requests.streaming.keepalive-seconds", "int", "number", 15),
+    t("streaming", "requests.streaming.bootstrap-retries", "int", "number", 2),
+    t("streaming", "requests.streaming.send-keepalive-before-ft", "bool", "bool", !0),
+    // server
+    t("server", "server.max-request-body-bytes", "int", "number", 67108864),
+    t("server", "server.shutdown-timeout", "int", "number", 30),
+    t("server", "server.commercial-mode", "bool", "bool", !1),
+    // compression
+    t("compression", "server.response-compression.enabled", "bool", "bool", !0),
+    t("compression", "server.response-compression.min-bytes", "int", "number", 1024),
+    // aistudio
+    t("aistudio", "oauth.providers.aistudio.ws-auth", "bool", "bool", !1),
+    // media
+    t("media", "multimedia.disable-image-generation", "image-mode", "select", "false"),
+    t("media", "multimedia.gpt-image-2-base-model", "string", "text", "gpt-5"),
+    t("media", "multimedia.video-result-auth-cache-ttl", "string", "duration", "15m"),
+    // live_relay
+    t("live_relay", "oauth.providers.codex.live-media-relay.enabled", "bool", "bool", !1),
+    t("live_relay", "oauth.providers.codex.live-media-relay.max-sessions", "int", "number", 16),
+    t(
+      "live_relay",
+      "oauth.providers.codex.live-media-relay.disable-private-remote-ips",
+      "bool",
+      "bool",
+      !0
+    ),
+    t("live_relay", "oauth.providers.codex.live-media-relay.public-ip", "string", "text", null, "missing"),
+    t("live_relay", "oauth.providers.codex.live-media-relay.udp-port-min", "int", "number", 4e4),
+    t("live_relay", "oauth.providers.codex.live-media-relay.udp-port-max", "int", "number", 40100),
+    // client
+    t("client", "client.codex.enable-apply-patch", "bool", "bool", !0),
+    t("client", "client.codex.optimize-multi-agent-v2", "bool", "bool", !0),
+    t("client", "client.codex.web-search-result-cache.enabled", "bool", "bool", !0),
+    t("client", "client.codex.web-search-result-cache.ttl", "string", "duration", "10m"),
+    t("client", "client.codex.web-search-result-cache.limit", "int", "number", 256),
+    // client_claude
+    t("client_claude", "client.claude.show-codex-commentary", "bool", "bool", !1),
+    // codex
+    t("codex", "upstream.codex.response-steering", "bool", "bool", !1),
+    t("codex", "upstream.codex.disable-codex-cloaking", "bool", "bool", !1),
+    t("codex", "upstream.codex.stream-bootstrap-buffering", "bool", "bool", !0),
+    t("codex", "upstream.codex.stream-bootstrap-timeout", "string", "duration", "15s"),
+    t("codex", "upstream.codex.orphan-delegation-compatibility", "bool", "bool", !0),
+    t("codex", "upstream.codex.model-level-cooling", "bool", "bool", !0),
+    t("codex", "upstream.codex.upstream-request-compression", "bool", "bool", !0),
+    t("codex", "upstream.codex.upstream-request-compression-min-bytes", "int", "number", 4096),
+    t("codex", "upstream.codex.websocket-compression", "bool", "bool", !0),
+    // codex_oauth
+    t(
+      "codex_oauth",
+      "oauth.providers.codex.signin-with-chatgpt-identifier",
+      "string",
+      "text",
+      null,
+      "missing"
+    ),
+    t(
+      "codex_oauth",
+      "oauth.providers.codex.header-defaults.user-agent",
+      "string",
+      "text",
+      "codex_cli_rs/0.38.0"
+    ),
+    t(
+      "codex_oauth",
+      "oauth.providers.codex.header-defaults.beta-features",
+      "string",
+      "text",
+      null,
+      "missing"
+    ),
+    // claude
+    t("claude", "upstream.claude.model-level-cooling", "bool", "bool", !0),
+    t("claude", "upstream.claude.disable-claude-cloak-mode", "bool", "bool", !1),
+    t("claude", "upstream.claude.disable-cloaking-model-list", "bool", "bool", !1),
+    t("claude", "upstream.claude.tool-search", "bool", "bool", !0),
+    t("claude", "upstream.claude.server-side-fallback", "bool", "bool", !0),
+    t("claude", "upstream.claude.session-date-pin-days", "int", "number", 7),
+    // headers
+    t(
+      "headers",
+      "upstream.claude.header-defaults.user-agent",
+      "string",
+      "text",
+      "claude-cli/2.1.0 (external, cli)"
+    ),
+    t("headers", "upstream.claude.header-defaults.package-version", "string", "text", "2.1.0"),
+    t("headers", "upstream.claude.header-defaults.runtime-version", "string", "text", "v22.14.0"),
+    t("headers", "upstream.claude.header-defaults.os", "string", "text", "Linux"),
+    t("headers", "upstream.claude.header-defaults.arch", "string", "text", "x64"),
+    t("headers", "upstream.claude.header-defaults.timeout", "string", "duration", "600s"),
+    t("headers", "upstream.claude.header-defaults.timezone", "string", "text", "UTC"),
+    t("headers", "upstream.claude.header-defaults.stabilize-device-profile", "bool", "bool", !0),
+    t("headers", "upstream.claude.header-defaults.inject-diagnostics", "bool", "bool", !1),
+    t("headers", "upstream.claude.header-defaults.client-request-id", "string", "select", "on"),
+    t("headers", "upstream.claude.header-defaults.native-entrypoints", "string-list", "string-list", [
+      "claude-code"
+    ]),
+    t(
+      "headers",
+      "upstream.claude.header-defaults.anthropic-beta-strip",
+      "string-list",
+      "string-list",
+      []
+    ),
+    t(
+      "headers",
+      "upstream.claude.header-defaults.anthropic-beta-append",
+      "string-list",
+      "string-list",
+      ["interleaved-thinking-2025-05-14"]
+    ),
+    // antigravity
+    t("antigravity", "oauth.providers.antigravity.antigravity-credits", "bool", "bool", !0),
+    t("antigravity", "oauth.providers.antigravity.signature-cache-enabled", "bool", "bool", !0),
+    t("antigravity", "oauth.providers.antigravity.signature-bypass-strict", "bool", "bool", !1),
+    t("antigravity", "oauth.providers.antigravity.tos-pause-window", "string", "duration", "2h"),
+    t("antigravity", "oauth.providers.antigravity.connection-pool.enabled", "bool", "bool", !0),
+    t(
+      "antigravity",
+      "oauth.providers.antigravity.connection-pool.idle-conn-timeout",
+      "string",
+      "duration",
+      "90s"
+    ),
+    t(
+      "antigravity",
+      "oauth.providers.antigravity.connection-pool.max-idle-conns-per-host",
+      "int",
+      "number",
+      16
+    ),
+    t("antigravity", "oauth.providers.antigravity.sensitive-words", "string-list", "string-list", []),
+    t("antigravity", "oauth.providers.antigravity.sensitive-words-replace", "kv-map", "kv-map", {}),
+    t(
+      "antigravity",
+      "oauth.providers.antigravity.sensitive-patterns-replace",
+      "pattern-list",
+      "pattern-list",
+      []
+    ),
+    // devin
+    t("devin", "oauth.providers.devin.sensitive-words", "string-list", "string-list", []),
+    t("devin", "oauth.providers.devin.sensitive-words-replace", "kv-map", "kv-map", {}),
+    t("devin", "oauth.providers.devin.sensitive-patterns-replace", "pattern-list", "pattern-list", []),
+    // xai
+    t("xai", "upstream.xai.inject-x-search", "bool", "bool", !0)
+  ];
+}
+function K0() {
+  return [
+    {
+      family: "default",
+      path: "requests.payload.default",
+      rules: [
+        {
+          models: [{ name: "gpt-5*", protocol: "responses" }],
+          params: { "reasoning.effort": "medium" }
+        }
+      ],
+      writable: !0,
+      readOnly: !1
+    },
+    {
+      family: "default-raw",
+      path: "requests.payload.default-raw",
+      rules: [],
+      writable: !0,
+      readOnly: !1
+    },
+    {
+      family: "override",
+      path: "requests.payload.override",
+      rules: [],
+      writable: !0,
+      readOnly: !1
+    },
+    {
+      family: "override-raw",
+      path: "requests.payload.override-raw",
+      rules: [],
+      writable: !0,
+      readOnly: !1
+    },
+    {
+      family: "replace",
+      path: "requests.payload.replace",
+      rules: [],
+      writable: !0,
+      readOnly: !1
+    },
+    {
+      family: "filter",
+      path: "requests.payload.filter",
+      rules: [
+        {
+          models: [{ name: "claude-sonnet-4*", protocol: "claude" }],
+          params: ["metadata.debug_session_tag"]
+        }
+      ],
+      writable: !0,
+      readOnly: !1
+    }
+  ];
+}
+function V0(t) {
+  return [
+    {
+      id: "1111111111111111111111111111a101",
+      apiKeyHash: "a101000000000000000000000000000000000000000000000000000000007f3a",
+      requestId: "a1011111111111111111111111111101",
+      secret: `cpamp_sk_${"1".repeat(60)}7f3a`,
+      maskedPreview: "cpamp_sk_…7f3a",
+      createdAtMs: t - 28 * 864e5,
+      managerState: "persisted",
+      runtimeState: "effective_observed",
+      name: "Production Gateway",
+      nameRevision: 1,
+      lifecycle: "active",
+      origin: "workspace",
+      seedWeight: 42,
+      seedTopModels: [
+        { model: "claude-sonnet-4-5", share: 0.48 },
+        { model: "gpt-5", share: 0.34 },
+        { model: "gemini-2.5-pro", share: 0.18 }
+      ]
+    },
+    {
+      id: "2222222222222222222222222222b202",
+      apiKeyHash: "b202000000000000000000000000000000000000000000000000000000009c4b",
+      requestId: "b2022222222222222222222222222202",
+      secret: `cpamp_sk_${"2".repeat(60)}9c4b`,
+      maskedPreview: "cpamp_sk_…9c4b",
+      createdAtMs: t - 21 * 864e5,
+      managerState: "persisted",
+      runtimeState: "effective_observed",
+      name: "CI Eval Runner",
+      nameRevision: 1,
+      lifecycle: "active",
+      origin: "workspace",
+      seedWeight: 22,
+      seedTopModels: [
+        { model: "gpt-5-codex", share: 0.56 },
+        { model: "claude-haiku-4-5", share: 0.28 },
+        { model: "qwen3-coder-plus", share: 0.16 }
+      ]
+    },
+    {
+      id: "3333333333333333333333333333c303",
+      apiKeyHash: "c303000000000000000000000000000000000000000000000000000000004d8e",
+      requestId: "c3033333333333333333333333333303",
+      secret: `cpamp_sk_${"3".repeat(60)}4d8e`,
+      maskedPreview: "cpamp_sk_…4d8e",
+      createdAtMs: t - 16 * 864e5,
+      managerState: "persisted",
+      runtimeState: "effective_observed",
+      name: "Claude Code Team",
+      nameRevision: 1,
+      lifecycle: "active",
+      origin: "workspace",
+      seedWeight: 24,
+      seedTopModels: [
+        { model: "claude-opus-4-6", share: 0.52 },
+        { model: "claude-sonnet-4-5", share: 0.38 },
+        { model: "gpt-5", share: 0.1 }
+      ]
+    },
+    {
+      id: "4444444444444444444444444444d404",
+      apiKeyHash: "d404000000000000000000000000000000000000000000000000000000002b6c",
+      requestId: "d4044444444444444444444444444404",
+      secret: `sk-${"4".repeat(60)}2b6c`,
+      maskedPreview: "sk-…2b6c",
+      createdAtMs: t - 30 * 864e5,
+      managerState: "persisted",
+      runtimeState: "effective_observed",
+      name: "Staging Bot",
+      nameRevision: 2,
+      lifecycle: "active",
+      origin: "installer",
+      seedWeight: 9,
+      seedTopModels: [
+        { model: "gemini-2.5-flash", share: 0.62 },
+        { model: "kimi-k2-turbo", share: 0.38 }
+      ]
+    },
+    {
+      id: "5555555555555555555555555555e505",
+      apiKeyHash: "e50500000000000000000000000000000000000000000000000000000000a9e5",
+      requestId: "e5055555555555555555555555555505",
+      secret: "cpa_legacy_adopted_demo_token_0005_a9e5",
+      maskedPreview: "…a9e5",
+      createdAtMs: t - 45 * 864e5,
+      revokedAtMs: t - 9 * 864e5,
+      managerState: "persisted",
+      runtimeState: "revoked_observed",
+      name: "Legacy Integration",
+      nameRevision: 2,
+      lifecycle: "superseded",
+      origin: "adopted",
+      seedWeight: 3,
+      seedTopModels: [{ model: "gpt-4.1-mini", share: 1 }]
+    }
+  ];
+}
+function Mo() {
+  const t = T();
+  return {
+    operationRevision: 4,
+    routingRevision: 1,
+    inferenceBasePath: fa,
+    sharedEntry: !1,
+    keys: V0(t),
+    keyOpRevision: 5,
+    keyOperations: /* @__PURE__ */ new Map(),
+    latestKeyOperationId: "",
+    nextKeySeq: 6,
+    gatewayGeneration: 7,
+    gatewayFields: G0(),
+    gatewayGroupOps: /* @__PURE__ */ new Map(),
+    gatewayFamilies: K0(),
+    gatewayOperations: /* @__PURE__ */ new Map(),
+    customYaml: null,
+    pluginEnabled: !0,
+    pluginOperations: /* @__PURE__ */ new Map(),
+    runtimeGatewayRunning: !0,
+    runtimeGatewayGeneration: 1,
+    runtimeOperations: /* @__PURE__ */ new Map(),
+    updateChannel: "beta"
+  };
+}
+let w = Mo();
+function Y0() {
+  w = Mo();
+}
+function $e(t) {
+  return t.lifecycle === "superseded" || t.runtimeState === "revoked_observed";
+}
+function Xn(t, e, a) {
+  if (t.seedWeight <= 0)
+    return {
+      calls: 0,
+      success: 0,
+      failure: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      cachedTokens: 0,
+      reasoningTokens: 0,
+      totalTokens: 0,
+      estimatedCostUsd: 0,
+      lastUsedAtMs: null
+    };
+  const s = 864e5, n = t.revokedAtMs ? Math.min(a, t.revokedAtMs) : a, r = Math.max(e, t.createdAtMs);
+  if (n <= r)
+    return {
+      calls: 0,
+      success: 0,
+      failure: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      cachedTokens: 0,
+      reasoningTokens: 0,
+      totalTokens: 0,
+      estimatedCostUsd: 0,
+      lastUsedAtMs: t.revokedAtMs ? t.revokedAtMs - 18e4 : null
+    };
+  const o = Math.max(0.15, (n - r) / s), i = t.seedWeight * 14, l = Math.max(1, Math.round(i * o)), c = Math.min(l, Math.floor(l * 0.018)), u = l - c, d = l * 1840, p = l * 620, h = Math.round(d * 0.42), _ = Math.round(p * 0.24), C = d + p + _, y = Number((C / 1e6 * 4.85).toFixed(4)), f = t.revokedAtMs ? t.revokedAtMs - 24e4 : Math.max(r + 1e3, a - (1 + t.seedWeight % 9) * 6e4);
+  return {
+    calls: l,
+    success: u,
+    failure: c,
+    inputTokens: d,
+    outputTokens: p,
+    cachedTokens: h,
+    reasoningTokens: _,
+    totalTokens: C,
+    estimatedCostUsd: y,
+    lastUsedAtMs: f
+  };
+}
+function Je(t) {
+  return {
+    id: t.id,
+    requestId: t.requestId,
+    maskedPreview: t.maskedPreview,
+    createdAtMs: t.createdAtMs,
+    ...t.lastRotatedAtMs !== void 0 ? { lastRotatedAtMs: t.lastRotatedAtMs } : {},
+    ...t.revokedAtMs !== void 0 ? { revokedAtMs: t.revokedAtMs } : {},
+    managerState: "persisted",
+    runtimeState: t.runtimeState,
+    name: t.name,
+    nameRevision: t.nameRevision,
+    lifecycle: t.lifecycle,
+    origin: t.origin,
+    ...t.operationId ? { operationId: t.operationId } : {},
+    ...t.effectCode ? { effectCode: t.effectCode } : {}
+  };
+}
+function Zn(t) {
+  for (const e of t) {
+    const a = e.codePointAt(0) ?? 0;
+    if (a >= 0 && a <= 31 || a === 127) return !1;
+  }
+  return [...t].length <= 120;
+}
+function Ae(t, e) {
+  return typeof t == "string" && ms.test(t) ? t : ee(e).slice(0, 32);
+}
+function er(t, e = 864e5) {
+  const a = T(), s = Number(t.searchParams.get("from_ms") ?? ""), n = Number(t.searchParams.get("to_ms") ?? "");
+  if (Number.isSafeInteger(s) && Number.isSafeInteger(n) && s > 0 && n > s)
+    return { fromMs: s, toMs: n };
+  const r = a;
+  return { fromMs: Math.max(1, r - e), toMs: r };
+}
+function J0(t, e, a, s, n) {
+  const o = Math.max(1e3, Math.floor((n - s) / 24)), i = Os(t), l = [];
+  let c = 0;
+  for (let h = 0; h < 24; h += 1) {
+    const _ = e + a > 0 ? 0.35 + i() : 0;
+    l.push(_), c += _;
+  }
+  let u = e, d = a;
+  const p = [];
+  for (let h = 0; h < 24; h += 1) {
+    const _ = s + h * o, C = h === 23 ? n : _ + o;
+    if (c <= 0) {
+      p.push({ startMs: _, endMs: C, success: 0, failure: 0 });
+      continue;
+    }
+    const y = h === 23 ? u : Math.min(u, Math.round(e * l[h] / c)), f = h === 23 ? d : Math.min(d, i() < 0.2 && d > 0 ? 1 : 0);
+    u -= y, d -= f, p.push({ startMs: _, endMs: C, success: y, failure: f });
+  }
+  return p;
+}
+function tr(t, e, a, s) {
+  if (e <= 0 || t.seedTopModels.length === 0) return [];
+  let n = e, r = a;
+  return t.seedTopModels.map((o, i) => {
+    const l = i === t.seedTopModels.length - 1, c = l ? n : Math.max(0, Math.round(e * o.share)), u = l ? r : Math.max(0, Math.round(a * o.share));
+    return n = Math.max(0, n - c), r = Math.max(0, r - u), {
+      model: o.model,
+      calls: c,
+      totalTokens: u,
+      estimatedCostUsd: Number((s * o.share).toFixed(4))
+    };
+  });
+}
+function Q0() {
+  return {
+    version: 1,
+    identity: {
+      admissionId: H0,
+      installationId: F0,
+      generation: "1",
+      databasePath: B0,
+      operationId: Qn
+    },
+    revision: w.operationRevision,
+    adminInitialized: !0,
+    productComplete: !0,
+    gatewayPending: !1,
+    routing: {
+      operationId: Qn,
+      revision: w.routingRevision,
+      target: et,
+      inferenceTarget: w.inferenceBasePath,
+      sharedEntry: w.sharedEntry,
+      inferenceCommitted: !0,
+      missingInferenceCompletionRequired: !1,
+      suggestedControlBasePath: et,
+      suggestedInferenceBasePath: fa,
+      stage: "committed",
+      committed: !0
+    },
+    strategy: {
+      strategy: "manage_builtin",
+      targetIdentity: Po,
+      targetArtifactId: ps,
+      stage: "committed",
+      pluginsEnabled: w.pluginEnabled
+    }
+  };
+}
+function To(t) {
+  const e = w.gatewayFields.filter((a) => a.group === t).map((a) => ({ path: a.path, presence: a.presence, value: a.value }));
+  return ee(`group:${w.gatewayGeneration}:${t}:${JSON.stringify(e)}`);
+}
+function Ro(t) {
+  return ee(
+    `family:${w.gatewayGeneration}:${t.family}:${JSON.stringify(t.rules)}`
+  );
+}
+function qo() {
+  return ee(`plugins:${w.gatewayGeneration}:${String(w.pluginEnabled)}`);
+}
+function Ha(t) {
+  if (typeof t == "boolean" || typeof t == "number")
+    return String(t);
+  const e = String(t ?? "");
+  return e === "" || /[:#{}[\],&*?|<>=!%@`"'\\\s]/.test(e) || e === "true" || e === "false" || e === "null" || /^-?\d+(\.\d+)?$/.test(e) ? JSON.stringify(e) : e;
+}
+function fs(t, e) {
+  const a = "  ".repeat(e);
+  if (Array.isArray(t)) {
+    if (t.length === 0) return [`${a}[]`];
+    const s = [];
+    for (const n of t)
+      n !== null && typeof n == "object" && !Array.isArray(n) ? s.push(`${a}- ${JSON.stringify(n)}`) : s.push(`${a}- ${Ha(n)}`);
+    return s;
+  }
+  if (t !== null && typeof t == "object") {
+    const s = Object.entries(t);
+    if (s.length === 0) return [`${a}{}`];
+    const n = [];
+    for (const [r, o] of s)
+      Array.isArray(o) ? o.length === 0 ? n.push(`${a}${r}: []`) : (n.push(`${a}${r}:`), n.push(...fs(o, e + 1))) : o !== null && typeof o == "object" ? Object.entries(o).length === 0 ? n.push(`${a}${r}: {}`) : (n.push(`${a}${r}:`), n.push(...fs(o, e + 1))) : n.push(`${a}${r}: ${Ha(o)}`);
+    return n;
+  }
+  return [`${a}${Ha(t)}`];
+}
+function X0() {
+  if (w.customYaml !== null)
+    return w.customYaml;
+  const t = {}, e = (s, n) => {
+    const r = s.split(".");
+    let o = t;
+    for (let i = 0; i < r.length - 1; i += 1) {
+      const l = r[i], c = o[l];
+      if (!c || typeof c != "object" || Array.isArray(c)) {
+        const u = {};
+        o[l] = u, o = u;
+      } else
+        o = c;
+    }
+    o[r[r.length - 1]] = j(n);
+  };
+  for (const s of w.gatewayFields)
+    s.presence === "present" && e(s.path, s.value);
+  for (const s of w.gatewayFamilies)
+    s.rules.length > 0 && e(s.path, s.rules);
+  return e("plugins.enabled", w.pluginEnabled), [...[
+    "# Managed by CPA Manager Plus v2 (Demo Synthetic Authority)",
+    `# CPA Engine v${Ie} · Generation ${w.gatewayGeneration}`,
+    ""
+  ], ...fs(t, 0), ""].join(`
+`);
+}
+const zs = {
+  mode: "managed",
+  readable: !0,
+  writable: !0,
+  rulesWritable: !0
+};
+function Z0() {
+  const t = { ...zs }, e = jo.map((n) => {
+    const r = w.gatewayGroupOps.get(n.id);
+    return {
+      id: n.id,
+      prefix: n.prefix,
+      paths: [...n.paths],
+      baseline: To(n.id),
+      writable: !0,
+      persisted: "persisted",
+      effective: "unknown",
+      ...r ? { operation: j(r) } : {}
+    };
+  }), a = w.gatewayFields.map((n) => ({
+    path: n.path,
+    type: n.type,
+    kind: n.kind,
+    group: n.group,
+    presence: n.presence,
+    value: j(n.value),
+    editable: n.editable,
+    ...typeof n.inherit == "boolean" ? { inherit: n.inherit } : {}
+  })), s = w.gatewayFamilies.map((n) => ({
+    family: n.family,
+    path: n.path,
+    rules: j(n.rules),
+    baseline: Ro(n),
+    writable: n.writable,
+    readOnly: n.readOnly,
+    ...n.operation ? { operation: j(n.operation) } : {}
+  }));
+  return {
+    capability: t,
+    generation: String(w.gatewayGeneration),
+    groups: e,
+    fields: a,
+    families: s,
+    groupsInvalid: !1
+  };
+}
+function ar() {
+  const t = X0();
+  return {
+    capability: { ...zs },
+    sourceWritable: !0,
+    generation: String(w.gatewayGeneration),
+    baseline: ee(`source:${w.gatewayGeneration}:${t}`),
+    yaml: t,
+    groupsInvalid: !1,
+    ...w.sourceOperation ? { operation: j(w.sourceOperation) } : {}
+  };
+}
+function ed() {
+  return {
+    capability: {
+      mode: "managed",
+      readable: !0,
+      writable: !0
+    },
+    generation: String(w.gatewayGeneration),
+    groups: [
+      {
+        id: "plugins",
+        baseline: qo(),
+        writable: !0,
+        persisted: "persisted",
+        effective: "unknown",
+        ...w.lastPluginOperation ? { operation: j(w.lastPluginOperation) } : {}
+      }
+    ],
+    fields: [
+      {
+        path: "plugins.enabled",
+        presence: "present",
+        value: w.pluginEnabled
+      }
+    ]
+  };
+}
+function td() {
+  const t = async (r, o) => {
+    const i = v(r);
+    if (i) return i;
+    const l = jo.find((_) => _.id === o);
+    if (!l)
+      return O(404, "invalid_config_request", `Unknown gateway config group: ${o}`);
+    const c = await U(r);
+    if (c.expected?.generation && c.expected.generation !== String(w.gatewayGeneration))
+      return O(409, "generation_mismatch", "Gateway configuration generation changed");
+    const u = To(o);
+    if (c.expected?.baseline && c.expected.baseline !== u)
+      return O(409, "source_or_operation_conflict", "Gateway group baseline changed");
+    const d = Array.isArray(c.edits) ? c.edits : [];
+    for (const _ of d) {
+      if (!_ || typeof _.path != "string") continue;
+      if (_.path === "requests.proxy-url" && _.action === "set" && typeof _.value == "string" && /^https?:\/\/[^/]*@/i.test(_.value.trim()))
+        return O(
+          422,
+          "proxy_url_credentials",
+          "Inline proxy credentials are not permitted",
+          { field: "requests.proxy-url" }
+        );
+      const C = w.gatewayFields.find(
+        (y) => y.path === _.path && y.group === o
+      );
+      C && (_.action === "default" ? (C.presence = "missing", C.value = null) : (C.presence = "present", C.value = j(_.value ?? null)));
+    }
+    w.customYaml = null, w.gatewayGeneration += 1;
+    const p = Ae(c.requestId, `gw-group:${o}:${w.gatewayGeneration}`), h = {
+      requestId: p,
+      group: o,
+      target: "group",
+      prefix: l.prefix,
+      state: "persisted",
+      http200: !0
+    };
+    return w.gatewayGroupOps.set(o, h), w.gatewayOperations.set(p, h), m({
+      operation: h,
+      effective: "unknown"
+    });
+  }, e = async (r, o) => {
+    const i = v(r);
+    if (i) return i;
+    const l = w.gatewayFamilies.find((h) => h.family === o);
+    if (!l)
+      return O(404, "invalid_config_request", `Unknown payload rule family: ${o}`);
+    const c = await U(r);
+    if (c.expected?.generation && c.expected.generation !== String(w.gatewayGeneration))
+      return O(409, "generation_mismatch", "Gateway configuration generation changed");
+    const u = Ro(l);
+    if (c.expected?.baseline && c.expected.baseline !== u)
+      return O(409, "source_or_operation_conflict", "Gateway rule family baseline changed");
+    l.rules = Array.isArray(c.rules) ? j(c.rules) : [], w.customYaml = null, w.gatewayGeneration += 1;
+    const d = Ae(
+      c.requestId,
+      `gw-family:${o}:${w.gatewayGeneration}`
+    ), p = {
+      requestId: d,
+      group: "rules",
+      target: "family",
+      prefix: l.path,
+      state: "persisted",
+      http200: !0
+    };
+    return l.operation = p, w.gatewayOperations.set(d, p), m({
+      operation: p,
+      effective: "unknown"
+    });
+  }, a = async (r) => {
+    const o = v(r);
+    if (o) return o;
+    const i = await U(r), l = typeof i.yaml == "string" ? i.yaml : "";
+    if (!l.trim())
+      return O(422, "invalid_source_yaml", "Configuration YAML cannot be empty");
+    const c = ar();
+    if (i.expected?.generation && i.expected.generation !== c.generation)
+      return O(409, "generation_mismatch", "Gateway configuration generation changed");
+    if (i.expected?.baseline && i.expected.baseline !== c.baseline)
+      return O(409, "source_or_operation_conflict", "Gateway YAML baseline changed");
+    w.customYaml = l, w.gatewayGeneration += 1;
+    const u = Ae(i.requestId, `gw-source:${w.gatewayGeneration}`), d = {
+      requestId: u,
+      group: "source",
+      target: "group",
+      state: "persisted",
+      http200: !0
+    };
+    return w.sourceOperation = d, w.gatewayOperations.set(u, d), m({
+      operation: d,
+      effective: "unknown"
+    });
+  }, s = async (r) => {
+    const o = v(r);
+    if (o) return o;
+    const i = await U(r);
+    if (i.expected?.generation && i.expected.generation !== String(w.gatewayGeneration))
+      return O(409, "generation_mismatch", "Plugin runtime generation changed");
+    if (i.expected?.baseline && i.expected.baseline !== qo())
+      return O(409, "source_or_operation_conflict", "Plugin runtime baseline changed");
+    let l = w.pluginEnabled;
+    if (typeof i.enabled == "boolean")
+      l = i.enabled;
+    else if (Array.isArray(i.edits)) {
+      const d = i.edits.find((p) => p?.path === "plugins.enabled");
+      d && (l = d.action === "default" ? !1 : !!d.value);
+    }
+    w.pluginEnabled = l, w.customYaml = null, w.gatewayGeneration += 1;
+    const c = Ae(i.requestId, `plugin-switch:${w.gatewayGeneration}`), u = {
+      requestId: c,
+      state: "persisted"
+    };
+    return w.lastPluginOperation = u, w.pluginOperations.set(c, u), m({
+      operation: u,
+      effective: "unknown"
+    });
+  }, n = async (r) => {
+    const o = v(r);
+    if (o) return o;
+    const i = await U(r), l = (i.channel_preference ?? i.channel ?? "").trim();
+    return l !== "stable" && l !== "beta" && l !== "auto" ? O(400, "invalid_channel", "Unsupported update channel preference") : (w.updateChannel = l, m({
+      channel_preference: w.updateChannel,
+      channel: w.updateChannel,
+      updated_at: Z(0)
+    }));
+  };
+  return [
+    // 1. Unauthenticated canonical probe
+    k.get(B("/probe"), () => hs()),
+    k.head(B("/probe"), () => hs()),
+    // 2. Canonical Fresh operation snapshot
+    k.get(B("/operation"), ({ request: r }) => {
+      const o = v(r);
+      return o || m(Q0());
+    }),
+    // 3. Access prefix completion check
+    k.get(B("/installation/access/completion"), ({ request: r }) => {
+      const o = v(r);
+      return o || m({
+        required: !1,
+        mode: "new_managed",
+        controlBasePath: et,
+        inferenceBasePath: w.inferenceBasePath,
+        sharedEntry: w.sharedEntry,
+        inferenceCommitted: !0,
+        suggestedInferenceBasePath: fa
+      });
+    }),
+    k.post(B("/installation/access/completion"), async ({ request: r }) => {
+      const o = v(r);
+      if (o) return o;
+      const i = await U(
+        r
+      );
+      return typeof i.inferenceBasePath == "string" && i.inferenceBasePath.startsWith("/") && (w.inferenceBasePath = i.inferenceBasePath), typeof i.sharedEntry == "boolean" && (w.sharedEntry = i.sharedEntry), w.operationRevision += 1, w.routingRevision += 1, m({
+        required: !1,
+        mode: "new_managed",
+        controlBasePath: et,
+        inferenceBasePath: w.inferenceBasePath,
+        sharedEntry: w.sharedEntry,
+        inferenceCommitted: !0,
+        suggestedInferenceBasePath: fa
+      });
+    }),
+    // 4. Canonical Client API Keys family (static sub-routes before `:id`)
+    k.get(B("/api-keys/access-info"), ({ request: r }) => {
+      const o = v(r);
+      if (o) return o;
+      const i = w.inferenceBasePath, l = w.runtimeGatewayRunning;
+      return m({
+        mode: "new_managed",
+        managementBasePath: et,
+        inferenceBasePath: i,
+        protocols: [
+          {
+            id: "openai",
+            label: "OpenAI Chat Completions",
+            basePath: i,
+            examplePath: `${i}/chat/completions`
+          },
+          {
+            id: "responses",
+            label: "OpenAI Responses",
+            basePath: i,
+            examplePath: `${i}/responses`
+          },
+          {
+            id: "anthropic",
+            label: "Anthropic Messages",
+            basePath: i,
+            examplePath: `${i}/messages`
+          },
+          {
+            id: "gemini",
+            label: "Google Gemini",
+            basePath: `${i}/v1beta`,
+            examplePath: `${i}/v1beta/models`
+          }
+        ],
+        ready: l,
+        ...l ? {} : { code: "gateway_not_ready" }
+      });
+    }),
+    k.get(B("/api-keys/usage-summary"), ({ request: r }) => {
+      const o = v(r);
+      if (o) return o;
+      const i = new URL(r.url), { fromMs: l, toMs: c } = er(i, 864e5), u = w.keys.map((d, p) => {
+        const h = Xn(d, l, c), _ = tr(
+          d,
+          h.calls,
+          h.totalTokens,
+          h.estimatedCostUsd
+        ), C = J0(
+          20896 + p * 97 + Math.floor((c - l) / 36e5),
+          h.success,
+          h.failure,
+          l,
+          c
+        );
+        return {
+          keyId: d.id,
+          calls: h.calls,
+          success: h.success,
+          failure: h.failure,
+          inputTokens: h.inputTokens,
+          outputTokens: h.outputTokens,
+          cachedTokens: h.cachedTokens,
+          totalTokens: h.totalTokens,
+          estimatedCostUsd: h.estimatedCostUsd,
+          ..._.length > 0 ? { topModels: _ } : {},
+          modelCount: _.length,
+          recentSlots: C,
+          lastUsedAtMs: h.lastUsedAtMs,
+          coverage: { state: "complete", reason: "observed" }
+        };
+      });
+      return m({
+        fromMs: l,
+        toMs: c,
+        coverage: { state: "complete", reason: "observed" },
+        items: u
+      });
+    }),
+    k.get(B("/api-keys/operations/latest"), ({ request: r }) => {
+      const o = v(r);
+      if (o) return o;
+      if (w.latestKeyOperationId) {
+        const i = w.keyOperations.get(w.latestKeyOperationId);
+        if (i) return m(j(i));
+      }
+      return m({
+        operation: null,
+        runtimeState: "effective_observed",
+        expiresAtMs: T() + 3e5,
+        nextStep: ""
+      });
+    }),
+    k.get(B("/api-keys/operations/:opId"), ({ request: r, params: o }) => {
+      const i = v(r);
+      if (i) return i;
+      const l = String(o.opId ?? ""), c = l === "latest" && w.latestKeyOperationId ? w.keyOperations.get(w.latestKeyOperationId) : w.keyOperations.get(l);
+      return m(c ? j(c) : {
+        operation: null,
+        runtimeState: "effective_observed",
+        expiresAtMs: T() + 3e5,
+        nextStep: ""
+      });
+    }),
+    k.post(B("/api-keys/operations/:opId/continue"), ({ request: r, params: o }) => {
+      const i = v(r);
+      if (i) return i;
+      const l = String(o.opId ?? ""), c = w.keyOperations.get(l);
+      return !c || !c.operation ? O(404, "key_operation_not_found", "Key operation not found") : (c.operation.outcome = "committed", c.operation.revision = ++w.keyOpRevision, c.operation.steps = c.operation.steps.map((u) => ({
+        ...u,
+        state: "observed",
+        returned: !0
+      })), c.runtimeState = "effective_observed", c.nextStep = "", c.expiresAtMs = T() + 3e5, m(j(c)));
+    }),
+    k.get(B("/api-keys/requests/:requestId"), ({ request: r, params: o }) => {
+      const i = v(r);
+      if (i) return i;
+      const l = String(o.requestId ?? ""), c = w.keys.find((u) => u.requestId === l);
+      return c ? m(Je(c)) : O(404, "key_operation_not_found", "Key request not found");
+    }),
+    k.get(B("/api-keys/:id/revocation/revoke"), ({ request: r, params: o }) => {
+      const i = v(r);
+      if (i) return i;
+      const l = String(o.id ?? ""), c = w.keys.find((d) => d.id === l);
+      if (!c || $e(c))
+        return m({ ready: !1, reason: "key_operation_not_found" });
+      const u = w.keys.filter(
+        (d) => !$e(d) && d.runtimeState === "effective_observed"
+      );
+      return c.runtimeState === "effective_observed" && u.length <= 1 ? m({ ready: !1, reason: "last_effective_key" }) : m({ ready: !0, reason: "" });
+    }),
+    k.get(B("/api-keys/:id/revocation/:keeperId/:mode"), ({ request: r, params: o }) => {
+      const i = v(r);
+      if (i) return i;
+      const l = String(o.id ?? ""), c = String(o.keeperId ?? ""), u = String(o.mode ?? ""), d = w.keys.find((h) => h.id === l), p = w.keys.find((h) => h.id === c);
+      return !d || $e(d) || !p || $e(p) || l === c || u !== "revoke" && u !== "replace" ? m({ ready: !1, reason: "key_operation_invalid" }) : m({ ready: !0, reason: "" });
+    }),
+    k.post(B("/api-keys/:id/revocation"), async ({ request: r, params: o }) => {
+      const i = v(r);
+      if (i) return i;
+      const l = String(o.id ?? ""), c = w.keys.find((y) => y.id === l);
+      if (!c)
+        return O(404, "key_operation_not_found", "Target API key not found");
+      const u = await U(r), d = u.mode === "replace" || u.mode === "add" ? u.mode : "revoke", p = typeof u.keeperId == "string" ? u.keeperId : "", h = Ae(u.requestId, `key-op:${l}:${d}:${T()}`);
+      if (d === "add") {
+        c.lifecycle = "active", c.runtimeState = "effective_observed", c.revokedAtMs = void 0, c.operationId = void 0, c.effectCode = void 0;
+        const y = {
+          operation: {
+            id: h,
+            targetId: c.id,
+            keeperId: "",
+            mode: "add",
+            outcome: "committed",
+            revision: ++w.keyOpRevision,
+            steps: [{ name: "add", state: "observed", returned: !0 }]
+          },
+          runtimeState: "effective_observed",
+          expiresAtMs: T() + 3e5,
+          nextStep: ""
+        };
+        return w.keyOperations.set(h, y), w.latestKeyOperationId = h, m(y);
+      }
+      if (d === "replace") {
+        const y = w.keys.find((b) => b.id === p && !$e(b));
+        if (!y || !ms.test(p) || p === c.id)
+          return O(400, "key_operation_invalid", "Invalid replacement keeper key");
+        y.lifecycle = "active", y.runtimeState = "effective_observed", y.operationId = void 0, c.lifecycle = "superseded", c.runtimeState = "revoked_observed", c.revokedAtMs = T(), c.operationId = void 0;
+        const f = {
+          operation: {
+            id: h,
+            targetId: c.id,
+            keeperId: p,
+            mode: "replace",
+            outcome: "committed",
+            revision: ++w.keyOpRevision,
+            steps: [
+              { name: "add", state: "observed", returned: !0 },
+              { name: "revoke", state: "observed", returned: !0 }
+            ]
+          },
+          runtimeState: "effective_observed",
+          expiresAtMs: T() + 3e5,
+          nextStep: ""
+        };
+        return w.keyOperations.set(h, f), w.latestKeyOperationId = h, m(f);
+      }
+      const _ = w.keys.filter(
+        (y) => !$e(y) && y.runtimeState === "effective_observed"
+      );
+      if (c.runtimeState === "effective_observed" && _.length <= 1)
+        return O(409, "last_effective_key", "Cannot revoke the last effective API key");
+      if (p && (!ms.test(p) || p === c.id))
+        return O(400, "key_operation_invalid", "Invalid keeper key identifier");
+      c.lifecycle = "superseded", c.runtimeState = "revoked_observed", c.revokedAtMs = T(), c.operationId = void 0;
+      const C = {
+        operation: {
+          id: h,
+          targetId: c.id,
+          keeperId: p,
+          mode: "revoke",
+          outcome: "committed",
+          revision: ++w.keyOpRevision,
+          steps: [{ name: "revoke", state: "observed", returned: !0 }]
+        },
+        runtimeState: "effective_observed",
+        expiresAtMs: T() + 3e5,
+        nextStep: ""
+      };
+      return w.keyOperations.set(h, C), w.latestKeyOperationId = h, m(C);
+    }),
+    k.post(B("/api-keys/:id/regenerate"), async ({ request: r, params: o }) => {
+      const i = v(r);
+      if (i) return i;
+      const l = String(o.id ?? ""), c = w.keys.find((_) => _.id === l);
+      if (!c)
+        return O(404, "key_operation_not_found", "API key not found");
+      if ($e(c))
+        return O(409, "key_operation_conflict", "Cannot regenerate a revoked API key");
+      const u = await U(r), d = Ae(u.requestId, `key-rotate:${l}:${T()}`), p = `cpamp_sk_${ee(`cpamp-demo-secret:${l}:${d}:${T()}`)}`;
+      c.secret = p, c.lastRotatedAtMs = T(), c.maskedPreview = `cpamp_sk_…${p.slice(-4)}`, c.runtimeState = "effective_observed", c.operationId = void 0, c.effectCode = void 0;
+      const h = {
+        operation: {
+          id: d,
+          targetId: c.id,
+          keeperId: "",
+          mode: "rotate",
+          outcome: "committed",
+          revision: ++w.keyOpRevision,
+          steps: [{ name: "rotate", state: "observed", returned: !0 }]
+        },
+        runtimeState: "effective_observed",
+        expiresAtMs: T() + 3e5,
+        nextStep: ""
+      };
+      return w.keyOperations.set(d, h), w.latestKeyOperationId = d, m({
+        key: Je(c),
+        createdSecret: p
+      });
+    }),
+    k.post(B("/api-keys/:id/secret"), ({ request: r, params: o }) => {
+      const i = v(r);
+      if (i) return i;
+      const l = String(o.id ?? ""), c = w.keys.find((u) => u.id === l);
+      return c ? $e(c) ? O(409, "key_operation_conflict", "Revoked API key secret is unavailable") : m({ secret: c.secret }) : O(404, "key_operation_not_found", "API key not found");
+    }),
+    k.get(B("/api-keys/:id/usage"), ({ request: r, params: o }) => {
+      const i = v(r);
+      if (i) return i;
+      const l = String(o.id ?? ""), c = w.keys.find(($) => $.id === l);
+      if (!c)
+        return O(404, "key_operation_not_found", "API key not found");
+      const u = new URL(r.url), { fromMs: d, toMs: p } = er(u, 864e5), h = p - d, _ = h <= 2 * 864e5 ? 36e5 : h <= 10 * 864e5 ? 6 * 36e5 : 864e5, C = Math.max(1, Math.min(60, Math.round(h / _))), y = Xn(c, d, p), f = tr(
+        c,
+        y.calls,
+        y.totalTokens,
+        y.estimatedCostUsd
+      ), b = Os(parseInt(c.id.slice(-4), 16) + C * 31), x = [];
+      let g = 0;
+      for (let $ = 0; $ < C; $ += 1) {
+        const X = y.calls > 0 ? 0.3 + b() : 0;
+        x.push(X), g += X;
+      }
+      let P = y.calls, R = y.failure, L = y.totalTokens;
+      const D = [];
+      for (let $ = 0; $ < C; $ += 1) {
+        const X = d + $ * _;
+        if (g <= 0) {
+          D.push({ bucketMs: X, calls: 0, failure: 0, totalTokens: 0 });
+          continue;
+        }
+        const H = $ === C - 1, G = H ? P : Math.min(P, Math.round(y.calls * x[$] / g)), ue = H ? R : Math.min(G, Math.min(R, b() < 0.18 && R > 0 ? 1 : 0)), se = H ? L : Math.min(L, Math.round(y.totalTokens * x[$] / g));
+        P -= G, R -= ue, L -= se, D.push({
+          bucketMs: X,
+          calls: G,
+          failure: ue,
+          totalTokens: se
+        });
+      }
+      const z = Math.max(1, T() - 45 * 864e5);
+      return m({
+        keyId: c.id,
+        fromMs: d,
+        toMs: p,
+        bucketMs: _,
+        coverage: {
+          state: "complete",
+          reason: "observed",
+          collectingSinceMs: z,
+          lastProcessedEventId: 12840,
+          targetEventId: 12840
+        },
+        totals: y,
+        ...f.length > 0 ? { topModels: f } : {},
+        modelCount: f.length,
+        series: D
+      });
+    }),
+    k.get(B("/api-keys/:id"), ({ request: r, params: o }) => {
+      const i = v(r);
+      if (i) return i;
+      const l = String(o.id ?? ""), c = w.keys.find((u) => u.id === l);
+      return c ? m(Je(c)) : O(404, "key_operation_not_found", "API key not found");
+    }),
+    k.put(B("/api-keys/:id"), async ({ request: r, params: o }) => {
+      const i = v(r);
+      if (i) return i;
+      const l = String(o.id ?? ""), c = w.keys.find((p) => p.id === l);
+      if (!c)
+        return O(404, "key_operation_not_found", "API key not found");
+      const u = await U(r);
+      if (typeof u.name != "string")
+        return O(400, "key_operation_invalid", "Key name is required");
+      const d = u.name.trim();
+      return Zn(d) ? u.nameRevision !== void 0 && u.nameRevision !== c.nameRevision ? O(409, "key_operation_conflict", "Key name revision changed") : (c.name = d, c.nameRevision += 1, m(Je(c))) : O(400, "key_operation_invalid", "Invalid key name");
+    }),
+    k.get(B("/api-keys"), ({ request: r }) => {
+      const o = v(r);
+      return o || m({
+        keys: w.keys.map(Je),
+        gatewayPending: !1,
+        revocationAvailable: !0,
+        presenceUnverified: !1
+      });
+    }),
+    k.post(B("/api-keys"), async ({ request: r }) => {
+      const o = v(r);
+      if (o) return o;
+      const i = await U(r), l = typeof i.name == "string" ? i.name.trim() : "";
+      if (!Zn(l))
+        return O(400, "key_operation_invalid", "Invalid key name");
+      const c = Ae(
+        i.requestId,
+        `key-create:${w.nextKeySeq}:${T()}`
+      ), u = w.keys.find((b) => b.requestId === c);
+      if (u) {
+        const b = {
+          operation: {
+            id: c,
+            targetId: u.id,
+            keeperId: "",
+            mode: "add",
+            outcome: "committed",
+            revision: w.keyOpRevision,
+            steps: [{ name: "add", state: "observed", returned: !0 }]
+          }
+        };
+        return m({
+          key: Je(u),
+          operation: b.operation
+        });
+      }
+      const d = w.nextKeySeq++, p = ee(`demo-key-id:${d}:${c}`).slice(0, 32), h = `cpamp_sk_${ee(`cpamp-demo-secret:${p}:${c}:${T()}`)}`, _ = `cpamp_sk_…${h.slice(-4)}`, C = ee(h), y = {
+        id: p,
+        apiKeyHash: C,
+        requestId: c,
+        secret: h,
+        maskedPreview: _,
+        createdAtMs: T(),
+        managerState: "persisted",
+        runtimeState: "effective_observed",
+        name: l,
+        nameRevision: 1,
+        lifecycle: "active",
+        origin: "workspace",
+        seedWeight: 0,
+        seedTopModels: []
+      };
+      w.keys.unshift(y);
+      const f = {
+        operation: {
+          id: c,
+          targetId: y.id,
+          keeperId: "",
+          mode: "add",
+          outcome: "committed",
+          revision: ++w.keyOpRevision,
+          steps: [{ name: "add", state: "observed", returned: !0 }]
+        },
+        runtimeState: "effective_observed",
+        expiresAtMs: T() + 3e5,
+        nextStep: ""
+      };
+      return w.keyOperations.set(c, f), w.latestKeyOperationId = c, m(
+        {
+          key: Je(y),
+          createdSecret: h,
+          operation: f.operation
+        },
+        201
+      );
+    }),
+    // 5. Gateway Configuration family
+    k.get(B("/gateway/config/logs-capability"), ({ request: r }) => {
+      const o = v(r);
+      return o || m({ capability: { ...zs } });
+    }),
+    k.get(B("/gateway/config/source"), ({ request: r }) => {
+      const o = v(r);
+      return o || m(ar());
+    }),
+    k.post(
+      B("/gateway/config/source"),
+      ({ request: r }) => a(r)
+    ),
+    k.put(
+      B("/gateway/config/source"),
+      ({ request: r }) => a(r)
+    ),
+    k.post(B("/gateway/config/operations/:requestId/reconcile"), ({ request: r, params: o }) => {
+      const i = v(r);
+      if (i) return i;
+      const l = String(o.requestId ?? ""), c = w.gatewayOperations.get(l), u = c ? { ...c, state: "persisted", http200: !0 } : {
+        requestId: Ae(l, `reconcile:${l}`),
+        group: "routing",
+        target: "group",
+        state: "persisted",
+        http200: !0
+      };
+      return w.gatewayOperations.set(u.requestId, u), m({ operation: u, effective: "unknown" });
+    }),
+    k.get(B("/gateway/config/operations/:requestId"), ({ request: r, params: o }) => {
+      const i = v(r);
+      if (i) return i;
+      const l = String(o.requestId ?? ""), c = w.gatewayOperations.get(l);
+      return c ? m({ operation: j(c), effective: "unknown" }) : O(404, "operation_not_found", "Gateway operation not found");
+    }),
+    k.post(
+      B("/gateway/config/groups/:groupId"),
+      ({ request: r, params: o }) => t(r, String(o.groupId ?? ""))
+    ),
+    k.put(
+      B("/gateway/config/groups/:groupId"),
+      ({ request: r, params: o }) => t(r, String(o.groupId ?? ""))
+    ),
+    k.post(
+      B("/gateway/config/rules/:family"),
+      ({ request: r, params: o }) => e(r, String(o.family ?? ""))
+    ),
+    k.put(
+      B("/gateway/config/rules/:family"),
+      ({ request: r, params: o }) => e(r, String(o.family ?? ""))
+    ),
+    k.post(
+      B("/gateway/config/families/:family"),
+      ({ request: r, params: o }) => e(r, String(o.family ?? ""))
+    ),
+    k.put(
+      B("/gateway/config/families/:family"),
+      ({ request: r, params: o }) => e(r, String(o.family ?? ""))
+    ),
+    k.get(B("/gateway/config"), ({ request: r }) => {
+      const o = v(r);
+      return o || m(Z0());
+    }),
+    // 6. Plugin Runtime Switch family
+    k.post(
+      B("/plugins/runtime/operations/:requestId/reconcile"),
+      ({ request: r, params: o }) => {
+        const i = v(r);
+        if (i) return i;
+        const l = String(o.requestId ?? ""), c = w.pluginOperations.get(l), u = c ? { ...c, state: "persisted" } : { requestId: Ae(l, `plugin-rec:${l}`), state: "persisted" };
+        return w.pluginOperations.set(u.requestId, u), w.lastPluginOperation = u, m({ operation: u, effective: "unknown" });
+      }
+    ),
+    k.get(B("/plugins/runtime/operations/:requestId"), ({ request: r, params: o }) => {
+      const i = v(r);
+      if (i) return i;
+      const l = String(o.requestId ?? ""), c = w.pluginOperations.get(l);
+      return c ? m({ operation: j(c), effective: "unknown" }) : O(404, "operation_not_found", "Plugin runtime operation not found");
+    }),
+    k.post(
+      B("/plugins/runtime/groups/:groupId"),
+      ({ request: r }) => s(r)
+    ),
+    k.put(
+      B("/plugins/runtime/groups/:groupId"),
+      ({ request: r }) => s(r)
+    ),
+    k.get(B("/plugins/runtime"), ({ request: r }) => {
+      const o = v(r);
+      return o || m(ed());
+    }),
+    k.post(B("/plugins/runtime"), ({ request: r }) => s(r)),
+    k.put(B("/plugins/runtime"), ({ request: r }) => s(r)),
+    // 7. Embedded Runtime Supervisor family
+    k.get(B("/runtime/status"), ({ request: r }) => {
+      const o = v(r);
+      if (o) return o;
+      const i = w.runtimeGatewayRunning, l = {
+        identity: Po,
+        generation: w.runtimeGatewayGeneration,
+        protocolVersion: "v8",
+        state: i ? "healthy" : "offline",
+        ready: i,
+        version: Ie,
+        writeBlocked: !i,
+        artifactId: ps,
+        capabilities: [
+          "config.v8",
+          "api_keys.v8",
+          "payload_rules.v8",
+          "plugins.v1",
+          "usage.resp_queue"
+        ],
+        recovery: {
+          state: i ? "armed" : "disarmed",
+          attemptsRemaining: 3
+        }
+      };
+      return m({
+        mode: "embedded",
+        status: i ? "healthy" : "offline",
+        observedAt: new Date(T()).toISOString(),
+        manager: { state: "running" },
+        gateway: l,
+        lastKnown: {
+          ...l,
+          state: "healthy",
+          ready: !0
+        }
+      });
+    }),
+    k.get(B("/runtime/artifact"), ({ request: r }) => {
+      const o = v(r);
+      return o || m({
+        schemaVersion: 1,
+        required: !1,
+        active: {
+          artifactId: ps,
+          origin: "bundled",
+          version: Ie,
+          activatedAt: Te(14),
+          verifiedAt: it(1)
+        }
+      });
+    }),
+    k.get(B("/runtime/operations/:requestId"), ({ request: r, params: o }) => {
+      const i = v(r);
+      if (i) return i;
+      const l = String(o.requestId ?? ""), c = w.runtimeOperations.get(l);
+      return c ? m(j(c)) : O(404, "not_found", "Runtime operation not found");
+    }),
+    k.post(B("/runtime/operations"), async ({ request: r }) => {
+      const o = v(r);
+      if (o) return o;
+      const i = await U(r), l = i.action;
+      if (l !== "start" && l !== "stop" && l !== "restart")
+        return O(400, "invalid_request", "Invalid runtime operation action");
+      const c = typeof i.requestId == "string" && i.requestId.trim() ? i.requestId.trim() : `runtime-${T()}`;
+      l === "stop" ? w.runtimeGatewayRunning = !1 : (w.runtimeGatewayRunning = !0, w.runtimeGatewayGeneration += 1);
+      const u = {
+        requestId: c,
+        action: l,
+        operationId: `rt_op_${ee(`${l}:${c}`).slice(0, 16)}`,
+        state: "succeeded",
+        updatedAt: new Date(T()).toISOString()
+      };
+      return w.runtimeOperations.set(c, u), m(j(u));
+    }),
+    // 8. Update channel preference
+    k.get(B("/settings/update-channel"), ({ request: r }) => {
+      const o = v(r);
+      return o || m({
+        channel_preference: w.updateChannel,
+        channel: w.updateChannel
+      });
+    }),
+    k.put(
+      B("/settings/update-channel"),
+      ({ request: r }) => n(r)
+    ),
+    k.post(
+      B("/settings/update-channel"),
+      ({ request: r }) => n(r)
+    )
+  ];
+}
+const Y = 864e5, J = 36e5, ce = 6e4, Ba = 10 * ce, ad = 144, Dt = 30, Lo = Dt * ce, $t = [
+  {
+    apiKeyHash: "a101000000000000000000000000000000000000000000000000000000007f3a",
+    alias: "Production Gateway",
+    apiKeyId: "1111111111111111111111111111a101",
+    maskedPreview: "cpamp_sk_…7f3a",
+    origin: "workspace",
+    lifecycle: "active",
+    weight: 42
+  },
+  {
+    apiKeyHash: "b202000000000000000000000000000000000000000000000000000000009c4b",
+    alias: "CI Eval Runner",
+    apiKeyId: "2222222222222222222222222222b202",
+    maskedPreview: "cpamp_sk_…9c4b",
+    origin: "workspace",
+    lifecycle: "active",
+    weight: 22
+  },
+  {
+    apiKeyHash: "c303000000000000000000000000000000000000000000000000000000004d8e",
+    alias: "Claude Code Team",
+    apiKeyId: "3333333333333333333333333333c303",
+    maskedPreview: "cpamp_sk_…4d8e",
+    origin: "workspace",
+    lifecycle: "active",
+    weight: 24
+  },
+  {
+    apiKeyHash: "d404000000000000000000000000000000000000000000000000000000002b6c",
+    alias: "Staging Bot",
+    apiKeyId: "4444444444444444444444444444d404",
+    maskedPreview: "sk-…2b6c",
+    origin: "installer",
+    lifecycle: "active",
+    weight: 9
+  },
+  {
+    apiKeyHash: "e50500000000000000000000000000000000000000000000000000000000a9e5",
+    alias: "Legacy Integration",
+    apiKeyId: "5555555555555555555555555555e505",
+    maskedPreview: "…a9e5",
+    origin: "adopted",
+    lifecycle: "superseded",
+    weight: 3
+  }
+], ga = [
+  {
+    authFile: "claude-pro-demo-01.json",
+    provider: "claude",
+    authIndex: "auth_idx_claude_01",
+    account: "demo-claude-pro-01@example.invalid",
+    label: "Claude Pro #1",
+    accountId: "org_demo_claude_01",
+    planType: "pro",
+    endpoint: "/v1/messages",
+    executorType: "claude_oauth",
+    userAgent: "ClaudeCode/2.1.0"
+  },
+  {
+    authFile: "claude-team-demo-02.json",
+    provider: "claude",
+    authIndex: "auth_idx_claude_02",
+    account: "demo-claude-team-02@example.invalid",
+    label: "Claude Team #2",
+    accountId: "org_demo_claude_02",
+    planType: "team",
+    endpoint: "/v1/messages",
+    executorType: "claude_oauth",
+    userAgent: "ClaudeCode/2.1.0"
+  },
+  {
+    authFile: "codex-plus-demo-01.json",
+    provider: "codex",
+    authIndex: "auth_idx_codex_01",
+    account: "demo-codex-01@example.invalid",
+    label: "Codex Plus #1",
+    accountId: "acct_demo_codex_01",
+    planType: "plus",
+    endpoint: "/v1/responses",
+    executorType: "codex_oauth",
+    userAgent: "CodexCLI/0.9.4"
+  },
+  {
+    authFile: "codex-team-demo-02.json",
+    provider: "codex",
+    authIndex: "auth_idx_codex_02",
+    account: "demo-codex-02@example.invalid",
+    label: "Codex Team #2",
+    accountId: "acct_demo_codex_02",
+    planType: "team",
+    endpoint: "/v1/responses",
+    executorType: "codex_oauth",
+    userAgent: "CodexCLI/0.9.4"
+  },
+  {
+    authFile: "gemini-cli-demo-01.json",
+    provider: "gemini-cli",
+    authIndex: "auth_idx_gemini_01",
+    account: "demo-gemini-01@example.invalid",
+    label: "Gemini CLI #1",
+    projectId: "acme-staging-ai-01",
+    planType: "code_assist",
+    endpoint: "/v1beta/models/generateContent",
+    executorType: "gemini_cli",
+    userAgent: "GeminiCLI/1.4.2"
+  },
+  {
+    authFile: "antigravity-demo-01.json",
+    provider: "antigravity",
+    authIndex: "auth_idx_ag_01",
+    account: "demo-antigravity-01@example.invalid",
+    label: "Antigravity #1",
+    projectId: "acme-ag-sandbox-01",
+    planType: "pro",
+    endpoint: "/v1internal/models:generateContent",
+    executorType: "antigravity_bridge",
+    userAgent: "Antigravity/1.12.0"
+  },
+  {
+    authFile: "qwen-demo-01.json",
+    provider: "qwen",
+    authIndex: "auth_idx_qwen_01",
+    account: "demo-qwen-01@example.invalid",
+    label: "Qwen Portal #1",
+    accountId: "qwen_demo_01",
+    planType: "free",
+    endpoint: "/v1/chat/completions",
+    executorType: "qwen_oauth",
+    userAgent: "OpenAI-SDK-Node/4.85.0"
+  },
+  {
+    authFile: "kimi-demo-01.json",
+    provider: "kimi",
+    authIndex: "auth_idx_kimi_01",
+    account: "demo-kimi-01@example.invalid",
+    label: "Kimi Staging #1",
+    accountId: "kimi_demo_01",
+    planType: "plus",
+    endpoint: "/v1/chat/completions",
+    executorType: "kimi_oauth",
+    userAgent: "OpenAI-SDK-Node/4.85.0"
+  }
+], sr = [
+  {
+    model: "claude-sonnet-4-5",
+    credIndices: [0, 1],
+    baseInput: 18500,
+    baseOutput: 2100,
+    cacheRatio: 0.58,
+    reasoningRatio: 0.14,
+    baseLatencyMs: 2350,
+    baseTtftMs: 420,
+    weight: 26
+  },
+  {
+    model: "claude-opus-4-1",
+    credIndices: [0, 1],
+    baseInput: 24e3,
+    baseOutput: 3400,
+    cacheRatio: 0.52,
+    reasoningRatio: 0.24,
+    baseLatencyMs: 4150,
+    baseTtftMs: 680,
+    weight: 10
+  },
+  {
+    model: "claude-haiku-4-5",
+    credIndices: [1],
+    baseInput: 6200,
+    baseOutput: 820,
+    cacheRatio: 0.44,
+    reasoningRatio: 0,
+    baseLatencyMs: 890,
+    baseTtftMs: 190,
+    weight: 8
+  },
+  {
+    model: "gpt-5.4",
+    credIndices: [2, 3],
+    baseInput: 16200,
+    baseOutput: 2400,
+    cacheRatio: 0.48,
+    reasoningRatio: 0.28,
+    baseLatencyMs: 2780,
+    baseTtftMs: 460,
+    weight: 20
+  },
+  {
+    model: "gpt-5.3-codex",
+    credIndices: [2, 3],
+    baseInput: 21400,
+    baseOutput: 2900,
+    cacheRatio: 0.62,
+    reasoningRatio: 0.32,
+    baseLatencyMs: 3120,
+    baseTtftMs: 510,
+    weight: 16
+  },
+  {
+    model: "gemini-2.5-pro",
+    credIndices: [4, 5],
+    baseInput: 28e3,
+    baseOutput: 2600,
+    cacheRatio: 0.41,
+    reasoningRatio: 0.22,
+    baseLatencyMs: 3480,
+    baseTtftMs: 590,
+    weight: 11
+  },
+  {
+    model: "gemini-2.5-flash",
+    credIndices: [4, 5],
+    baseInput: 9800,
+    baseOutput: 1150,
+    cacheRatio: 0.35,
+    reasoningRatio: 0.08,
+    baseLatencyMs: 1040,
+    baseTtftMs: 220,
+    weight: 9
+  },
+  {
+    model: "qwen3-coder-plus",
+    credIndices: [6],
+    baseInput: 11e3,
+    baseOutput: 1550,
+    cacheRatio: 0.25,
+    reasoningRatio: 0.1,
+    baseLatencyMs: 1780,
+    baseTtftMs: 340,
+    weight: 4
+  },
+  {
+    model: "deepseek-reasoner",
+    credIndices: [7],
+    baseInput: 12800,
+    baseOutput: 1900,
+    cacheRatio: 0.3,
+    reasoningRatio: 0.42,
+    baseLatencyMs: 2950,
+    baseTtftMs: 540,
+    weight: 4
+  }
+];
+function gs(t) {
+  const e = t - 4 * J, a = t - 2 * Y;
+  return {
+    "claude-sonnet-4-5": {
+      prompt: 3,
+      completion: 15,
+      cache: 0.3,
+      cacheRead: 0.3,
+      cacheCreation: 3.75,
+      promptConfigured: !0,
+      completionConfigured: !0,
+      cacheReadConfigured: !0,
+      cacheCreationConfigured: !0,
+      source: "models.dev",
+      sourceModelId: "anthropic/claude-sonnet-4-5",
+      contextTiers: [
+        {
+          thresholdTokens: 2e5,
+          prompt: 6,
+          completion: 22.5,
+          cache: 0.6,
+          cacheRead: 0.6,
+          cacheCreation: 7.5
+        }
+      ],
+      updatedAtMs: e,
+      syncedAtMs: e
+    },
+    "claude-opus-4-1": {
+      prompt: 15,
+      completion: 75,
+      cache: 1.5,
+      cacheRead: 1.5,
+      cacheCreation: 18.75,
+      promptConfigured: !0,
+      completionConfigured: !0,
+      cacheReadConfigured: !0,
+      cacheCreationConfigured: !0,
+      source: "models.dev",
+      sourceModelId: "anthropic/claude-opus-4-1",
+      updatedAtMs: e,
+      syncedAtMs: e
+    },
+    "claude-haiku-4-5": {
+      prompt: 1,
+      completion: 5,
+      cache: 0.1,
+      cacheRead: 0.1,
+      cacheCreation: 1.25,
+      promptConfigured: !0,
+      completionConfigured: !0,
+      cacheReadConfigured: !0,
+      cacheCreationConfigured: !0,
+      source: "models.dev",
+      sourceModelId: "anthropic/claude-haiku-4-5",
+      updatedAtMs: e,
+      syncedAtMs: e
+    },
+    "gpt-5.4": {
+      prompt: 2.5,
+      completion: 15,
+      cache: 0.25,
+      cacheRead: 0.25,
+      cacheCreation: 0,
+      promptConfigured: !0,
+      completionConfigured: !0,
+      cacheReadConfigured: !0,
+      cacheCreationConfigured: !1,
+      source: "models.dev",
+      sourceModelId: "openai/gpt-5.4",
+      serviceTiers: [
+        {
+          mode: "responses",
+          serviceTier: "priority",
+          prompt: 5,
+          completion: 30,
+          cache: 0.5,
+          cacheRead: 0.5,
+          promptConfigured: !0,
+          completionConfigured: !0
+        }
+      ],
+      updatedAtMs: e,
+      syncedAtMs: e
+    },
+    "gpt-5.3-codex": {
+      prompt: 1.75,
+      completion: 14,
+      cache: 0.175,
+      cacheRead: 0.175,
+      cacheCreation: 0,
+      promptConfigured: !0,
+      completionConfigured: !0,
+      cacheReadConfigured: !0,
+      cacheCreationConfigured: !1,
+      source: "models.dev",
+      sourceModelId: "openai/gpt-5.3-codex",
+      updatedAtMs: e,
+      syncedAtMs: e
+    },
+    "gpt-5": {
+      prompt: 1.25,
+      completion: 10,
+      cache: 0.125,
+      cacheRead: 0.125,
+      cacheCreation: 0,
+      promptConfigured: !0,
+      completionConfigured: !0,
+      cacheReadConfigured: !0,
+      cacheCreationConfigured: !1,
+      source: "litellm",
+      sourceModelId: "gpt-5",
+      updatedAtMs: e,
+      syncedAtMs: e
+    },
+    "gpt-5-mini": {
+      prompt: 0.25,
+      completion: 2,
+      cache: 0.025,
+      cacheRead: 0.025,
+      cacheCreation: 0,
+      promptConfigured: !0,
+      completionConfigured: !0,
+      cacheReadConfigured: !0,
+      cacheCreationConfigured: !1,
+      source: "litellm",
+      sourceModelId: "gpt-5-mini",
+      updatedAtMs: e,
+      syncedAtMs: e
+    },
+    "gemini-2.5-pro": {
+      prompt: 1.25,
+      completion: 10,
+      cache: 0.125,
+      cacheRead: 0.125,
+      cacheCreation: 0,
+      promptConfigured: !0,
+      completionConfigured: !0,
+      cacheReadConfigured: !0,
+      cacheCreationConfigured: !1,
+      source: "models.dev",
+      sourceModelId: "google/gemini-2.5-pro",
+      contextTiers: [
+        {
+          thresholdTokens: 2e5,
+          prompt: 2.5,
+          completion: 15,
+          cache: 0.25,
+          cacheRead: 0.25
+        }
+      ],
+      updatedAtMs: e,
+      syncedAtMs: e
+    },
+    "gemini-2.5-flash": {
+      prompt: 0.3,
+      completion: 2.5,
+      cache: 0.03,
+      cacheRead: 0.03,
+      cacheCreation: 0,
+      promptConfigured: !0,
+      completionConfigured: !0,
+      cacheReadConfigured: !0,
+      cacheCreationConfigured: !1,
+      source: "models.dev",
+      sourceModelId: "google/gemini-2.5-flash",
+      updatedAtMs: e,
+      syncedAtMs: e
+    },
+    "gemini-2.5-flash-lite": {
+      prompt: 0.1,
+      completion: 0.4,
+      cache: 0.01,
+      cacheRead: 0.01,
+      cacheCreation: 0,
+      promptConfigured: !0,
+      completionConfigured: !0,
+      cacheReadConfigured: !0,
+      cacheCreationConfigured: !1,
+      source: "litellm",
+      sourceModelId: "gemini-2.5-flash-lite",
+      updatedAtMs: e,
+      syncedAtMs: e
+    },
+    "deepseek-chat": {
+      prompt: 0.27,
+      completion: 1.1,
+      cache: 0.07,
+      cacheRead: 0.07,
+      cacheCreation: 0,
+      promptConfigured: !0,
+      completionConfigured: !0,
+      cacheReadConfigured: !0,
+      cacheCreationConfigured: !1,
+      source: "openrouter",
+      sourceModelId: "deepseek/deepseek-chat",
+      updatedAtMs: e,
+      syncedAtMs: e
+    },
+    "deepseek-reasoner": {
+      prompt: 0.55,
+      completion: 2.19,
+      cache: 0.14,
+      cacheRead: 0.14,
+      cacheCreation: 0,
+      promptConfigured: !0,
+      completionConfigured: !0,
+      cacheReadConfigured: !0,
+      cacheCreationConfigured: !1,
+      source: "openrouter",
+      sourceModelId: "deepseek/deepseek-reasoner",
+      updatedAtMs: e,
+      syncedAtMs: e
+    },
+    "qwen3-coder-plus": {
+      prompt: 0.85,
+      completion: 3.4,
+      cache: 0.17,
+      cacheRead: 0.17,
+      cacheCreation: 0,
+      promptConfigured: !0,
+      completionConfigured: !0,
+      cacheReadConfigured: !0,
+      cacheCreationConfigured: !1,
+      source: "manual",
+      sourceModelId: "qwen/qwen3-coder-plus",
+      updatedAtMs: a
+    },
+    "kimi-k2-thinking": {
+      prompt: 0.6,
+      completion: 2.5,
+      cache: 0.15,
+      cacheRead: 0.15,
+      cacheCreation: 0,
+      promptConfigured: !0,
+      completionConfigured: !0,
+      cacheReadConfigured: !0,
+      cacheCreationConfigured: !1,
+      source: "manual",
+      sourceModelId: "moonshotai/kimi-k2-thinking",
+      updatedAtMs: a
+    }
+  };
+}
+const sd = {
+  "qwen3-max": {
+    prompt: 1.2,
+    completion: 6,
+    cache: 0.24,
+    cacheRead: 0.24,
+    cacheCreation: 0,
+    promptConfigured: !0,
+    completionConfigured: !0,
+    cacheReadConfigured: !0,
+    cacheCreationConfigured: !1,
+    source: "models.dev",
+    sourceModelId: "qwen/qwen3-max"
+  },
+  "gpt-5.4-mini": {
+    prompt: 0.75,
+    completion: 4.5,
+    cache: 0.075,
+    cacheRead: 0.075,
+    cacheCreation: 0,
+    promptConfigured: !0,
+    completionConfigured: !0,
+    cacheReadConfigured: !0,
+    cacheCreationConfigured: !1,
+    source: "models.dev",
+    sourceModelId: "openai/gpt-5.4-mini"
+  }
+};
+function re(t, e) {
+  const a = e[t.model] ?? e[t.resolved_model];
+  if (!a) return 0;
+  let s = a.prompt, n = a.completion, r = a.cache, o = a.cacheRead ?? a.cache, i = a.cacheCreation ?? 0;
+  if (t.service_tier && Array.isArray(a.serviceTiers)) {
+    const d = a.serviceTiers.find(
+      (p) => p.serviceTier.toLowerCase() === t.service_tier?.toLowerCase()
+    );
+    d && (typeof d.prompt == "number" && (s = d.prompt), typeof d.completion == "number" && (n = d.completion), typeof d.cache == "number" && (r = d.cache), typeof d.cacheRead == "number" && (o = d.cacheRead), typeof d.cacheCreation == "number" && (i = d.cacheCreation));
+  }
+  if (Array.isArray(a.contextTiers) && a.contextTiers.length > 0) {
+    const p = [...a.contextTiers].sort(
+      (h, _) => _.thresholdTokens - h.thresholdTokens
+    ).find((h) => t.input_tokens > h.thresholdTokens);
+    p && (typeof p.prompt == "number" && (s = p.prompt), typeof p.completion == "number" && (n = p.completion), typeof p.cache == "number" && (r = p.cache), typeof p.cacheRead == "number" && (o = p.cacheRead), typeof p.cacheCreation == "number" && (i = p.cacheCreation));
+  }
+  const l = t.cached_tokens + t.cache_read_tokens, u = Math.max(t.input_tokens - l - t.cache_creation_tokens, 0) / 1e6 * s + t.cached_tokens / 1e6 * r + t.cache_read_tokens / 1e6 * o + t.cache_creation_tokens / 1e6 * i + t.output_tokens / 1e6 * n;
+  return Number.isFinite(u) ? u : 0;
+}
+function nr(t, e) {
+  const a = t.reduce((n, r) => n + r.weight, 0);
+  let s = e() * a;
+  for (let n = 0; n < t.length; n += 1)
+    if (s -= t[n].weight, s <= 0) return n;
+  return 0;
+}
+function nd(t) {
+  const e = Os(20261130), a = [], s = [1.2, 2.5, 4.1, 6, 8.4, 10.7, 13.3, 15.8, 18.2, 21.5, 24.1, 27.4];
+  for (const o of s)
+    a.push(Math.round(o * ce));
+  for (let o = 0; o < 53; o += 1) {
+    const i = 32 + o * 26 + Math.floor(e() * 14);
+    i < 1440 && a.push(i * ce);
+  }
+  for (let o = 1; o <= 29; o += 1) {
+    const i = o <= 6 ? 6 : 4;
+    for (let l = 0; l < i; l += 1) {
+      const c = Math.floor(e() * 23), u = Math.floor(e() * 59);
+      a.push(o * Y - c * J - u * ce);
+    }
+  }
+  for (let o = 0; o < 12; o += 1) {
+    const i = 31 + o % 5, l = o * 5 % 24;
+    a.push(i * Y + l * J);
+  }
+  a.sort((o, i) => i - o);
+  const n = [
+    {
+      status: 429,
+      kind: "rate_limit",
+      code: "rate_limit_error",
+      summary: "HTTP 429: Organization TPM rate limit reached; retry scheduled after backoff",
+      usedPercent: 94
+    },
+    {
+      status: 429,
+      kind: "quota_exhausted",
+      code: "usage_limit_reached",
+      summary: "HTTP 429: Primary 5-hour quota window exhausted (resets in 42m)",
+      usedPercent: 100
+    },
+    {
+      status: 502,
+      kind: "upstream_error",
+      code: "bad_gateway",
+      summary: "HTTP 502: Upstream gateway reset connection during streaming response",
+      usedPercent: 61
+    },
+    {
+      status: 401,
+      kind: "auth_invalid",
+      code: "token_expired",
+      summary: "HTTP 401: OAuth refresh token expired or revoked by upstream",
+      usedPercent: 18
+    },
+    {
+      status: 504,
+      kind: "timeout",
+      code: "gateway_timeout",
+      summary: "HTTP 504: Upstream model exceeded 60s time-to-first-token threshold",
+      usedPercent: 48
+    }
+  ], r = [];
+  for (let o = 0; o < a.length; o += 1) {
+    const i = o + 1, l = t - a[o], c = a[o] <= 24 * J;
+    let u = nr(sr, e);
+    const d = o === a.length - 4 || o === a.length - 11 || o === a.length - 23 || o === a.length - 41 || o < a.length - 45 && o % 17 === 3;
+    o === a.length - 4 && (u = 4), o === a.length - 11 && (u = 1), o === a.length - 23 && (u = 5), o === a.length - 41 && (u = 8);
+    const p = sr[u], h = o === a.length - 4 ? 3 : p.credIndices[Math.floor(e() * p.credIndices.length)], _ = ga[h], C = $t[nr($t, e)], y = 0.6 + e() * 0.9, f = Math.round(d ? 1200 + e() * 1800 : p.baseInput * y), b = d ? 0 : Math.round(p.baseOutput * y), x = d ? 0 : Math.round(b * p.reasoningRatio * (0.7 + e() * 0.6)), g = _.provider === "claude", P = d ? 0 : Math.round(f * p.cacheRatio * (0.7 + e() * 0.5)), R = g ? Math.min(P, Math.floor(f * 0.85)) : 0, L = g && !d && e() > 0.55 ? Math.round(f * 0.12) : 0, D = g ? 0 : Math.min(P, Math.floor(f * 0.85)), z = Math.max(
+      f,
+      D + R + L + 250
+    ), $ = z + b + x, X = Math.round(p.baseLatencyMs * (0.65 + e() * 0.85)), H = d ? null : Math.min(X - 80, Math.round(p.baseTtftMs * (0.7 + e() * 0.7))), G = d ? o === a.length - 4 ? n[1] : o === a.length - 11 ? n[0] : o === a.length - 23 ? n[2] : o === a.length - 41 ? n[3] : n[o % n.length] : null, ue = i.toString(16).padStart(4, "0"), se = `req_demo_${_.provider.replace(/[^a-z0-9]/g, "")}_${ue}`, tt = G ? G.usedPercent : _.provider === "codex" ? Math.min(92, Math.round(28 + e() * 54)) : _.provider === "claude" ? Math.min(86, Math.round(18 + e() * 58)) : Math.min(72, Math.round(12 + e() * 48)), at = l + (_.provider === "codex" ? 3 * J : 5 * J), Wt = c || d || e() > 0.45 ? {
+      quota: {
+        plan_type: _.planType,
+        active_limit: _.provider === "codex" ? "primary_5h" : "session_window",
+        summary_window_kind: "primary",
+        summary_window_source: "response_header",
+        used_percent: tt,
+        recover_at_ms: G?.status === 429 ? at : void 0,
+        primary: {
+          used_percent: tt,
+          reset_at_ms: at,
+          reset_after_seconds: Math.round((at - l) / 1e3),
+          window_minutes: _.provider === "codex" ? 300 : 1440
+        },
+        secondary: _.provider === "codex" ? {
+          used_percent: Math.min(78, Math.round(tt * 0.65)),
+          reset_at_ms: l + 5 * Y,
+          window_minutes: 10080
+        } : void 0
+      },
+      ...G ? {
+        errors: {
+          kind: G.kind,
+          code: G.code,
+          retry_after_seconds: G.status === 429 ? 180 : 15,
+          retry_after_recover_at_ms: G.status === 429 ? l + 18e4 : l + 15e3,
+          should_retry: G.status !== 401
+        }
+      } : {},
+      trace: {
+        primary_trace_id: se,
+        request_id: se,
+        cf_ray: `8f${ue}01a-SJC`
+      },
+      routing: {
+        server: "cpamp-edge/2.0",
+        served_by: "gateway-sjc-01",
+        cf_cache_status: "DYNAMIC"
+      },
+      rate_limit: {
+        requests: {
+          limit: 1200,
+          remaining: G?.status === 429 ? 0 : Math.max(12, 1180 - i % 240)
+        },
+        tokens: {
+          limit: 4e5,
+          remaining: G?.status === 429 ? 0 : Math.max(8e3, 38e4 - i % 90 * 3500)
+        }
+      },
+      data_policy: {
+        retention_mode: "zero_retention",
+        zero_retention: !0
+      }
+    } : void 0, Ft = p.model === "gpt-5.4" && i % 5 === 0 ? "priority" : void 0, Ht = ee(`demo-event:${i}:${_.authFile}:${p.model}:${l}`);
+    r.push({
+      id: i,
+      request_id: se,
+      event_hash: Ht,
+      timestamp_ms: l,
+      model: p.model,
+      analytics_model: p.model,
+      requested_model: p.model,
+      resolved_model: p.model,
+      endpoint: _.endpoint,
+      method: "POST",
+      path: _.endpoint,
+      client_ip: `198.51.100.${10 + i % 80}`,
+      user_agent: _.userAgent,
+      auth_index: _.authIndex,
+      source: _.authFile,
+      source_hash: ee(_.authFile),
+      api_key_hash: C.apiKeyHash,
+      account_snapshot: _.account,
+      auth_label_snapshot: _.label,
+      auth_file_snapshot: _.authFile,
+      auth_provider_snapshot: _.provider,
+      ..._.accountId ? { auth_account_id_snapshot: _.accountId } : {},
+      ..._.projectId ? { auth_project_id_snapshot: _.projectId } : {},
+      ...x > 0 ? { reasoning_effort: "high" } : {},
+      ...Ft ? { service_tier: Ft } : {},
+      executor_type: _.executorType,
+      input_tokens: z,
+      output_tokens: b,
+      cached_tokens: D,
+      cache_read_tokens: R,
+      cache_creation_tokens: L,
+      reasoning_tokens: x,
+      total_tokens: $,
+      latency_ms: X,
+      ttft_ms: H,
+      failed: d,
+      fail_status_code: G ? G.status : null,
+      ...G ? { fail_summary: G.summary } : {},
+      ...Wt ? { response_metadata: Wt } : {},
+      header_quota_recover_at_ms: G?.status === 429 ? at : null,
+      header_quota_used_percent: tt,
+      header_quota_plan_type: _.planType,
+      ...G ? { header_error_kind: G.kind, header_error_code: G.code } : {},
+      header_trace_id: se
+    });
+  }
+  return r;
+}
+function rd(t) {
+  return [
+    {
+      id: 1001,
+      actionType: "reauth",
+      status: "pending",
+      provider: "kimi",
+      authFileName: "kimi-demo-01.json",
+      authIndex: "auth_idx_kimi_01",
+      accountSnapshot: "demo-kimi-01@example.invalid",
+      accountIdSnapshot: "kimi_demo_01",
+      authLabel: "Kimi Staging #1",
+      reasonCode: "auth_token_expired",
+      reason: "Repeated 401 authentication failures: OAuth refresh token expired (5 consecutive errors)",
+      autoDisableEligible: !0,
+      autoDisabledAtMs: t - 45 * ce,
+      lastError: "HTTP 401: invalid_grant / OAuth refresh token expired",
+      evidence: {
+        statusCode: 401,
+        consecutiveFailures: 5,
+        windowMinutes: 15,
+        headerErrorKind: "auth_invalid",
+        headerErrorCode: "token_expired",
+        headerTraceId: "req_demo_kimi_00a1",
+        model: "deepseek-reasoner"
+      },
+      firstSeenAtMs: t - 2 * J,
+      lastSeenAtMs: t - 45 * ce,
+      hitCount: 5,
+      createdAtMs: t - 2 * J,
+      updatedAtMs: t - 45 * ce
+    },
+    {
+      id: 1002,
+      actionType: "delete",
+      status: "pending",
+      provider: "qwen",
+      authFileName: "qwen-demo-01.json",
+      authIndex: "auth_idx_qwen_01",
+      accountSnapshot: "demo-qwen-01@example.invalid",
+      accountIdSnapshot: "qwen_demo_01",
+      authLabel: "Qwen Portal #1",
+      reasonCode: "account_suspended",
+      reason: "Repeated 403 permission_denied responses; credential auto-disabled by policy",
+      autoDisableEligible: !0,
+      autoDisabledAtMs: t - 3 * J,
+      lastError: "HTTP 403: workspace access suspended on upstream portal",
+      evidence: {
+        statusCode: 403,
+        consecutiveFailures: 4,
+        windowMinutes: 30,
+        headerErrorKind: "permission_denied",
+        headerErrorCode: "account_suspended",
+        headerTraceId: "req_demo_qwen_00b2",
+        model: "qwen3-coder-plus"
+      },
+      firstSeenAtMs: t - 5 * J,
+      lastSeenAtMs: t - 3 * J,
+      hitCount: 4,
+      createdAtMs: t - 5 * J,
+      updatedAtMs: t - 3 * J
+    },
+    {
+      id: 1003,
+      actionType: "review",
+      status: "pending",
+      provider: "codex",
+      authFileName: "codex-team-demo-02.json",
+      authIndex: "auth_idx_codex_02",
+      accountSnapshot: "demo-codex-02@example.invalid",
+      accountIdSnapshot: "acct_demo_codex_02",
+      authLabel: "Codex Team #2",
+      reasonCode: "quota_exhausted",
+      reason: "Primary 5-hour quota window hit 100% with repeated 429 usage_limit_reached rejections",
+      autoDisableEligible: !1,
+      lastError: "HTTP 429: usage_limit_reached (resets in 42m)",
+      evidence: {
+        statusCode: 429,
+        consecutiveFailures: 3,
+        windowMinutes: 20,
+        headerErrorKind: "quota_exhausted",
+        headerErrorCode: "usage_limit_reached",
+        headerTraceId: "req_demo_codex_00c3",
+        headerQuotaUsedPercent: 100,
+        model: "gpt-5.3-codex"
+      },
+      firstSeenAtMs: t - 90 * ce,
+      lastSeenAtMs: t - 14 * ce,
+      hitCount: 7,
+      createdAtMs: t - 90 * ce,
+      updatedAtMs: t - 14 * ce
+    },
+    {
+      id: 1004,
+      actionType: "review",
+      status: "ignored",
+      provider: "antigravity",
+      authFileName: "antigravity-demo-01.json",
+      authIndex: "auth_idx_ag_01",
+      accountSnapshot: "demo-antigravity-01@example.invalid",
+      authLabel: "Antigravity #1",
+      reasonCode: "upstream_transient_502",
+      reason: "Transient 502 bad_gateway burst during upstream edge rollout; stabilized automatically",
+      autoDisableEligible: !1,
+      lastError: "HTTP 502: bad_gateway upstream reset",
+      evidence: {
+        statusCode: 502,
+        consecutiveFailures: 2,
+        windowMinutes: 10,
+        headerErrorKind: "upstream_error",
+        headerErrorCode: "bad_gateway",
+        headerTraceId: "req_demo_antigravity_00d4",
+        model: "gemini-2.5-pro"
+      },
+      firstSeenAtMs: t - 18 * J,
+      lastSeenAtMs: t - 17 * J,
+      hitCount: 2,
+      createdAtMs: t - 18 * J,
+      updatedAtMs: t - 16 * J
+    },
+    {
+      id: 1005,
+      actionType: "review",
+      status: "disabled",
+      provider: "claude",
+      authFileName: "claude-pro-demo-01.json",
+      authIndex: "auth_idx_claude_01",
+      accountSnapshot: "demo-claude-pro-01@example.invalid",
+      accountIdSnapshot: "org_demo_claude_01",
+      authLabel: "Claude Pro #1",
+      reasonCode: "rate_limit_spike",
+      reason: "Burst of 429 rate_limit_error events on claude-opus-4-1 temporarily disabled account slot",
+      autoDisableEligible: !0,
+      autoDisabledAtMs: t - 6 * J,
+      lastError: "HTTP 429: rate_limit_error: organization TPM limit exceeded",
+      evidence: {
+        statusCode: 429,
+        consecutiveFailures: 4,
+        windowMinutes: 15,
+        headerErrorKind: "rate_limit",
+        headerErrorCode: "rate_limit_error",
+        headerTraceId: "req_demo_claude_00e5",
+        model: "claude-opus-4-1"
+      },
+      firstSeenAtMs: t - 7 * J,
+      lastSeenAtMs: t - 6 * J,
+      hitCount: 4,
+      createdAtMs: t - 7 * J,
+      updatedAtMs: t - 6 * J
+    },
+    {
+      id: 1006,
+      actionType: "reauth",
+      status: "resolved",
+      provider: "gemini-cli",
+      authFileName: "gemini-cli-demo-01.json",
+      authIndex: "auth_idx_gemini_01",
+      accountSnapshot: "demo-gemini-01@example.invalid",
+      authLabel: "Gemini CLI #1",
+      reasonCode: "quota_window_cooldown",
+      reason: "Daily RPD quota cap cleared after scheduled midnight cycle reset",
+      autoDisableEligible: !1,
+      lastError: "HTTP 429: RESOURCE_EXHAUSTED on gemini-2.5-pro",
+      evidence: {
+        statusCode: 429,
+        consecutiveFailures: 3,
+        windowMinutes: 15,
+        headerErrorKind: "quota_exhausted",
+        headerErrorCode: "RESOURCE_EXHAUSTED",
+        headerTraceId: "req_demo_geminicli_00f6",
+        model: "gemini-2.5-pro"
+      },
+      firstSeenAtMs: t - 2 * Y,
+      lastSeenAtMs: t - 1 * Y,
+      hitCount: 3,
+      createdAtMs: t - 2 * Y,
+      updatedAtMs: t - 20 * J
+    }
+  ];
+}
+function od(t) {
+  const e = "arc_demo_retention_001", a = t - 18 * Y, s = "arc_demo_manual_002", n = t - 2 * Y;
+  return [
+    {
+      run: {
+        id: e,
+        mode: "retention",
+        status: "completed",
+        cutoff_timestamp_ms: t - 36 * Y,
+        target_event_id: 142,
+        event_count: 142,
+        estimated_bytes: 284e3,
+        last_archived_event_id: 142,
+        archived_event_count: 142,
+        archived_uncompressed_bytes: 279420,
+        archived_compressed_bytes: 58110,
+        last_deleted_event_id: 142,
+        deleted_event_count: 142,
+        created_at_ms: a,
+        updated_at_ms: a + 42e3,
+        started_at_ms: a + 1200,
+        archived_at_ms: a + 18400,
+        verified_at_ms: a + 24900,
+        delete_started_at_ms: a + 27e3,
+        completed_at_ms: a + 42e3,
+        has_error: !1
+      },
+      segments: [
+        {
+          run_id: e,
+          sequence: 1,
+          status: "verified",
+          first_event_id: 1,
+          last_event_id: 142,
+          min_timestamp_ms: t - 65 * Y,
+          max_timestamp_ms: t - 36 * Y,
+          event_count: 142,
+          uncompressed_bytes: 279420,
+          compressed_bytes: 58110,
+          created_at_ms: a + 18400,
+          verified_at_ms: a + 24900
+        }
+      ]
+    },
+    {
+      run: {
+        id: s,
+        mode: "manual",
+        status: "verified",
+        cutoff_timestamp_ms: t - 30 * Y,
+        target_event_id: 12,
+        event_count: 12,
+        estimated_bytes: 24600,
+        last_archived_event_id: 12,
+        archived_event_count: 12,
+        archived_uncompressed_bytes: 23880,
+        archived_compressed_bytes: 6240,
+        last_deleted_event_id: 0,
+        deleted_event_count: 0,
+        created_at_ms: n,
+        updated_at_ms: n + 9500,
+        started_at_ms: n + 800,
+        archived_at_ms: n + 6200,
+        verified_at_ms: n + 9500,
+        has_error: !1
+      },
+      segments: [
+        {
+          run_id: s,
+          sequence: 1,
+          status: "verified",
+          first_event_id: 1,
+          last_event_id: 12,
+          min_timestamp_ms: t - 35 * Y,
+          max_timestamp_ms: t - 30 * Y,
+          event_count: 12,
+          uncompressed_bytes: 23880,
+          compressed_bytes: 6240,
+          created_at_ms: n + 6200,
+          verified_at_ms: n + 9500
+        }
+      ]
+    }
+  ];
+}
+function id(t) {
+  const e = t - 5 * Y;
+  return [
+    {
+      id: "imp_demo_backfill_001",
+      filename: "cpamp-oct-staging-backfill.jsonl",
+      status: "completed",
+      size_bytes: 148240,
+      received_bytes: 148240,
+      received_prefix_sha256: ee("cpamp-oct-staging-backfill.jsonl"),
+      chunk_size_bytes: 1048576,
+      created_at_ms: e,
+      updated_at_ms: e + 12400,
+      expires_at_ms: e + Y,
+      retryable: !1,
+      has_error: !1,
+      result: {
+        format: "jsonl",
+        added: 142,
+        skipped: 4,
+        total: 146,
+        failed: 0,
+        unsupported: 0,
+        warnings: []
+      },
+      chunksText: ""
+    }
+  ];
+}
+function Oo() {
+  const t = T(), e = nd(t), a = (e[e.length - 1]?.id ?? 0) + 1;
+  return {
+    events: e,
+    nextEventId: a,
+    modelPrices: gs(t),
+    apiKeyAliases: $t.map((s, n) => ({
+      apiKeyHash: s.apiKeyHash,
+      alias: s.alias,
+      updatedAtMs: t - (n + 1) * Y,
+      apiKeyId: s.apiKeyId,
+      maskedPreview: s.maskedPreview,
+      origin: s.origin,
+      lifecycle: s.lifecycle
+    })),
+    candidates: rd(t),
+    archives: od(t),
+    importSessions: id(t),
+    archivedEventCount: 154,
+    deletedEventCount: 142,
+    aggregateRebuiltAtMs: t - 15 * ce,
+    migrationUpdatedAtMs: t - 6 * J
+  };
+}
+let S = Oo();
+function cd() {
+  S = Oo();
+}
+function Aa() {
+  const t = /* @__PURE__ */ new Map();
+  for (const e of S.apiKeyAliases)
+    t.set(e.apiKeyHash.toLowerCase(), e);
+  return t;
+}
+function K(t, e) {
+  return e > 0 ? t / e : 0;
+}
+function ya(t, e) {
+  if (t.length === 0) return null;
+  const a = [...t].sort((n, r) => n - r), s = Math.min(a.length - 1, Math.max(0, Math.ceil(e / 100 * a.length) - 1));
+  return a[s];
+}
+function Ds(t) {
+  return {
+    hitTokens: Math.max(0, t.cached_tokens) + Math.max(0, t.cache_read_tokens),
+    inputTokens: Math.max(0, t.input_tokens)
+  };
+}
+function Pa(t) {
+  return `credential:${t.auth_provider_snapshot}:${t.auth_file_snapshot || t.auth_index}`;
+}
+function he(t) {
+  if (!Array.isArray(t) || t.length === 0) return null;
+  const e = t.map((a) => String(a).trim().toLowerCase()).filter(Boolean);
+  return e.length > 0 ? new Set(e) : null;
+}
+function $s(t, e, a, s) {
+  if (e) {
+    const o = he(e.models);
+    if (o && !o.has(t.model.toLowerCase()) && !o.has(t.analytics_model.toLowerCase()) && !o.has(t.resolved_model.toLowerCase()))
+      return !1;
+    const i = he(e.providers);
+    if (i && !i.has(t.auth_provider_snapshot.toLowerCase()))
+      return !1;
+    const l = he(e.accounts);
+    if (l && ![
+      t.account_snapshot,
+      t.auth_label_snapshot,
+      t.source,
+      `monitoring-account:${t.auth_provider_snapshot}:${t.account_snapshot || t.auth_index}`
+    ].map((P) => P.toLowerCase()).some((P) => l.has(P)))
+      return !1;
+    const c = he(e.credential_ids);
+    if (c && ![
+      Pa(t),
+      t.auth_file_snapshot,
+      t.auth_index
+    ].map((P) => P.toLowerCase()).some((P) => c.has(P)))
+      return !1;
+    const u = he(e.auth_files);
+    if (u && !u.has(t.auth_file_snapshot.toLowerCase()) && !u.has(t.source.toLowerCase()))
+      return !1;
+    const d = he(e.auth_indices);
+    if (d && !d.has(t.auth_index.toLowerCase()))
+      return !1;
+    const p = he(e.api_key_hashes);
+    if (p && !p.has(t.api_key_hash.toLowerCase()))
+      return !1;
+    const h = he(e.source_hashes);
+    if (h && !h.has(t.source_hash.toLowerCase()))
+      return !1;
+    const _ = he(e.project_ids);
+    if (_ && !_.has((t.auth_project_id_snapshot ?? "").toLowerCase()))
+      return !1;
+    const C = he(e.request_types);
+    if (C && !C.has(t.endpoint.toLowerCase()))
+      return !1;
+    const y = he(e.header_error_kinds);
+    if (y && !y.has((t.header_error_kind ?? "").toLowerCase()))
+      return !1;
+    const f = he(e.header_error_codes);
+    if (f && !f.has((t.header_error_code ?? "").toLowerCase()))
+      return !1;
+    const b = he(e.header_quota_plans);
+    if (b && !b.has((t.header_quota_plan_type ?? "").toLowerCase()))
+      return !1;
+    const x = he(e.header_trace_ids);
+    if (x && !x.has((t.header_trace_id ?? "").toLowerCase()) || e.failed_only === !0 && !t.failed || e.include_failed === !1 && t.failed || typeof e.min_latency_ms == "number" && e.min_latency_ms > 0 && (t.latency_ms === null || t.latency_ms < e.min_latency_ms))
+      return !1;
+    if (e.cache_status === "hit") {
+      if (t.cached_tokens + t.cache_read_tokens <= 0) return !1;
+    } else if (e.cache_status === "miss" && t.cached_tokens + t.cache_read_tokens > 0)
+      return !1;
+  }
+  const n = s?.trim().toLowerCase();
+  if (n && !t.api_key_hash.toLowerCase().includes(n))
+    return !1;
+  const r = a?.trim().toLowerCase();
+  if (r) {
+    const o = Aa().get(t.api_key_hash.toLowerCase());
+    if (![
+      t.request_id,
+      t.event_hash,
+      t.model,
+      t.endpoint,
+      t.auth_index,
+      t.source,
+      t.account_snapshot,
+      t.auth_label_snapshot,
+      t.auth_file_snapshot,
+      t.auth_provider_snapshot,
+      t.auth_project_id_snapshot,
+      t.api_key_hash,
+      o?.alias,
+      o?.maskedPreview,
+      t.fail_summary,
+      t.header_error_kind,
+      t.header_error_code,
+      t.header_trace_id
+    ].filter(Boolean).join(" ").toLowerCase().includes(r)) return !1;
+  }
+  return !0;
+}
+function Ns(t, e) {
+  const a = new Date(t);
+  if (e)
+    try {
+      const n = new Intl.DateTimeFormat("en-US", {
+        timeZone: e,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        hourCycle: "h23",
+        weekday: "short"
+      }).formatToParts(a), r = {};
+      for (const i of n)
+        r[i.type] = i.value;
+      const o = {
+        Sun: 0,
+        Mon: 1,
+        Tue: 2,
+        Wed: 3,
+        Thu: 4,
+        Fri: 5,
+        Sat: 6
+      };
+      return {
+        year: Number(r.year ?? a.getUTCFullYear()),
+        month: Number(r.month ?? a.getUTCMonth() + 1),
+        day: Number(r.day ?? a.getUTCDate()),
+        hour: Number(r.hour ?? a.getUTCHours()) % 24,
+        weekday: o[r.weekday ?? ""] ?? a.getUTCDay()
+      };
+    } catch {
+    }
+  return {
+    year: a.getUTCFullYear(),
+    month: a.getUTCMonth() + 1,
+    day: a.getUTCDate(),
+    hour: a.getUTCHours(),
+    weekday: a.getUTCDay()
+  };
+}
+function Us(t, e, a) {
+  const s = Ns(t, a), n = String(s.month).padStart(2, "0"), r = String(s.day).padStart(2, "0");
+  if (e === "day")
+    return `${n}-${r}`;
+  const o = String(s.hour).padStart(2, "0");
+  return `${n}-${r} ${o}:00`;
+}
+function zo(t, e, a, s, n) {
+  const r = s === "day" ? Y : J, o = Math.floor(e / r) * r, i = Math.floor(Math.max(e, a - 1) / r) * r, l = /* @__PURE__ */ new Map();
+  for (let c = o; c <= i; c += r)
+    l.set(c, {
+      bucket_ms: c,
+      bucket_end_ms: c + r,
+      label: Us(c, s, n),
+      calls: 0,
+      success: 0,
+      failure: 0,
+      input_tokens: 0,
+      output_tokens: 0,
+      cached_tokens: 0,
+      cache_read_tokens: 0,
+      cache_creation_tokens: 0,
+      reasoning_tokens: 0,
+      total_tokens: 0,
+      cost: 0,
+      latencies: [],
+      ttfts: [],
+      cacheHitTokens: 0,
+      cacheInputTokens: 0
+    });
+  for (const c of t) {
+    const u = Math.floor(c.timestamp_ms / r) * r, d = l.get(u);
+    if (!d) continue;
+    d.calls += 1, c.failed ? d.failure += 1 : d.success += 1, d.input_tokens += c.input_tokens, d.output_tokens += c.output_tokens, d.cached_tokens += c.cached_tokens, d.cache_read_tokens += c.cache_read_tokens, d.cache_creation_tokens += c.cache_creation_tokens, d.reasoning_tokens += c.reasoning_tokens, d.total_tokens += c.total_tokens, d.cost += re(c, S.modelPrices), c.latency_ms !== null && d.latencies.push(c.latency_ms), c.ttft_ms !== null && d.ttfts.push(c.ttft_ms);
+    const p = Ds(c);
+    d.cacheHitTokens += p.hitTokens, d.cacheInputTokens += p.inputTokens;
+  }
+  return Array.from(l.values()).map((c) => {
+    const u = c.latencies.length > 0 ? c.latencies.reduce((d, p) => d + p, 0) / c.latencies.length : null;
+    return {
+      bucket_ms: c.bucket_ms,
+      bucket_end_ms: c.bucket_end_ms,
+      label: c.label,
+      calls: c.calls,
+      tokens: c.total_tokens,
+      success: c.success,
+      failure: c.failure,
+      input_tokens: c.input_tokens,
+      output_tokens: c.output_tokens,
+      cached_tokens: c.cached_tokens,
+      cache_read_tokens: c.cache_read_tokens,
+      cache_creation_tokens: c.cache_creation_tokens,
+      cache_hit_rate: Math.min(1, K(c.cacheHitTokens, c.cacheInputTokens)),
+      reasoning_tokens: c.reasoning_tokens,
+      total_tokens: c.total_tokens,
+      cost: c.cost,
+      average_latency_ms: u,
+      p95_latency_ms: ya(c.latencies, 95),
+      p95_ttft_ms: ya(c.ttfts, 95),
+      success_rate: K(c.success, c.calls),
+      failure_rate: K(c.failure, c.calls)
+    };
+  });
+}
+function Ke(t) {
+  const e = /* @__PURE__ */ new Map();
+  for (const a of t) {
+    const s = e.get(a.model) ?? {
+      model: a.model,
+      calls: 0,
+      success_calls: 0,
+      failure_calls: 0,
+      input_tokens: 0,
+      output_tokens: 0,
+      cached_tokens: 0,
+      cache_read_tokens: 0,
+      cache_creation_tokens: 0,
+      cache_hit_tokens: 0,
+      cache_hit_input_tokens: 0,
+      total_tokens: 0,
+      cost: 0,
+      last_seen_ms: 0
+    };
+    s.calls += 1, a.failed ? s.failure_calls += 1 : s.success_calls += 1, s.input_tokens += a.input_tokens, s.output_tokens += a.output_tokens, s.cached_tokens += a.cached_tokens, s.cache_read_tokens += a.cache_read_tokens, s.cache_creation_tokens += a.cache_creation_tokens;
+    const n = Ds(a);
+    s.cache_hit_tokens += n.hitTokens, s.cache_hit_input_tokens += n.inputTokens, s.total_tokens += a.total_tokens, s.cost += re(a, S.modelPrices), s.last_seen_ms = Math.max(s.last_seen_ms, a.timestamp_ms), e.set(a.model, s);
+  }
+  return Array.from(e.values()).map((a) => ({
+    ...a,
+    success_rate: K(a.success_calls, a.calls),
+    cache_hit_rate: Math.min(1, K(a.cache_hit_tokens, a.cache_hit_input_tokens))
+  })).sort((a, s) => s.calls - a.calls || s.cost - a.cost);
+}
+function Rt(t, e, a, s) {
+  let n = 0, r = 0, o = 0, i = 0, l = 0, c = 0, u = 0, d = 0, p = 0, h = 0, _ = 0, C = 0, y = 0, f = 0;
+  const b = [], x = [], g = /* @__PURE__ */ new Set();
+  for (const H of t) {
+    n += 1, H.failed ? o += 1 : r += 1, i += H.input_tokens, l += H.output_tokens, c += H.cached_tokens, u += H.cache_read_tokens, d += H.cache_creation_tokens, p += H.reasoning_tokens, h += H.total_tokens, _ += re(H, S.modelPrices), H.total_tokens === 0 && (C += 1, g.add(H.model)), H.latency_ms !== null && b.push(H.latency_ms), H.ttft_ms !== null && x.push(H.ttft_ms);
+    const G = Ds(H);
+    y += G.hitTokens, f += G.inputTokens;
+  }
+  const P = s - Lo, R = S.events.filter(
+    (H) => H.timestamp_ms >= P && H.timestamp_ms <= s
+  ), L = R.reduce((H, G) => H + G.total_tokens, 0), D = Math.max(1, (a - e) / Y), z = Do(t, 5, 500), $ = z.length, X = z.filter((H) => H.failure > 0).length;
+  return {
+    total_calls: n,
+    success_calls: r,
+    failure_calls: o,
+    success_rate: K(r, n),
+    input_tokens: i,
+    output_tokens: l,
+    cached_tokens: c,
+    cache_read_tokens: u,
+    cache_creation_tokens: d,
+    cache_hit_rate: Math.min(1, K(y, f)),
+    reasoning_tokens: p,
+    total_tokens: h,
+    total_cost: _,
+    average_cost_per_call: K(_, n),
+    average_latency_ms: b.length > 0 ? b.reduce((H, G) => H + G, 0) / b.length : null,
+    p95_latency_ms: ya(b, 95),
+    p95_ttft_ms: ya(x, 95),
+    zero_token_calls: C,
+    rpm_30m: R.length / Dt,
+    tpm_30m: L / Dt,
+    avg_daily_requests: n / D,
+    avg_daily_tokens: h / D,
+    approx_tasks: $,
+    approx_task_failures: X,
+    approx_task_success_rate: $ > 0 ? ($ - X) / $ : 1,
+    zero_token_models: Array.from(g)
+  };
+}
+function Do(t, e = 5, a = 100) {
+  const s = Math.max(1, e) * ce, n = /* @__PURE__ */ new Map();
+  for (const r of t) {
+    const o = Math.floor(r.timestamp_ms / s) * s, i = `${r.auth_index}:${r.api_key_hash.slice(0, 8)}:${o}`, l = n.get(i) ?? {
+      bucket_key: i,
+      total: 0,
+      success: 0,
+      failure: 0,
+      first_ms: r.timestamp_ms,
+      last_ms: r.timestamp_ms,
+      source: r.source,
+      source_hash: r.source_hash,
+      auth_index: r.auth_index,
+      models: /* @__PURE__ */ new Set(),
+      endpoints: /* @__PURE__ */ new Set(),
+      input_tokens: 0,
+      output_tokens: 0,
+      cached_tokens: 0,
+      cache_read_tokens: 0,
+      cache_creation_tokens: 0,
+      total_tokens: 0,
+      latencies: []
+    };
+    l.total += 1, r.failed ? l.failure += 1 : l.success += 1, l.first_ms = Math.min(l.first_ms, r.timestamp_ms), l.last_ms = Math.max(l.last_ms, r.timestamp_ms), l.models.add(r.model), l.endpoints.add(r.endpoint), l.input_tokens += r.input_tokens, l.output_tokens += r.output_tokens, l.cached_tokens += r.cached_tokens, l.cache_read_tokens += r.cache_read_tokens, l.cache_creation_tokens += r.cache_creation_tokens, l.total_tokens += r.total_tokens, r.latency_ms !== null && l.latencies.push(r.latency_ms), n.set(i, l);
+  }
+  return Array.from(n.values()).sort((r, o) => o.last_ms - r.last_ms).slice(0, a).map((r) => ({
+    bucket_key: r.bucket_key,
+    total: r.total,
+    success: r.success,
+    failure: r.failure,
+    first_ms: r.first_ms,
+    last_ms: r.last_ms,
+    source: r.source,
+    source_hash: r.source_hash,
+    auth_index: r.auth_index,
+    models: Array.from(r.models),
+    endpoints: Array.from(r.endpoints),
+    input_tokens: r.input_tokens,
+    output_tokens: r.output_tokens,
+    cached_tokens: r.cached_tokens,
+    cache_read_tokens: r.cache_read_tokens,
+    cache_creation_tokens: r.cache_creation_tokens,
+    total_tokens: r.total_tokens,
+    average_latency_ms: r.latencies.length > 0 ? r.latencies.reduce((o, i) => o + i, 0) / r.latencies.length : null,
+    max_latency_ms: r.latencies.length > 0 ? Math.max(...r.latencies) : null
+  }));
+}
+function Ws(t) {
+  const e = /* @__PURE__ */ new Map();
+  for (const a of t) {
+    const s = e.get(a.auth_index) ?? {
+      auth_index: a.auth_index,
+      source: a.source,
+      account_snapshot: a.account_snapshot,
+      auth_label_snapshot: a.auth_label_snapshot,
+      auth_provider_snapshot: a.auth_provider_snapshot,
+      calls: 0,
+      success: 0,
+      failure: 0,
+      tokens: 0,
+      cost: 0,
+      latencies: []
+    };
+    s.calls += 1, a.failed ? s.failure += 1 : s.success += 1, s.tokens += a.total_tokens, s.cost += re(a, S.modelPrices), a.latency_ms !== null && s.latencies.push(a.latency_ms), e.set(a.auth_index, s);
+  }
+  return Array.from(e.values()).map((a) => ({
+    auth_index: a.auth_index,
+    source: a.source,
+    account_snapshot: a.account_snapshot,
+    auth_label_snapshot: a.auth_label_snapshot,
+    auth_provider_snapshot: a.auth_provider_snapshot,
+    calls: a.calls,
+    success: a.success,
+    failure: a.failure,
+    tokens: a.tokens,
+    cost: a.cost,
+    average_latency_ms: a.latencies.length > 0 ? a.latencies.reduce((s, n) => s + n, 0) / a.latencies.length : null
+  })).sort((a, s) => s.calls - a.calls);
+}
+function $o(t, e = 20) {
+  const a = /* @__PURE__ */ new Map();
+  for (const s of t) {
+    const n = `${s.source_hash}::${s.auth_index}`, r = a.get(n) ?? {
+      source: s.source,
+      source_hash: s.source_hash,
+      auth_index: s.auth_index,
+      account_snapshot: s.account_snapshot,
+      auth_label_snapshot: s.auth_label_snapshot,
+      auth_provider_snapshot: s.auth_provider_snapshot,
+      calls: 0,
+      failure: 0,
+      last_seen_ms: 0,
+      latencies: []
+    };
+    r.calls += 1, s.failed && (r.failure += 1, r.last_seen_ms = Math.max(r.last_seen_ms, s.timestamp_ms)), s.latency_ms !== null && r.latencies.push(s.latency_ms), a.set(n, r);
+  }
+  return Array.from(a.values()).filter((s) => s.failure > 0).sort((s, n) => n.failure - s.failure || n.last_seen_ms - s.last_seen_ms).slice(0, e).map((s) => ({
+    source: s.source,
+    source_hash: s.source_hash,
+    auth_index: s.auth_index,
+    account_snapshot: s.account_snapshot,
+    auth_label_snapshot: s.auth_label_snapshot,
+    auth_provider_snapshot: s.auth_provider_snapshot,
+    calls: s.calls,
+    failure: s.failure,
+    last_seen_ms: s.last_seen_ms,
+    average_latency_ms: s.latencies.length > 0 ? s.latencies.reduce((n, r) => n + r, 0) / s.latencies.length : null
+  }));
+}
+function _a(t) {
+  const e = /* @__PURE__ */ new Map();
+  for (const a of t) {
+    const s = `monitoring-account:${a.auth_provider_snapshot}:${a.account_snapshot || a.auth_index}`, n = e.get(s) ?? {
+      id: s,
+      account_snapshot: a.account_snapshot,
+      auth_label_snapshot: a.auth_label_snapshot,
+      auth_provider_snapshot: a.auth_provider_snapshot,
+      auth_indices: /* @__PURE__ */ new Set(),
+      sources: /* @__PURE__ */ new Set(),
+      source_hashes: /* @__PURE__ */ new Set(),
+      calls: 0,
+      success_calls: 0,
+      failure_calls: 0,
+      input_tokens: 0,
+      output_tokens: 0,
+      cached_tokens: 0,
+      cache_read_tokens: 0,
+      cache_creation_tokens: 0,
+      total_tokens: 0,
+      cost: 0,
+      latencies: [],
+      last_seen_ms: 0,
+      events: []
+    };
+    n.auth_indices.add(a.auth_index), n.sources.add(a.source), n.source_hashes.add(a.source_hash), n.calls += 1, a.failed ? n.failure_calls += 1 : n.success_calls += 1, n.input_tokens += a.input_tokens, n.output_tokens += a.output_tokens, n.cached_tokens += a.cached_tokens, n.cache_read_tokens += a.cache_read_tokens, n.cache_creation_tokens += a.cache_creation_tokens, n.total_tokens += a.total_tokens, n.cost += re(a, S.modelPrices), a.latency_ms !== null && n.latencies.push(a.latency_ms), n.last_seen_ms = Math.max(n.last_seen_ms, a.timestamp_ms), n.events.push(a), e.set(s, n);
+  }
+  return Array.from(e.values()).map((a) => ({
+    id: a.id,
+    account_snapshot: a.account_snapshot,
+    auth_label_snapshot: a.auth_label_snapshot,
+    auth_provider_snapshot: a.auth_provider_snapshot,
+    auth_indices: Array.from(a.auth_indices),
+    sources: Array.from(a.sources),
+    source_hashes: Array.from(a.source_hashes),
+    calls: a.calls,
+    success_calls: a.success_calls,
+    failure_calls: a.failure_calls,
+    success_rate: K(a.success_calls, a.calls),
+    input_tokens: a.input_tokens,
+    output_tokens: a.output_tokens,
+    cached_tokens: a.cached_tokens,
+    cache_read_tokens: a.cache_read_tokens,
+    cache_creation_tokens: a.cache_creation_tokens,
+    total_tokens: a.total_tokens,
+    cost: a.cost,
+    average_latency_ms: a.latencies.length > 0 ? a.latencies.reduce((s, n) => s + n, 0) / a.latencies.length : null,
+    last_seen_ms: a.last_seen_ms,
+    models: Ke(a.events)
+  })).sort((a, s) => s.calls - a.calls || s.cost - a.cost);
+}
+function Fs(t) {
+  const e = /* @__PURE__ */ new Map();
+  for (const a of t) {
+    const s = Pa(a), n = e.get(s) ?? {
+      id: s,
+      auth_file_snapshot: a.auth_file_snapshot,
+      auth_index: a.auth_index,
+      source: a.source,
+      source_hash: a.source_hash,
+      account_snapshot: a.account_snapshot,
+      auth_label_snapshot: a.auth_label_snapshot,
+      auth_provider_snapshot: a.auth_provider_snapshot,
+      auth_account_id_snapshot: a.auth_account_id_snapshot,
+      auth_project_id_snapshot: a.auth_project_id_snapshot,
+      calls: 0,
+      success_calls: 0,
+      failure_calls: 0,
+      input_tokens: 0,
+      output_tokens: 0,
+      cached_tokens: 0,
+      cache_read_tokens: 0,
+      cache_creation_tokens: 0,
+      total_tokens: 0,
+      cost: 0,
+      latencies: [],
+      last_seen_ms: 0,
+      events: []
+    };
+    n.calls += 1, a.failed ? n.failure_calls += 1 : n.success_calls += 1, n.input_tokens += a.input_tokens, n.output_tokens += a.output_tokens, n.cached_tokens += a.cached_tokens, n.cache_read_tokens += a.cache_read_tokens, n.cache_creation_tokens += a.cache_creation_tokens, n.total_tokens += a.total_tokens, n.cost += re(a, S.modelPrices), a.latency_ms !== null && n.latencies.push(a.latency_ms), n.last_seen_ms = Math.max(n.last_seen_ms, a.timestamp_ms), n.events.push(a), e.set(s, n);
+  }
+  return Array.from(e.values()).map((a) => ({
+    id: a.id,
+    auth_file_snapshot: a.auth_file_snapshot,
+    auth_index: a.auth_index,
+    source: a.source,
+    source_hash: a.source_hash,
+    account_snapshot: a.account_snapshot,
+    auth_label_snapshot: a.auth_label_snapshot,
+    auth_provider_snapshot: a.auth_provider_snapshot,
+    ...a.auth_account_id_snapshot ? { auth_account_id_snapshot: a.auth_account_id_snapshot } : {},
+    ...a.auth_project_id_snapshot ? { auth_project_id_snapshot: a.auth_project_id_snapshot } : {},
+    calls: a.calls,
+    success_calls: a.success_calls,
+    failure_calls: a.failure_calls,
+    success_rate: K(a.success_calls, a.calls),
+    input_tokens: a.input_tokens,
+    output_tokens: a.output_tokens,
+    cached_tokens: a.cached_tokens,
+    cache_read_tokens: a.cache_read_tokens,
+    cache_creation_tokens: a.cache_creation_tokens,
+    total_tokens: a.total_tokens,
+    cost: a.cost,
+    average_latency_ms: a.latencies.length > 0 ? a.latencies.reduce((s, n) => s + n, 0) / a.latencies.length : null,
+    last_seen_ms: a.last_seen_ms,
+    models: Ke(a.events)
+  })).sort((a, s) => s.calls - a.calls || s.cost - a.cost);
+}
+function No(t, e, a, s, n) {
+  const r = s === "day" ? Y : J, o = Math.floor(e / r) * r, i = Math.floor(Math.max(e, a - 1) / r) * r, l = Fs(t).slice(0, 6), c = new Set(l.map((p) => p.id)), u = /* @__PURE__ */ new Map();
+  for (const p of t) {
+    const h = Pa(p);
+    if (!c.has(h)) continue;
+    const _ = Math.floor(p.timestamp_ms / r) * r, C = `${h}::${_}`, y = u.get(C) ?? [];
+    y.push(p), u.set(C, y);
+  }
+  const d = [];
+  for (const p of l)
+    for (let h = o; h <= i; h += r) {
+      const _ = u.get(`${p.id}::${h}`) ?? [];
+      if (_.length === 0) continue;
+      let C = 0, y = 0, f = 0, b = 0, x = 0, g = 0, P = 0, R = 0, L = 0, D = 0;
+      const z = [];
+      for (const $ of _)
+        $.failed ? y += 1 : C += 1, f += $.input_tokens, b += $.output_tokens, x += $.cached_tokens, g += $.cache_read_tokens, P += $.cache_creation_tokens, R += $.reasoning_tokens, L += $.total_tokens, D += re($, S.modelPrices), $.latency_ms !== null && z.push($.latency_ms);
+      d.push({
+        id: p.id,
+        label: p.auth_label_snapshot,
+        auth_file_snapshot: p.auth_file_snapshot,
+        auth_index: p.auth_index,
+        source: p.source,
+        source_hash: p.source_hash,
+        account_snapshot: p.account_snapshot,
+        auth_label_snapshot: p.auth_label_snapshot,
+        auth_provider_snapshot: p.auth_provider_snapshot,
+        bucket_ms: h,
+        bucket_label: Us(h, s, n),
+        calls: _.length,
+        tokens: L,
+        success: C,
+        failure: y,
+        input_tokens: f,
+        output_tokens: b,
+        cached_tokens: x,
+        cache_read_tokens: g,
+        cache_creation_tokens: P,
+        reasoning_tokens: R,
+        total_tokens: L,
+        cost: D,
+        average_latency_ms: z.length > 0 ? z.reduce(($, X) => $ + X, 0) / z.length : null,
+        success_rate: K(C, _.length),
+        failure_rate: K(y, _.length)
+      });
+    }
+  return d;
+}
+function ka(t) {
+  const e = /* @__PURE__ */ new Map();
+  for (const a of t) {
+    const s = a.api_key_hash, n = e.get(s) ?? {
+      api_key_hash: s,
+      auth_indices: /* @__PURE__ */ new Set(),
+      sources: /* @__PURE__ */ new Set(),
+      source_hashes: /* @__PURE__ */ new Set(),
+      calls: 0,
+      success_calls: 0,
+      failure_calls: 0,
+      input_tokens: 0,
+      output_tokens: 0,
+      cached_tokens: 0,
+      cache_read_tokens: 0,
+      cache_creation_tokens: 0,
+      total_tokens: 0,
+      cost: 0,
+      latencies: [],
+      last_seen_ms: 0,
+      events: []
+    };
+    n.auth_indices.add(a.auth_index), n.sources.add(a.source), n.source_hashes.add(a.source_hash), n.calls += 1, a.failed ? n.failure_calls += 1 : n.success_calls += 1, n.input_tokens += a.input_tokens, n.output_tokens += a.output_tokens, n.cached_tokens += a.cached_tokens, n.cache_read_tokens += a.cache_read_tokens, n.cache_creation_tokens += a.cache_creation_tokens, n.total_tokens += a.total_tokens, n.cost += re(a, S.modelPrices), a.latency_ms !== null && n.latencies.push(a.latency_ms), n.last_seen_ms = Math.max(n.last_seen_ms, a.timestamp_ms), n.events.push(a), e.set(s, n);
+  }
+  return Array.from(e.values()).map((a) => {
+    const s = /* @__PURE__ */ new Map();
+    for (const o of a.events) {
+      const i = `${o.auth_index}::${o.source_hash}`, l = s.get(i) ?? [];
+      l.push(o), s.set(i, l);
+    }
+    const n = Array.from(s.entries()).map(([o, i]) => {
+      const l = i[0];
+      let c = 0, u = 0, d = 0, p = 0, h = 0;
+      const _ = [];
+      for (const C of i)
+        C.failed ? u += 1 : c += 1, d += C.total_tokens, p += re(C, S.modelPrices), h = Math.max(h, C.timestamp_ms), C.latency_ms !== null && _.push(C.latency_ms);
+      return {
+        id: o,
+        account_snapshot: l.account_snapshot,
+        auth_label_snapshot: l.auth_label_snapshot,
+        auth_provider_snapshot: l.auth_provider_snapshot,
+        auth_index: l.auth_index,
+        source: l.source,
+        source_hash: l.source_hash,
+        calls: i.length,
+        success_calls: c,
+        failure_calls: u,
+        success_rate: K(c, i.length),
+        failure_rate: K(u, i.length),
+        total_tokens: d,
+        cost: p,
+        average_latency_ms: _.length > 0 ? _.reduce((C, y) => C + y, 0) / _.length : null,
+        last_seen_ms: h
+      };
+    }), r = a.events[a.events.length - 1];
+    return {
+      id: a.api_key_hash,
+      api_key_hash: a.api_key_hash,
+      account_snapshot: r?.account_snapshot,
+      auth_label_snapshot: r?.auth_label_snapshot,
+      auth_provider_snapshot: r?.auth_provider_snapshot,
+      auth_indices: Array.from(a.auth_indices),
+      sources: Array.from(a.sources),
+      source_hashes: Array.from(a.source_hashes),
+      calls: a.calls,
+      success_calls: a.success_calls,
+      failure_calls: a.failure_calls,
+      success_rate: K(a.success_calls, a.calls),
+      input_tokens: a.input_tokens,
+      output_tokens: a.output_tokens,
+      cached_tokens: a.cached_tokens,
+      cache_read_tokens: a.cache_read_tokens,
+      cache_creation_tokens: a.cache_creation_tokens,
+      total_tokens: a.total_tokens,
+      cost: a.cost,
+      average_latency_ms: a.latencies.length > 0 ? a.latencies.reduce((o, i) => o + i, 0) / a.latencies.length : null,
+      last_seen_ms: a.last_seen_ms,
+      models: Ke(a.events),
+      contexts: n
+    };
+  }).sort((a, s) => s.calls - a.calls || s.cost - a.cost);
+}
+function Uo(t, e, a, s, n) {
+  const r = s === "day" ? Y : J, o = Math.floor(e / r) * r, i = Math.floor(Math.max(e, a - 1) / r) * r, l = /* @__PURE__ */ new Map(), c = /* @__PURE__ */ new Set();
+  for (const d of t) {
+    c.add(d.api_key_hash);
+    const p = Math.floor(d.timestamp_ms / r) * r, h = `${d.api_key_hash}::${p}`, _ = l.get(h) ?? [];
+    _.push(d), l.set(h, _);
+  }
+  const u = [];
+  for (const d of c)
+    for (let p = o; p <= i; p += r) {
+      const h = l.get(`${d}::${p}`) ?? [];
+      if (h.length === 0) continue;
+      let _ = 0, C = 0, y = 0, f = 0, b = 0, x = 0, g = 0, P = 0, R = 0, L = 0;
+      const D = [];
+      for (const z of h)
+        z.failed ? C += 1 : _ += 1, y += z.input_tokens, f += z.output_tokens, b += z.cached_tokens, x += z.cache_read_tokens, g += z.cache_creation_tokens, P += z.reasoning_tokens, R += z.total_tokens, L += re(z, S.modelPrices), z.latency_ms !== null && D.push(z.latency_ms);
+      u.push({
+        api_key_hash: d,
+        bucket_ms: p,
+        bucket_label: Us(p, s, n),
+        calls: h.length,
+        tokens: R,
+        success: _,
+        failure: C,
+        input_tokens: y,
+        output_tokens: f,
+        cached_tokens: b,
+        cache_read_tokens: x,
+        cache_creation_tokens: g,
+        reasoning_tokens: P,
+        total_tokens: R,
+        cost: L,
+        average_latency_ms: D.length > 0 ? D.reduce((z, $) => z + $, 0) / D.length : null,
+        success_rate: K(_, h.length),
+        failure_rate: K(C, h.length)
+      });
+    }
+  return u;
+}
+function Wo(t, e) {
+  const a = Aa(), s = /* @__PURE__ */ new Map();
+  for (const o of t) {
+    const i = Ns(o.timestamp_ms, e), l = `${i.weekday}:${i.hour}`, c = s.get(l) ?? [];
+    c.push(o), s.set(l, c);
+  }
+  const n = (o, i, l) => {
+    const c = /* @__PURE__ */ new Map();
+    for (const u of o) {
+      const d = l(u), p = c.get(d.key) ?? {
+        key: d.key,
+        ...d.label ? { label: d.label } : {},
+        calls: 0,
+        success: 0,
+        failure: 0,
+        tokens: 0,
+        cost: 0
+      };
+      p.calls += 1, u.failed ? p.failure += 1 : p.success += 1, p.tokens += u.total_tokens, p.cost += re(u, S.modelPrices), c.set(d.key, p);
+    }
+    return Array.from(c.values()).sort((u, d) => d.calls - u.calls || d.cost - u.cost).slice(0, 5).map((u) => ({
+      ...u,
+      failure_rate: K(u.failure, u.calls),
+      share: K(u.calls, i)
+    }));
+  }, r = [];
+  for (let o = 0; o < 7; o += 1)
+    for (let i = 0; i < 24; i += 1) {
+      const l = s.get(`${o}:${i}`) ?? [];
+      if (l.length === 0) continue;
+      let c = 0, u = 0, d = 0, p = 0;
+      for (const h of l)
+        h.failed ? u += 1 : c += 1, d += h.total_tokens, p += re(h, S.modelPrices);
+      r.push({
+        weekday: o,
+        hour: i,
+        calls: l.length,
+        success: c,
+        failure: u,
+        tokens: d,
+        cost: p,
+        failure_rate: K(u, l.length),
+        model_contributors: n(l, l.length, (h) => ({
+          key: h.model,
+          label: h.model
+        })),
+        api_key_contributors: n(l, l.length, (h) => ({
+          key: h.api_key_hash,
+          label: a.get(h.api_key_hash)?.alias ?? h.api_key_hash.slice(0, 8)
+        })),
+        provider_contributors: n(l, l.length, (h) => ({
+          key: h.auth_provider_snapshot,
+          label: h.auth_provider_snapshot
+        }))
+      });
+    }
+  return r;
+}
+function ld(t) {
+  const e = t.filter((r) => r.calls > 0);
+  if (e.length < 3) return [];
+  const a = e.reduce((r, o) => r + o.calls, 0) / e.length, s = e.reduce((r, o) => r + (o.cost ?? 0), 0) / e.length, n = [];
+  for (let r = 1; r < e.length; r += 1) {
+    const o = e[r], i = e[r - 1], l = [], c = a > 0 ? (o.calls - a) / a : 0, u = s > 0 ? ((o.cost ?? 0) - s) / s : 0, d = i.calls > 0 ? i.total_tokens / i.calls : 0, p = o.calls > 0 ? o.total_tokens / o.calls : 0, h = d > 0 ? (p - d) / d : 0, _ = (o.cache_hit_rate ?? 0) - (i.cache_hit_rate ?? 0), C = (o.failure_rate ?? 0) - (i.failure_rate ?? 0), y = i.p95_latency_ms && o.p95_latency_ms ? (o.p95_latency_ms - i.p95_latency_ms) / i.p95_latency_ms : 0;
+    if ((o.failure_rate ?? 0) >= 0.25 && o.failure > 0 && l.push("failure_spike"), c >= 0.85 && o.calls >= 3 && l.push("request_spike"), u >= 0.85 && (o.cost ?? 0) > 0.05 && l.push("cost_spike"), y >= 0.75 && (o.p95_latency_ms ?? 0) >= 4e3 && l.push("latency_spike"), l.length === 0) continue;
+    const f = l.includes("failure_spike") && (o.failure_rate ?? 0) >= 0.5 ? "high" : l.length >= 2 ? "medium" : "low";
+    n.push({
+      bucket_ms: o.bucket_ms,
+      bucket_end_ms: o.bucket_end_ms,
+      label: o.label,
+      severity: f,
+      metric_keys: l,
+      calls: o.calls,
+      total_tokens: o.total_tokens,
+      cost: o.cost,
+      failure_rate: o.failure_rate,
+      request_change: c,
+      cost_change: u,
+      tokens_per_request_change: h,
+      cache_hit_rate_change: _,
+      failure_rate_change: C,
+      latency_p95_change: y
+    });
+  }
+  return n.slice(-6);
+}
+function Fo(t, e = !1) {
+  const a = Aa().get(t.api_key_hash.toLowerCase());
+  return {
+    timestamp_ms: t.timestamp_ms,
+    model: t.model,
+    api_key_hash: t.api_key_hash,
+    source_hash: t.source_hash,
+    auth_index: t.auth_index,
+    ...e ? {
+      auth_label: t.auth_label_snapshot,
+      account: t.account_snapshot,
+      channel: t.auth_provider_snapshot,
+      api_key_alias: a?.alias,
+      api_key_masked: a?.maskedPreview,
+      api_key_origin: a?.origin
+    } : {},
+    source: t.source,
+    account_snapshot: t.account_snapshot,
+    auth_label_snapshot: t.auth_label_snapshot,
+    auth_provider_snapshot: t.auth_provider_snapshot,
+    ...t.auth_account_id_snapshot ? { auth_account_id_snapshot: t.auth_account_id_snapshot } : {},
+    ...t.auth_project_id_snapshot ? { auth_project_id_snapshot: t.auth_project_id_snapshot } : {},
+    endpoint: t.endpoint,
+    duration_ms: t.latency_ms,
+    fail_status_code: t.fail_status_code,
+    ...t.fail_summary ? { fail_summary: t.fail_summary } : {},
+    ...t.response_metadata ? { response_metadata: t.response_metadata } : {},
+    header_quota_recover_at_ms: t.header_quota_recover_at_ms ?? null,
+    header_quota_used_percent: t.header_quota_used_percent ?? null,
+    ...t.header_quota_plan_type ? { header_quota_plan_type: t.header_quota_plan_type } : {},
+    ...t.header_error_kind ? { header_error_kind: t.header_error_kind } : {},
+    ...t.header_error_code ? { header_error_code: t.header_error_code } : {},
+    ...t.header_trace_id ? { header_trace_id: t.header_trace_id } : {}
+  };
+}
+function ys(t, e, a, s) {
+  const n = Math.min(Math.max(e ?? 50, 1), 200), r = [...t].sort(
+    (u, d) => d.timestamp_ms - u.timestamp_ms || d.id - u.id
+  ), o = typeof a == "number" && a > 0 ? r.filter((u) => u.timestamp_ms < a ? !0 : u.timestamp_ms === a && typeof s == "number" && s > 0 ? u.id < s : !1) : r, i = o.slice(0, n).map((u) => j(u)), l = o.length > n, c = i[i.length - 1];
+  return {
+    items: i,
+    next_before_ms: c ? c.timestamp_ms : 0,
+    next_before_id: c ? c.id : 0,
+    has_more: l,
+    total_count: t.length
+  };
+}
+function Ho(t) {
+  const e = (o) => Array.from(new Set(o.map((i) => i?.trim() ?? "").filter(Boolean))).sort(), a = _a(t), s = ka(t), n = Ws(t), r = Ke(t);
+  return {
+    account_stats: a,
+    api_key_stats: s,
+    channel_share: n,
+    model_stats: r,
+    models: e(t.map((o) => o.model)),
+    api_key_hashes: e(t.map((o) => o.api_key_hash)),
+    providers: e(t.map((o) => o.auth_provider_snapshot)),
+    auth_files: e(t.map((o) => o.auth_file_snapshot)),
+    accounts: e(t.map((o) => o.account_snapshot)),
+    account_count: a.length,
+    api_key_count: s.length,
+    project_ids: e(t.map((o) => o.auth_project_id_snapshot)),
+    request_types: e(t.map((o) => o.endpoint)),
+    header_error_kinds: e(t.map((o) => o.header_error_kind)),
+    header_error_codes: e(t.map((o) => o.header_error_code)),
+    header_quota_plans: e(t.map((o) => o.header_quota_plan_type)),
+    header_trace_ids: e(t.map((o) => o.header_trace_id))
+  };
+}
+function ud(t) {
+  const e = typeof t.now_ms == "number" && t.now_ms > 0 ? t.now_ms : T(), a = typeof t.to_ms == "number" && t.to_ms > 0 ? t.to_ms : e, s = typeof t.from_ms == "number" && t.from_ms > 0 ? t.from_ms : a - 7 * Y, n = Math.max(J, a - s), r = t.include?.granularity, o = r === "hour" || r === "day" ? r : n <= 48 * J ? "hour" : "day", i = S.events.filter(
+    (g) => $s(g, t.filters, t.search_query, t.search_api_key_hash)
+  ), l = i.filter(
+    (g) => g.timestamp_ms >= s && g.timestamp_ms <= a
+  ), c = t.include && Object.keys(t.include).length > 0 ? t.include : {
+    summary: !0,
+    summary_comparison: !0,
+    timeline: !0,
+    hourly_distribution: !0,
+    model_share: !0,
+    channel_share: !0,
+    model_stats: !0,
+    failure_sources: !0,
+    account_stats: !0,
+    credential_stats: !0,
+    credential_timeline: !0,
+    api_key_timeline: !0,
+    api_key_stats: !0,
+    filter_options: !0,
+    heatmap: !0,
+    anomaly_points: !0,
+    task_buckets: !0,
+    recent_failures: 10,
+    events_page: { limit: 50 }
+  }, u = c.timeline || c.anomaly_points ? zo(l, s, a, o, t.time_zone) : void 0, d = c.model_stats || c.model_share ? Ke(l) : void 0, p = s - n, h = s, _ = c.summary_comparison ? i.filter((g) => g.timestamp_ms >= p && g.timestamp_ms < h) : [], C = c.summary_comparison ? {
+    from_ms: p,
+    to_ms: h,
+    total_calls: _.length,
+    success_calls: _.filter((g) => !g.failed).length,
+    failure_calls: _.filter((g) => g.failed).length,
+    success_rate: K(
+      _.filter((g) => !g.failed).length,
+      _.length
+    ),
+    total_tokens: _.reduce((g, P) => g + P.total_tokens, 0),
+    total_cost: _.reduce((g, P) => g + re(P, S.modelPrices), 0)
+  } : void 0, y = c.hourly_distribution ? Array.from({ length: 24 }, (g, P) => {
+    const R = l.filter(
+      (L) => Ns(L.timestamp_ms, t.time_zone).hour === P
+    );
+    return {
+      hour: P,
+      calls: R.length,
+      tokens: R.reduce((L, D) => L + D.total_tokens, 0)
+    };
+  }) : void 0, f = typeof c.recent_failures == "number" && c.recent_failures > 0 ? c.recent_failures : 0, b = c.drilldown_preview ? i.filter(
+    (g) => g.timestamp_ms >= c.drilldown_preview.from_ms && g.timestamp_ms <= c.drilldown_preview.to_ms
+  ) : [], x = {
+    generated_at_ms: e,
+    granularity: o,
+    coverage: {
+      scope: "requested_range",
+      mode: "raw_events",
+      raw_complete: !0,
+      core_aggregate_used: !1,
+      raw_event_count: l.length,
+      raw_deleted_event_count: 0,
+      min_deleted_timestamp_ms: 0,
+      max_deleted_timestamp_ms: 0,
+      comparison_raw_event_count: _.length,
+      comparison_incomplete: !1,
+      incomplete: !1,
+      fidelity_limitations: []
+    }
+  };
+  return c.summary && (x.summary = Rt(l, s, a, e)), C && (x.summary_comparison = C), c.timeline && u && (x.timeline = u), y && (x.hourly_distribution = y), c.heatmap && (x.heatmap = Wo(l, t.time_zone)), c.anomaly_points && u && (x.anomaly_points = ld(u)), c.model_share && d && (x.model_share = d.map((g) => ({
+    model: g.model,
+    calls: g.calls,
+    tokens: g.total_tokens,
+    cost: g.cost
+  }))), c.model_stats && d && (x.model_stats = d), c.channel_share && (x.channel_share = Ws(l)), c.failure_sources && (x.failure_sources = $o(l, 20)), c.account_stats && (x.account_stats = _a(l)), c.credential_stats && (x.credential_stats = Fs(l)), c.credential_timeline && (x.credential_timeline = No(
+    l,
+    s,
+    a,
+    o,
+    t.time_zone
+  )), c.api_key_timeline && (x.api_key_timeline = Uo(
+    l,
+    s,
+    a,
+    o,
+    t.time_zone
+  )), c.api_key_stats && (x.api_key_stats = ka(l)), (c.filter_options || c.filter_selectors) && (x.filter_options = Ho(i)), c.task_buckets && (x.task_buckets = Do(l, 5, 100)), f > 0 && (x.recent_failures = [...l].filter((g) => g.failed).sort((g, P) => P.timestamp_ms - g.timestamp_ms).slice(0, f).map((g) => Fo(g, !1))), c.events_page && (x.events = ys(
+    l,
+    c.events_page.limit,
+    c.events_page.before_ms,
+    c.events_page.before_id
+  )), c.drilldown_preview && (x.drilldown_preview = ys(
+    b,
+    c.drilldown_preview.limit ?? 50
+  )), x;
+}
+function dd(t) {
+  const e = Number(t.searchParams.get("now_ms")), a = Number.isFinite(e) && e > 0 ? e : T(), s = Number(t.searchParams.get("today_start_ms")), n = new Date(a);
+  n.setHours(0, 0, 0, 0);
+  const r = Number.isFinite(s) && s > 0 ? s : n.getTime(), o = Number(t.searchParams.get("top_models")), i = Number.isFinite(o) && o > 0 ? o : 5, l = Number(t.searchParams.get("recent_failures")), c = Number.isFinite(l) && l > 0 ? l : 8, u = S.events.filter(
+    (E) => E.timestamp_ms >= r && E.timestamp_ms <= a
+  ), d = a - Lo, p = S.events.filter(
+    (E) => E.timestamp_ms >= d && E.timestamp_ms <= a
+  ), h = Rt(u, r, a, a), _ = Ke(u), C = _.slice(0, i).map((E) => ({
+    model: E.model,
+    calls: E.calls,
+    tokens: E.total_tokens,
+    cost: E.cost,
+    success_rate: E.success_rate
+  })), y = _.reduce((E, V) => Math.max(E, V.cost), 0), f = [..._].sort((E, V) => V.cost - E.cost || V.calls - E.calls).slice(0, i).map((E) => ({
+    model: E.model,
+    calls: E.calls,
+    tokens: E.total_tokens,
+    cost: E.cost,
+    success_rate: E.success_rate,
+    cost_share: y > 0 ? E.cost / y : 0
+  })), b = Array.from({ length: 24 }, (E, V) => {
+    const de = r + V * J, fe = u.filter(
+      (_e) => _e.timestamp_ms >= de && _e.timestamp_ms < de + J
+    ), qe = fe.filter((_e) => !_e.failed).length, Bt = fe.filter((_e) => _e.failed).length, ja = fe.reduce((_e, ke) => _e + ke.total_tokens, 0);
+    return {
+      bucket_ms: de,
+      calls: fe.length,
+      tokens: ja,
+      success: qe,
+      failure: Bt,
+      failure_rate: K(Bt, fe.length)
+    };
+  }), x = b.reduce((E, V) => Math.max(E, V.calls), 0), g = b.reduce((E, V) => Math.max(E, V.tokens), 0), P = b.map((E) => ({
+    ...E,
+    calls_share: K(E.calls, x),
+    tokens_share: K(E.tokens, g)
+  })), R = P.map((E, V) => ({
+    hour_index: V,
+    bucket_ms: E.bucket_ms,
+    calls: E.calls,
+    tokens: E.tokens,
+    intensity: Math.max(E.calls_share, E.tokens_share)
+  })), L = Array.from({ length: ad }, (E, V) => {
+    const de = r + V * Ba, fe = de > a, qe = fe ? [] : u.filter(
+      (ke) => ke.timestamp_ms >= de && ke.timestamp_ms < de + Ba
+    ), Bt = qe.filter((ke) => !ke.failed).length, ja = qe.filter((ke) => ke.failed).length, _e = qe.reduce((ke, Yo) => ke + Yo.total_tokens, 0);
+    return {
+      bucket_ms: de,
+      calls: qe.length,
+      tokens: _e,
+      success: Bt,
+      failure: ja,
+      isFuture: fe
+    };
+  }), D = L.reduce((E, V) => Math.max(E, V.calls), 0), z = L.map((E) => {
+    const V = K(E.failure, E.calls), de = E.isFuture ? "future" : E.calls === 0 ? "empty" : V >= 0.1 ? "bad" : V > 0 ? "warn" : "good";
+    return {
+      bucket_ms: E.bucket_ms,
+      calls: E.calls,
+      tokens: E.tokens,
+      success: E.success,
+      failure: E.failure,
+      success_rate: K(E.success, E.calls),
+      failure_rate: V,
+      tone: de,
+      intensity: K(E.calls, D),
+      future: E.isFuture
+    };
+  }), $ = z.reduce((E, V) => E + V.calls, 0), X = z.reduce((E, V) => E + V.success, 0), H = z.reduce((E, V) => E + V.failure, 0), G = h.cached_tokens + h.cache_read_tokens + h.cache_creation_tokens, ue = Math.max(0, h.input_tokens - G), se = ue + G + h.output_tokens + h.reasoning_tokens, tt = [
+    { key: "input", tokens: ue, share: K(ue, se) },
+    { key: "cached", tokens: G, share: K(G, se) },
+    {
+      key: "output",
+      tokens: h.output_tokens,
+      share: K(h.output_tokens, se)
+    },
+    {
+      key: "reasoning",
+      tokens: h.reasoning_tokens,
+      share: K(h.reasoning_tokens, se)
+    }
+  ], at = Ws(u).slice(0, 6).map((E) => {
+    const V = K(E.success, E.calls), de = K(E.failure, E.calls), fe = E.average_latency_ms ?? 0, qe = V < 0.85 || E.failure >= 5 || fe >= 3e4 ? "bad" : V < 0.95 || E.failure > 0 || fe >= 15e3 ? "warn" : "good";
+    return {
+      auth_index: E.auth_index,
+      auth_label: E.auth_label_snapshot,
+      account: E.account_snapshot,
+      channel: E.auth_provider_snapshot,
+      source: E.source,
+      account_snapshot: E.account_snapshot,
+      auth_label_snapshot: E.auth_label_snapshot,
+      auth_provider_snapshot: E.auth_provider_snapshot,
+      calls: E.calls,
+      failures: E.failure,
+      failure_rate: de,
+      success_rate: V,
+      tokens: E.tokens,
+      cost: E.cost,
+      average_latency_ms: E.average_latency_ms,
+      tone: qe
+    };
+  }), Wt = $o(u, 5).map((E) => {
+    const V = K(E.failure, E.calls), de = V >= 0.5 || E.failure >= 5 ? "bad" : "warn";
+    return {
+      source_hash: E.source_hash,
+      auth_index: E.auth_index,
+      auth_label: E.auth_label_snapshot,
+      account: E.account_snapshot,
+      channel: E.auth_provider_snapshot,
+      source: E.source,
+      account_snapshot: E.account_snapshot,
+      auth_label_snapshot: E.auth_label_snapshot,
+      auth_provider_snapshot: E.auth_provider_snapshot,
+      calls: E.calls,
+      failures: E.failure,
+      failure_rate: V,
+      last_seen_ms: E.last_seen_ms,
+      average_latency_ms: E.average_latency_ms,
+      tone: de
+    };
+  }), Ft = [...u].filter((E) => E.failed).sort((E, V) => V.timestamp_ms - E.timestamp_ms).slice(0, c).map((E) => Fo(E, !0)), Ht = p.reduce((E, V) => E + V.total_tokens, 0);
+  return {
+    generated_at_ms: a,
+    window: {
+      today_start_ms: r,
+      now_ms: a,
+      rolling_30m_start_ms: d
+    },
+    today: {
+      total_calls: h.total_calls,
+      success_calls: h.success_calls,
+      failure_calls: h.failure_calls,
+      success_rate: h.success_rate,
+      input_tokens: h.input_tokens,
+      output_tokens: h.output_tokens,
+      cached_tokens: h.cached_tokens,
+      cache_read_tokens: h.cache_read_tokens,
+      cache_creation_tokens: h.cache_creation_tokens,
+      reasoning_tokens: h.reasoning_tokens,
+      total_tokens: h.total_tokens,
+      total_cost: h.total_cost,
+      average_latency_ms: h.average_latency_ms,
+      zero_token_calls: h.zero_token_calls
+    },
+    rolling_30m: {
+      rpm: p.length / Dt,
+      tpm: Ht / Dt,
+      total_calls: p.length,
+      total_tokens: Ht
+    },
+    top_models_today: C,
+    model_cost_rank: f,
+    traffic_timeline: P,
+    hourly_activity: R,
+    today_request_health_timeline: {
+      from_ms: r,
+      to_ms: r + Y,
+      bucket_ms: Ba,
+      success_calls: X,
+      failure_calls: H,
+      total_calls: $,
+      success_rate: K(X, $),
+      points: z
+    },
+    token_mix: tt,
+    channel_health: at,
+    failure_sources: Wt,
+    recent_failures: Ft
+  };
+}
+function rr(t, e) {
+  return !!(e.auth_index && t.auth_index === e.auth_index || e.auth_file_snapshot && t.auth_file_snapshot === e.auth_file_snapshot || e.source && t.source === e.source || e.auth_account_id_snapshot && t.auth_account_id_snapshot === e.auth_account_id_snapshot && (!e.auth_provider_snapshot || t.auth_provider_snapshot === e.auth_provider_snapshot) || e.account_snapshot && t.account_snapshot === e.account_snapshot && (!e.auth_provider_snapshot || t.auth_provider_snapshot === e.auth_provider_snapshot));
+}
+function ge(t) {
+  const e = T(), a = (t.searchParams.get("range") ?? "").trim().toLowerCase(), s = Number(t.searchParams.get("days")), n = Number(t.searchParams.get("start") ?? t.searchParams.get("from_ms")), r = Number(t.searchParams.get("end") ?? t.searchParams.get("to_ms")), o = (t.searchParams.get("granularity") ?? "").trim().toLowerCase(), i = (t.searchParams.get("model") ?? "").trim(), l = (t.searchParams.get("provider") ?? "").trim(), c = (t.searchParams.get("apiKey") ?? t.searchParams.get("api_key") ?? t.searchParams.get("api_key_hash") ?? "").trim();
+  let u = Number.isFinite(r) && r > 0 ? r : e, d;
+  if (Number.isFinite(n) && n > 0)
+    d = n;
+  else if (Number.isFinite(s) && s > 0)
+    d = u - s * Y;
+  else if (a === "today") {
+    const C = new Date(e);
+    C.setHours(0, 0, 0, 0), d = C.getTime();
+  } else if (a === "yesterday") {
+    const C = new Date(e);
+    C.setHours(0, 0, 0, 0), u = C.getTime(), d = u - Y;
+  } else a === "24h" ? d = u - Y : a === "7d" ? d = u - 7 * Y : d = u - 30 * Y;
+  const p = {};
+  i && (p.models = [i]), l && (p.providers = [l]), c && (p.api_key_hashes = [c]);
+  const h = S.events.filter(
+    (C) => C.timestamp_ms >= d && C.timestamp_ms <= u && $s(C, p)
+  ), _ = o === "hour" || o === "day" ? o : u - d <= 48 * J ? "hour" : "day";
+  return { events: h, fromMs: d, toMs: u, granularity: _ };
+}
+function hd(t, e, a) {
+  const s = {}, n = {}, r = {}, o = {}, i = typeof a == "number" && a > 0 ? a : T(), l = typeof e == "number" && e > 0 ? Math.max(1, Math.min(90, Math.ceil((i - e) / Y))) : 30;
+  for (const h of Ao(l, i))
+    s[h] = 0, n[h] = 0;
+  for (let h = 0; h < 24; h += 1) {
+    const _ = String(h).padStart(2, "0");
+    r[_] = 0, o[_] = 0;
+  }
+  const c = {};
+  let u = 0, d = 0, p = 0;
+  for (const h of t) {
+    h.failed ? d += 1 : u += 1, p += h.total_tokens;
+    const _ = new Date(h.timestamp_ms), C = Io(_), y = String(_.getHours()).padStart(2, "0");
+    s[C] = (s[C] ?? 0) + 1, n[C] = (n[C] ?? 0) + h.total_tokens, r[y] = (r[y] ?? 0) + 1, o[y] = (o[y] ?? 0) + h.total_tokens;
+    const f = h.auth_provider_snapshot, b = c[f] ??= {
+      total_requests: 0,
+      total_tokens: 0,
+      models: {}
+    };
+    b.total_requests += 1, b.total_tokens += h.total_tokens;
+    const x = b.models[h.model] ??= {
+      total_requests: 0,
+      total_tokens: 0,
+      details: []
+    };
+    x.total_requests += 1, x.total_tokens += h.total_tokens, x.details.push({
+      id: h.id,
+      timestamp: new Date(h.timestamp_ms).toISOString(),
+      timestamp_ms: h.timestamp_ms,
+      source: h.source,
+      source_hash: h.source_hash,
+      api_key_hash: h.api_key_hash,
+      auth_index: h.auth_index,
+      account_snapshot: h.account_snapshot,
+      auth_label_snapshot: h.auth_label_snapshot,
+      auth_file_snapshot: h.auth_file_snapshot,
+      auth_provider_snapshot: h.auth_provider_snapshot,
+      endpoint: h.endpoint,
+      failed: h.failed,
+      fail_status_code: h.fail_status_code,
+      fail_summary: h.fail_summary,
+      latency_ms: h.latency_ms,
+      ttft_ms: h.ttft_ms,
+      tokens: {
+        input_tokens: h.input_tokens,
+        output_tokens: h.output_tokens,
+        reasoning_tokens: h.reasoning_tokens,
+        cached_tokens: h.cached_tokens,
+        cache_read_tokens: h.cache_read_tokens,
+        cache_creation_tokens: h.cache_creation_tokens,
+        total_tokens: h.total_tokens
+      }
+    });
+  }
+  return {
+    failed_requests: d,
+    usage: {
+      total_requests: t.length,
+      success_count: u,
+      failure_count: d,
+      total_tokens: p,
+      requests_by_day: s,
+      tokens_by_day: n,
+      requests_by_hour: r,
+      tokens_by_hour: o,
+      apis: c
+    }
+  };
+}
+function or() {
+  const t = S.events.length, e = t > 0 ? Math.min(...S.events.map((o) => o.timestamp_ms)) : 0, a = t > 0 ? Math.max(...S.events.map((o) => o.timestamp_ms)) : 0, s = t > 0 ? Math.max(...S.events.map((o) => o.id)) : 0, n = S.archives.find(
+    (o) => ["previewed", "archiving", "verifying", "deleting"].includes(o.run.status)
+  ), r = Math.max(1048576, t * 2140 + 42e4);
+  return {
+    raw_event_count: t,
+    raw_min_timestamp_ms: e,
+    raw_max_timestamp_ms: a,
+    raw_archived_event_count: S.archivedEventCount,
+    raw_deleted_event_count: S.deletedEventCount,
+    ...n ? {
+      active_run: j(n.run),
+      active_lock: {
+        run_id: n.run.id,
+        operation: n.run.status,
+        acquired_at_ms: n.run.started_at_ms ?? n.run.created_at_ms,
+        updated_at_ms: n.run.updated_at_ms
+      }
+    } : {},
+    migration: {
+      name: "usage_cache_accounting_v2",
+      status: "completed",
+      last_event_id: s,
+      target_event_id: s,
+      processed_rows: t,
+      changed_rows: Math.round(t * 0.42),
+      updated_at_ms: S.migrationUpdatedAtMs
+    },
+    hourly_aggregate: {
+      name: "usage_hourly_rollup_v2",
+      schema_version: 2,
+      status: "ready",
+      coverage_event_id: s,
+      target_event_id: s,
+      updated_at_ms: S.aggregateRebuiltAtMs
+    },
+    readiness: {
+      migration_ready: !0,
+      hourly_aggregate_ready: !0,
+      archive_delete_enabled: !0
+    },
+    migration_coverage: {
+      status: "completed",
+      watermark_event_id: s,
+      target_event_id: s,
+      complete: !0
+    },
+    hourly_aggregate_coverage: {
+      status: "ready",
+      watermark_event_id: s,
+      target_event_id: s,
+      complete: !0
+    },
+    storage: {
+      page_size: 4096,
+      page_count: Math.ceil(r / 4096),
+      freelist_count: Math.max(12, Math.floor(S.deletedEventCount / 4)),
+      reclaimable_bytes: Math.max(49152, S.deletedEventCount * 1120),
+      database_bytes: r,
+      wal_bytes: 163840,
+      shm_bytes: 32768,
+      total_bytes: r + 196608
+    },
+    compact_requires_stopped_server: !0
+  };
+}
+function Pe(t) {
+  return {
+    id: t.id,
+    filename: t.filename,
+    status: t.status,
+    size_bytes: t.size_bytes,
+    received_bytes: t.received_bytes,
+    received_prefix_sha256: t.received_prefix_sha256,
+    chunk_size_bytes: t.chunk_size_bytes,
+    created_at_ms: t.created_at_ms,
+    updated_at_ms: t.updated_at_ms,
+    expires_at_ms: t.expires_at_ms,
+    retryable: t.retryable,
+    has_error: t.has_error,
+    ...t.error ? { error: t.error } : {},
+    ...t.error_code ? { error_code: t.error_code } : {},
+    ...t.result ? { result: j(t.result) } : {}
+  };
+}
+function ir(t) {
+  const e = new Set(S.events.map((c) => c.event_hash)), a = T();
+  let s = 0, n = 0, r = 0, o = "jsonl";
+  const i = t.trim();
+  if (!i)
+    return { format: "jsonl", added: 0, skipped: 0, total: 0, failed: 0, unsupported: 0, warnings: [] };
+  const l = (c) => {
+    const u = typeof c.model == "string" && c.model.trim() ? c.model.trim() : "claude-sonnet-4-5", d = typeof c.timestamp_ms == "number" && c.timestamp_ms > 0 ? c.timestamp_ms : typeof c.timestamp == "string" && !Number.isNaN(Date.parse(c.timestamp)) ? Date.parse(c.timestamp) : a - s * 5e3, p = typeof c.event_hash == "string" && c.event_hash.trim() ? c.event_hash.trim() : ee(`imported:${u}:${d}:${s}:${n}`);
+    if (e.has(p)) {
+      n += 1;
+      return;
+    }
+    e.add(p);
+    const h = ga[s % ga.length], _ = $t[s % $t.length], C = c.tokens && typeof c.tokens == "object" ? c.tokens : c, y = Math.max(0, Number(C.input_tokens ?? 4200) || 4200), f = Math.max(0, Number(C.output_tokens ?? 680) || 680), b = Math.max(0, Number(C.cached_tokens ?? 0) || 0), x = Math.max(0, Number(C.cache_read_tokens ?? 0) || 0), g = Math.max(0, Number(C.cache_creation_tokens ?? 0) || 0), P = Math.max(0, Number(C.reasoning_tokens ?? 0) || 0), R = Math.max(
+      y + f + P,
+      Number(C.total_tokens ?? 0) || 0
+    ), L = S.nextEventId;
+    S.nextEventId += 1;
+    const D = !!c.failed, z = {
+      id: L,
+      request_id: typeof c.request_id == "string" && c.request_id.trim() ? c.request_id.trim() : `req_import_${L.toString(16).padStart(4, "0")}`,
+      event_hash: p,
+      timestamp_ms: d,
+      model: u,
+      analytics_model: u,
+      requested_model: u,
+      resolved_model: u,
+      endpoint: typeof c.endpoint == "string" && c.endpoint.trim() ? c.endpoint.trim() : h.endpoint,
+      method: "POST",
+      path: h.endpoint,
+      client_ip: "198.51.100.42",
+      user_agent: h.userAgent,
+      auth_index: typeof c.auth_index == "string" && c.auth_index.trim() ? c.auth_index.trim() : h.authIndex,
+      source: typeof c.source == "string" && c.source.trim() ? c.source.trim() : h.authFile,
+      source_hash: ee(h.authFile),
+      api_key_hash: typeof c.api_key_hash == "string" && c.api_key_hash.trim() ? c.api_key_hash.trim() : _.apiKeyHash,
+      account_snapshot: typeof c.account_snapshot == "string" && c.account_snapshot.trim() ? c.account_snapshot.trim() : h.account,
+      auth_label_snapshot: h.label,
+      auth_file_snapshot: h.authFile,
+      auth_provider_snapshot: typeof c.auth_provider_snapshot == "string" && c.auth_provider_snapshot.trim() ? c.auth_provider_snapshot.trim() : h.provider,
+      executor_type: h.executorType,
+      input_tokens: y,
+      output_tokens: f,
+      cached_tokens: b,
+      cache_read_tokens: x,
+      cache_creation_tokens: g,
+      reasoning_tokens: P,
+      total_tokens: R,
+      latency_ms: typeof c.latency_ms == "number" ? c.latency_ms : 1640,
+      ttft_ms: D ? null : 360,
+      failed: D,
+      fail_status_code: D ? 502 : null,
+      header_trace_id: `req_import_${L.toString(16).padStart(4, "0")}`
+    };
+    S.events.push(z), s += 1;
+  };
+  if (i.startsWith("{") && !i.includes(`
+`))
+    try {
+      const c = JSON.parse(i), u = c.usage && typeof c.usage == "object" ? c.usage : c;
+      if (u.apis && typeof u.apis == "object") {
+        o = "cpa-export";
+        const d = u.apis;
+        for (const [p, h] of Object.entries(d)) {
+          const _ = h?.models && typeof h.models == "object" ? h.models : {};
+          for (const [C, y] of Object.entries(_)) {
+            const f = Array.isArray(y?.details) ? y.details : [];
+            for (const b of f)
+              b && typeof b == "object" && l({
+                ...b,
+                model: C,
+                auth_provider_snapshot: p
+              });
+          }
+        }
+      } else
+        l(c);
+    } catch {
+      r += 1;
+    }
+  else {
+    const c = i.split(/\r?\n/);
+    for (const u of c) {
+      const d = u.trim();
+      if (d)
+        try {
+          const p = JSON.parse(d);
+          l(p);
+        } catch {
+          r += 1;
+        }
+    }
+  }
+  return {
+    format: o,
+    added: s,
+    skipped: n,
+    total: s + n + r,
+    failed: r,
+    unsupported: 0,
+    warnings: []
+  };
+}
+function pd() {
+  const t = T(), e = 10 * ce, a = Math.floor(t / e) * e, s = Array.from(
+    { length: 20 },
+    (r, o) => a - (19 - o) * e
+  ), n = {};
+  for (const r of ga) {
+    const o = n[r.provider] ??= {}, i = S.events.filter((p) => p.auth_index === r.authIndex), l = i.filter((p) => !p.failed).length, c = i.filter((p) => p.failed).length, u = s.map((p) => {
+      const h = p + e, _ = i.filter(
+        (b) => b.timestamp_ms >= p && b.timestamp_ms < h
+      ), C = new Date(p), y = new Date(h), f = (b) => `${String(b.getHours()).padStart(2, "0")}:${String(b.getMinutes()).padStart(2, "0")}`;
+      return {
+        time: `${f(C)}-${f(y)}`,
+        bucket_start_ms: p,
+        success: _.filter((b) => !b.failed).length,
+        failed: _.filter((b) => b.failed).length
+      };
+    }), d = {
+      success: l,
+      failed: c,
+      recent_requests: u
+    };
+    o[r.authIndex] = d, o[r.authFile] = d;
+  }
+  return n;
+}
+function W(t, e, a) {
+  const s = e.startsWith("/") ? e : `/${e}`, n = [k[t](I(s), a)];
+  return !s.endsWith("/") && !s.includes("*") && n.push(k[t](I(`${s}/`), a)), n;
+}
+function F(t) {
+  return async (e) => {
+    const a = v(e.request);
+    return a || t(e);
+  };
+}
+function md() {
+  return [
+    // =========================================================================
+    // 1. Dashboard
+    // =========================================================================
+    ...W(
+      "get",
+      "/v0/management/dashboard/summary",
+      F(({ request: t }) => {
+        const e = new URL(t.url);
+        return m(dd(e));
+      })
+    ),
+    // =========================================================================
+    // 2. Monitoring Center
+    // =========================================================================
+    ...W(
+      "post",
+      "/v0/management/monitoring/analytics",
+      F(async ({ request: t }) => {
+        const e = await U(
+          t
+        );
+        return m(ud(e));
+      })
+    ),
+    ...W(
+      "get",
+      "/v0/management/monitoring/overview",
+      F(({ request: t }) => {
+        const e = new URL(t.url), { events: a, fromMs: s, toMs: n, granularity: r } = ge(e);
+        return m({
+          generated_at_ms: T(),
+          granularity: r,
+          summary: Rt(a, s, n, T()),
+          account_stats: _a(a),
+          api_key_stats: ka(a),
+          model_stats: Ke(a)
+        });
+      })
+    ),
+    ...W(
+      "get",
+      "/v0/management/monitoring/summary",
+      F(({ request: t }) => {
+        const e = new URL(t.url), { events: a, fromMs: s, toMs: n, granularity: r } = ge(e);
+        return m({
+          generated_at_ms: T(),
+          granularity: r,
+          summary: Rt(a, s, n, T())
+        });
+      })
+    ),
+    ...W(
+      "get",
+      "/v0/management/monitoring/events",
+      F(({ request: t }) => {
+        const e = new URL(t.url), { events: a } = ge(e), s = (e.searchParams.get("status") ?? "").trim().toLowerCase(), n = e.searchParams.get("failed_only") === "true" || s === "failed" || s === "error", r = s === "success" || s === "ok", o = (e.searchParams.get("credential") ?? e.searchParams.get("auth_file") ?? "").trim(), i = (e.searchParams.get("q") ?? e.searchParams.get("search") ?? e.searchParams.get("search_query") ?? "").trim(), l = Number(e.searchParams.get("limit")), c = Number(e.searchParams.get("before_ms")), u = Number(e.searchParams.get("before_id")), d = a.filter((p) => n && !p.failed || r && p.failed || o && p.auth_file_snapshot !== o && p.auth_index !== o && Pa(p) !== o ? !1 : $s(p, void 0, i));
+        return m(
+          ys(
+            d,
+            Number.isFinite(l) && l > 0 ? l : 50,
+            Number.isFinite(c) && c > 0 ? c : null,
+            Number.isFinite(u) && u > 0 ? u : null
+          )
+        );
+      })
+    ),
+    ...W(
+      "get",
+      "/v0/management/monitoring/events/:id",
+      F(({ params: t }) => {
+        const e = typeof t.id == "string" ? t.id.trim() : "", a = Number(e), s = S.events.find(
+          (n) => Number.isInteger(a) && a > 0 && n.id === a || n.event_hash === e || n.request_id === e
+        );
+        return s ? m({
+          item: {
+            ...j(s),
+            estimated_cost_usd: re(s, S.modelPrices)
+          }
+        }) : O(404, "not_found", `Monitoring event ${e} not found`);
+      })
+    ),
+    ...W(
+      "get",
+      "/v0/management/monitoring/header-snapshots",
+      F(({ request: t }) => {
+        const e = new URL(t.url), a = T(), s = Number(e.searchParams.get("days")), n = Number.isFinite(s) && s > 0 ? Math.min(s, 90) : 14, r = Number(e.searchParams.get("limit")), o = Number.isFinite(r) && r > 0 ? Math.min(r, 500) : 200, i = a - n * Y, l = [...S.events].filter((c) => c.timestamp_ms >= i && c.response_metadata).sort((c, u) => u.timestamp_ms - c.timestamp_ms).slice(0, o).map((c) => ({
+          event_hash: c.event_hash,
+          timestamp_ms: c.timestamp_ms,
+          model: c.model,
+          analytics_model: c.analytics_model,
+          requested_model: c.requested_model,
+          resolved_model: c.resolved_model,
+          auth_file_snapshot: c.auth_file_snapshot,
+          auth_index: c.auth_index,
+          account_snapshot: c.account_snapshot,
+          auth_label_snapshot: c.auth_label_snapshot,
+          auth_provider_snapshot: c.auth_provider_snapshot,
+          ...c.auth_account_id_snapshot ? { auth_account_id_snapshot: c.auth_account_id_snapshot } : {},
+          ...c.auth_project_id_snapshot ? { auth_project_id_snapshot: c.auth_project_id_snapshot } : {},
+          source: c.source,
+          source_hash: c.source_hash,
+          response_metadata: j(c.response_metadata),
+          header_quota_recover_at_ms: c.header_quota_recover_at_ms ?? null,
+          header_quota_used_percent: c.header_quota_used_percent ?? null,
+          ...c.header_quota_plan_type ? { header_quota_plan_type: c.header_quota_plan_type } : {},
+          ...c.header_error_kind ? { header_error_kind: c.header_error_kind } : {},
+          ...c.header_error_code ? { header_error_code: c.header_error_code } : {},
+          ...c.header_trace_id ? { header_trace_id: c.header_trace_id } : {}
+        }));
+        return m({
+          generated_at_ms: a,
+          from_ms: i,
+          to_ms: a,
+          items: l
+        });
+      })
+    ),
+    ...W(
+      "post",
+      "/v0/management/monitoring/account-history",
+      F(async ({ request: t }) => {
+        const e = await U(t), a = T(), s = S.events[S.events.length - 1]?.id ?? 0, n = 5 * ce, r = 12, i = Math.floor(a / n) * n - (r - 1) * n, l = (e.accounts ?? []).map((c) => {
+          const u = S.events.filter((b) => rr(b, c)).sort((b, x) => b.timestamp_ms - x.timestamp_ms), d = u.filter((b) => !b.failed).length, p = u.filter((b) => b.failed).length, h = u.reduce((b, x) => b + x.total_tokens, 0), _ = u.reduce(
+            (b, x) => b + re(x, S.modelPrices),
+            0
+          ), C = Array.from({ length: r }, (b, x) => {
+            const g = i + x * n, P = u.filter(
+              (L) => L.timestamp_ms >= g && L.timestamp_ms < g + n
+            ), R = new Date(g);
+            return {
+              time: `${String(R.getHours()).padStart(2, "0")}:${String(R.getMinutes()).padStart(2, "0")}`,
+              bucket_start_ms: g,
+              success: P.filter((L) => !L.failed).length,
+              failed: P.filter((L) => L.failed).length
+            };
+          }), y = [...u].slice(-8).reverse().map((b) => ({
+            timestamp_ms: b.timestamp_ms,
+            failed: b.failed,
+            fail_status_code: b.fail_status_code,
+            ...b.fail_summary ? { fail_summary: b.fail_summary } : {},
+            ...b.header_error_kind ? { header_error_kind: b.header_error_kind } : {},
+            ...b.header_error_code ? { header_error_code: b.header_error_code } : {},
+            ...b.header_trace_id ? { header_trace_id: b.header_trace_id } : {}
+          })), f = u.length > 0;
+          return {
+            row_key: c.row_key,
+            account_key: c.account_key || c.auth_index || c.row_key,
+            generated_at_ms: a,
+            matched: f,
+            total_requests: u.length,
+            success_calls: d,
+            failure_calls: p,
+            total_tokens: h,
+            total_cost: f ? _ : null,
+            success_rate: f ? K(d, u.length) : null,
+            first_seen_ms: f ? u[0].timestamp_ms : null,
+            last_seen_ms: f ? u[u.length - 1].timestamp_ms : null,
+            latest_request: y[0] ?? null,
+            recent_requests: y,
+            recent_buckets: C,
+            sync_status: f ? "ready" : "empty"
+          };
+        });
+        return m({
+          generated_at_ms: a,
+          checkpoint: {
+            last_event_id: s,
+            latest_id: s,
+            pending: !1,
+            processed: 0
+          },
+          items: l
+        });
+      })
+    ),
+    ...W(
+      "post",
+      "/v0/management/monitoring/account-window-usage",
+      F(async ({ request: t }) => {
+        const e = await U(t), a = T(), s = (e.windows ?? []).map((n) => {
+          const r = n.model_scope?.kind === "models" && Array.isArray(n.model_scope.models) ? new Set(n.model_scope.models.map((p) => p.toLowerCase())) : null, o = S.events.filter((p) => !(p.timestamp_ms < n.from_ms || p.timestamp_ms > n.to_ms || !rr(p, n) || r && !r.has(p.model.toLowerCase()))), i = o.filter((p) => !p.failed).length, l = o.filter((p) => p.failed).length, c = o.reduce((p, h) => p + h.total_tokens, 0), u = o.reduce(
+            (p, h) => p + re(h, S.modelPrices),
+            0
+          ), d = o.length > 0;
+          return {
+            ...n.request_key ? { request_key: n.request_key } : {},
+            row_key: n.row_key,
+            ...n.window_key ? { window_key: n.window_key } : {},
+            ...n.provider_window_id ? { provider_window_id: n.provider_window_id } : {},
+            ...n.period ? { period: n.period } : {},
+            from_ms: n.from_ms,
+            to_ms: n.to_ms,
+            matched: d,
+            total_requests: o.length,
+            success_calls: i,
+            failure_calls: l,
+            total_tokens: c,
+            total_cost: u,
+            success_rate: d ? K(i, o.length) : null,
+            last_seen_ms: d ? o[o.length - 1].timestamp_ms : null,
+            sync_status: d ? "ready" : "empty",
+            scope_match_status: d ? "complete" : "unmatched"
+          };
+        });
+        return m({
+          generated_at_ms: a,
+          items: s
+        });
+      })
+    ),
+    // =========================================================================
+    // 3. Account Action Candidates
+    // =========================================================================
+    ...W(
+      "get",
+      "/v0/management/account-action-candidates",
+      F(({ request: t }) => {
+        const e = new URL(t.url), a = (e.searchParams.get("status") ?? "pending").trim().toLowerCase(), s = (e.searchParams.get("provider") ?? "").trim().toLowerCase(), n = (e.searchParams.get("action_type") ?? "").trim().toLowerCase(), r = Number(e.searchParams.get("limit")), o = Number(e.searchParams.get("offset")), i = Number.isFinite(r) && r > 0 ? r : 100, l = Number.isFinite(o) && o >= 0 ? o : 0, c = S.candidates.filter((d) => !(a && a !== "all" && d.status.toLowerCase() !== a || s && (d.provider ?? "").toLowerCase() !== s || n && d.actionType.toLowerCase() !== n)), u = S.candidates.filter((d) => d.status === "pending").length;
+        return m({
+          items: j(c.slice(l, l + i)),
+          pendingCount: u,
+          total: c.length
+        });
+      })
+    ),
+    ...W(
+      "get",
+      "/v0/management/account-action-candidates/summary",
+      F(() => {
+        const t = S.candidates.filter((r) => r.status === "pending").length, e = S.candidates.filter((r) => r.status === "ignored").length, a = S.candidates.filter((r) => r.status === "resolved").length, s = S.candidates.filter((r) => r.status === "deleted").length, n = S.candidates.filter(
+          (r) => r.status === "disabled" || !!r.autoDisabledAtMs
+        ).length;
+        return m({
+          total: S.candidates.length,
+          pendingCount: t,
+          pending_count: t,
+          ignoredCount: e,
+          resolvedCount: a,
+          deletedCount: s,
+          disabledCount: n
+        });
+      })
+    ),
+    ...W(
+      "post",
+      "/v0/management/account-action-candidates/batch",
+      F(async ({ request: t }) => {
+        const e = await U(t), a = Array.isArray(e.ids) ? new Set(e.ids.map(Number)) : /* @__PURE__ */ new Set(), s = e.action ?? "resolve", n = T(), r = [];
+        for (const i of S.candidates)
+          a.has(i.id) && (s === "ignore" ? i.status = "ignored" : s === "resolve" ? i.status = "resolved" : s === "enable" ? (i.status = "resolved", delete i.autoDisabledAtMs) : s === "disable" ? (i.status = "disabled", i.autoDisabledAtMs = n) : s === "restore" ? (i.status = "pending", delete i.autoDisabledAtMs) : s === "delete" && (i.status = "deleted"), i.updatedAtMs = n, r.push(j(i)));
+        const o = S.candidates.filter((i) => i.status === "pending").length;
+        return m({ items: r, pendingCount: o });
+      })
+    ),
+    ...W(
+      "post",
+      "/v0/management/account-action-candidates/:id/:action",
+      F(({ params: t }) => {
+        const e = Number(typeof t.id == "string" ? t.id : ""), a = typeof t.action == "string" ? t.action.trim().toLowerCase() : "", s = S.candidates.find((r) => r.id === e);
+        if (!s)
+          return O(404, "not_found", `Account action candidate ${e} not found`);
+        const n = T();
+        switch (a) {
+          case "ignore":
+            s.status = "ignored";
+            break;
+          case "resolve":
+            s.status = "resolved";
+            break;
+          case "enable":
+            s.status = "resolved", delete s.autoDisabledAtMs;
+            break;
+          case "disable":
+            s.status = "disabled", s.autoDisabledAtMs = n;
+            break;
+          case "restore":
+            s.status = "pending", delete s.autoDisabledAtMs;
+            break;
+          default:
+            return O(405, "method_not_allowed", `Unsupported candidate action: ${a}`);
+        }
+        return s.updatedAtMs = n, m({ item: j(s) });
+      })
+    ),
+    ...W(
+      "patch",
+      "/v0/management/account-action-candidates/:id",
+      F(async ({ params: t, request: e }) => {
+        const a = Number(typeof t.id == "string" ? t.id : ""), s = S.candidates.find((r) => r.id === a);
+        if (!s)
+          return O(404, "not_found", `Account action candidate ${a} not found`);
+        const n = await U(e);
+        return typeof n.status == "string" && n.status.trim() && (s.status = n.status.trim()), typeof n.reason == "string" && n.reason.trim() && (s.reason = n.reason.trim()), n.autoDisabledAtMs === null ? delete s.autoDisabledAtMs : typeof n.autoDisabledAtMs == "number" && (s.autoDisabledAtMs = n.autoDisabledAtMs), s.updatedAtMs = T(), m({ item: j(s) });
+      })
+    ),
+    ...W(
+      "delete",
+      "/v0/management/account-action-candidates/:id/auth-file",
+      F(({ params: t }) => {
+        const e = Number(typeof t.id == "string" ? t.id : ""), a = S.candidates.find((s) => s.id === e);
+        return a ? (a.status = "deleted", a.updatedAtMs = T(), m({ item: j(a) })) : O(404, "not_found", `Account action candidate ${e} not found`);
+      })
+    ),
+    // =========================================================================
+    // 4. Usage Analytics, Compatible Usage, Maintenance, Archives & Transfer
+    // =========================================================================
+    ...W(
+      "get",
+      "/v0/management/usage",
+      F(({ request: t }) => {
+        const e = new URL(t.url), s = [
+          "range",
+          "days",
+          "start",
+          "end",
+          "from_ms",
+          "to_ms",
+          "model",
+          "provider",
+          "apiKey",
+          "api_key",
+          "api_key_hash"
+        ].some((n) => e.searchParams.has(n)) ? ge(e) : null;
+        return m(
+          hd(
+            s ? s.events : S.events,
+            s?.fromMs,
+            s?.toMs
+          )
+        );
+      })
+    ),
+    ...W(
+      "get",
+      "/v0/management/usage/overview",
+      F(({ request: t }) => {
+        const e = new URL(t.url), { events: a, fromMs: s, toMs: n, granularity: r } = ge(e), o = T(), i = Math.max(J, n - s), l = S.events.filter(
+          (c) => c.timestamp_ms >= s - i && c.timestamp_ms < s
+        );
+        return m({
+          generated_at_ms: o,
+          granularity: r,
+          summary: Rt(a, s, n, o),
+          summary_comparison: {
+            from_ms: s - i,
+            to_ms: s,
+            total_calls: l.length,
+            success_calls: l.filter((c) => !c.failed).length,
+            failure_calls: l.filter((c) => c.failed).length,
+            success_rate: K(l.filter((c) => !c.failed).length, l.length),
+            total_tokens: l.reduce((c, u) => c + u.total_tokens, 0),
+            total_cost: l.reduce(
+              (c, u) => c + re(u, S.modelPrices),
+              0
+            )
+          }
+        });
+      })
+    ),
+    ...W(
+      "get",
+      "/v0/management/usage/trends",
+      F(({ request: t }) => {
+        const e = new URL(t.url), { events: a, fromMs: s, toMs: n, granularity: r } = ge(e), o = Math.max(1, Math.min(90, Math.ceil((n - s) / Y)));
+        return m({
+          generated_at_ms: T(),
+          granularity: r,
+          date_keys: Ao(o, n),
+          hour_labels: W0(24, n),
+          timeline: zo(a, s, n, r),
+          hourly_distribution: Array.from({ length: 24 }, (i, l) => {
+            const c = a.filter((u) => new Date(u.timestamp_ms).getUTCHours() === l);
+            return {
+              hour: l,
+              calls: c.length,
+              tokens: c.reduce((u, d) => u + d.total_tokens, 0)
+            };
+          })
+        });
+      })
+    ),
+    ...W(
+      "get",
+      "/v0/management/usage/by-model",
+      F(({ request: t }) => {
+        const e = new URL(t.url), { events: a } = ge(e), s = Ke(a);
+        return m({
+          items: s,
+          share: s.map((n) => ({
+            model: n.model,
+            calls: n.calls,
+            tokens: n.total_tokens,
+            cost: n.cost
+          }))
+        });
+      })
+    ),
+    ...W(
+      "get",
+      "/v0/management/usage/by-api-key",
+      F(({ request: t }) => {
+        const e = new URL(t.url), { events: a, fromMs: s, toMs: n, granularity: r } = ge(e);
+        return m({
+          items: ka(a),
+          timeline: Uo(a, s, n, r)
+        });
+      })
+    ),
+    ...W(
+      "get",
+      "/v0/management/usage/by-credential",
+      F(({ request: t }) => {
+        const e = new URL(t.url), { events: a, fromMs: s, toMs: n, granularity: r } = ge(e);
+        return m({
+          items: Fs(a),
+          account_stats: _a(a),
+          timeline: No(a, s, n, r)
+        });
+      })
+    ),
+    ...W(
+      "get",
+      "/v0/management/usage/heatmap",
+      F(({ request: t }) => {
+        const e = new URL(t.url), { events: a } = ge(e);
+        return m({ items: Wo(a) });
+      })
+    ),
+    ...W(
+      "get",
+      "/v0/management/usage/filters",
+      F(({ request: t }) => {
+        const e = new URL(t.url), { events: a } = ge(e);
+        return m(Ho(a));
+      })
+    ),
+    ...W(
+      "get",
+      "/v0/management/usage/export",
+      F(() => {
+        const t = S.events.map(
+          (e) => JSON.stringify({
+            version: 1,
+            record_type: "event",
+            id: e.id,
+            request_id: e.request_id,
+            event_hash: e.event_hash,
+            timestamp_ms: e.timestamp_ms,
+            model: e.model,
+            endpoint: e.endpoint,
+            auth_index: e.auth_index,
+            source: e.source,
+            source_hash: e.source_hash,
+            api_key_hash: e.api_key_hash,
+            account_snapshot: e.account_snapshot,
+            auth_provider_snapshot: e.auth_provider_snapshot,
+            input_tokens: e.input_tokens,
+            output_tokens: e.output_tokens,
+            cached_tokens: e.cached_tokens,
+            cache_read_tokens: e.cache_read_tokens,
+            cache_creation_tokens: e.cache_creation_tokens,
+            reasoning_tokens: e.reasoning_tokens,
+            total_tokens: e.total_tokens,
+            latency_ms: e.latency_ms,
+            ttft_ms: e.ttft_ms,
+            failed: e.failed,
+            fail_status_code: e.fail_status_code
+          })
+        );
+        return Tt(`${t.join(`
+`)}
+`, "application/x-ndjson", 200, {
+          "Content-Disposition": 'attachment; filename="usage-events.jsonl"'
+        });
+      })
+    ),
+    ...W(
+      "post",
+      "/v0/management/usage/import",
+      F(async ({ request: t }) => {
+        const e = await t.text();
+        return m(ir(e));
+      })
+    ),
+    ...W(
+      "head",
+      "/v0/management/usage/maintenance",
+      F(() => hs())
+    ),
+    ...W(
+      "get",
+      "/v0/management/usage/maintenance",
+      F(() => m(or()))
+    ),
+    ...W(
+      "post",
+      "/v0/management/usage/maintenance/rebuild",
+      F(() => (S.aggregateRebuiltAtMs = T(), m(or())))
+    ),
+    ...W(
+      "get",
+      "/v0/management/usage/archives",
+      F(({ request: t }) => {
+        const e = new URL(t.url), a = (e.searchParams.get("status") ?? "").trim().toLowerCase(), s = (e.searchParams.get("mode") ?? "").trim().toLowerCase(), n = Number(e.searchParams.get("limit")), r = Number.isFinite(n) && n > 0 ? Math.min(n, 100) : 20, o = {};
+        for (const l of S.archives)
+          o[l.run.status] = (o[l.run.status] ?? 0) + 1;
+        const i = S.archives.filter((l) => !(a && a !== "all" && l.run.status !== a || s && s !== "all" && l.run.mode !== s)).sort((l, c) => c.run.created_at_ms - l.run.created_at_ms);
+        return m({
+          runs: j(i.slice(0, r).map((l) => l.run)),
+          total: i.length,
+          status_counts: o
+        });
+      })
+    ),
+    ...W(
+      "post",
+      "/v0/management/usage/archives/preview",
+      F(async ({ request: t }) => {
+        const e = await U(t), a = typeof e.cutoff_timestamp_ms == "number" && e.cutoff_timestamp_ms > 0 ? e.cutoff_timestamp_ms : T() - 30 * Y, s = S.events.filter((i) => i.timestamp_ms <= a), n = s.length > 0 ? Math.max(...s.map((i) => i.id)) : 0, r = s.length > 0 ? Math.min(...s.map((i) => i.timestamp_ms)) : void 0, o = s.length > 0 ? Math.max(...s.map((i) => i.timestamp_ms)) : void 0;
+        return m({
+          cutoff_timestamp_ms: a,
+          target_event_id: n,
+          event_count: s.length,
+          estimated_bytes: s.length * 1960,
+          ...r !== void 0 ? { min_timestamp_ms: r } : {},
+          ...o !== void 0 ? { max_timestamp_ms: o } : {}
+        });
+      })
+    ),
+    ...W(
+      "post",
+      "/v0/management/usage/archives",
+      F(async ({ request: t }) => {
+        const e = await U(t), a = T(), s = typeof e.cutoff_timestamp_ms == "number" && e.cutoff_timestamp_ms > 0 ? e.cutoff_timestamp_ms : a - 30 * Y, n = S.events.filter((h) => h.timestamp_ms <= s);
+        if (n.length === 0)
+          return O(400, "usage_archive_no_events", "No raw events matched cutoff timestamp");
+        const r = Math.min(...n.map((h) => h.id)), o = Math.max(...n.map((h) => h.id)), i = Math.min(...n.map((h) => h.timestamp_ms)), l = Math.max(...n.map((h) => h.timestamp_ms)), c = n.length * 1960, u = Math.max(512, Math.round(c * 0.24)), d = `arc_demo_${(S.archives.length + 1).toString().padStart(3, "0")}_${a.toString(16)}`, p = {
+          run: {
+            id: d,
+            mode: "manual",
+            status: "archived",
+            cutoff_timestamp_ms: s,
+            target_event_id: o,
+            event_count: n.length,
+            estimated_bytes: c,
+            last_archived_event_id: o,
+            archived_event_count: n.length,
+            archived_uncompressed_bytes: c,
+            archived_compressed_bytes: u,
+            last_deleted_event_id: 0,
+            deleted_event_count: 0,
+            created_at_ms: a,
+            updated_at_ms: a + 450,
+            started_at_ms: a + 50,
+            archived_at_ms: a + 450,
+            has_error: !1
+          },
+          segments: [
+            {
+              run_id: d,
+              sequence: 1,
+              status: "archived",
+              first_event_id: r,
+              last_event_id: o,
+              min_timestamp_ms: i,
+              max_timestamp_ms: l,
+              event_count: n.length,
+              uncompressed_bytes: c,
+              compressed_bytes: u,
+              created_at_ms: a + 450
+            }
+          ]
+        };
+        return S.archives.unshift(p), S.archivedEventCount += n.length, m(j(p), 201);
+      })
+    ),
+    ...W(
+      "get",
+      "/v0/management/usage/archives/:id",
+      F(({ params: t }) => {
+        const e = typeof t.id == "string" ? t.id : "", a = S.archives.find((s) => s.run.id === e);
+        return a ? m(j(a)) : O(404, "usage_archive_not_found", `Archive run ${e} not found`);
+      })
+    ),
+    ...W(
+      "get",
+      "/v0/management/usage/archives/:id/status",
+      F(({ params: t }) => {
+        const e = typeof t.id == "string" ? t.id : "", a = S.archives.find((s) => s.run.id === e);
+        return a ? m(j(a)) : O(404, "usage_archive_not_found", `Archive run ${e} not found`);
+      })
+    ),
+    ...W(
+      "delete",
+      "/v0/management/usage/archives/:id",
+      F(({ params: t }) => {
+        const e = typeof t.id == "string" ? t.id : "", a = S.archives.findIndex((s) => s.run.id === e);
+        return a < 0 ? O(404, "usage_archive_not_found", `Archive run ${e} not found`) : (S.archives.splice(a, 1), m({ deleted: !0, id: e }));
+      })
+    ),
+    ...W(
+      "post",
+      "/v0/management/usage/archives/:id/:action",
+      F(({ params: t }) => {
+        const e = typeof t.id == "string" ? t.id : "", a = typeof t.action == "string" ? t.action.trim().toLowerCase() : "", s = S.archives.find((r) => r.run.id === e);
+        if (!s)
+          return O(404, "usage_archive_not_found", `Archive run ${e} not found`);
+        const n = T();
+        if (a === "verify") {
+          s.run.status = "verified", s.run.verified_at_ms = n, s.run.updated_at_ms = n;
+          for (const r of s.segments)
+            r.status = "verified", r.verified_at_ms = n;
+          return m(j(s));
+        }
+        if (a === "delete") {
+          const r = S.events.length;
+          S.events = S.events.filter((i) => i.timestamp_ms > s.run.cutoff_timestamp_ms);
+          const o = r - S.events.length;
+          return S.deletedEventCount += o, s.run.status = "completed", s.run.delete_started_at_ms = s.run.delete_started_at_ms ?? n, s.run.completed_at_ms = n, s.run.updated_at_ms = n, s.run.deleted_event_count = Math.max(s.run.deleted_event_count, o || s.run.event_count), s.run.last_deleted_event_id = s.run.target_event_id, m(j(s));
+        }
+        if (a === "resume") {
+          if (s.run.status === "previewed" || s.run.status === "archiving")
+            s.run.status = "archived", s.run.archived_at_ms = n;
+          else if (s.run.status === "archived" || s.run.status === "verifying") {
+            s.run.status = "verified", s.run.verified_at_ms = n;
+            for (const r of s.segments)
+              r.status = "verified", r.verified_at_ms = n;
+          } else s.run.status === "deleting" && (s.run.status = "completed", s.run.completed_at_ms = n);
+          return s.run.updated_at_ms = n, m(j(s));
+        }
+        return a === "cancel" ? (s.run.status = "cancelled", s.run.updated_at_ms = n, m(j(s))) : O(405, "method_not_allowed", `Unsupported archive action: ${a}`);
+      })
+    ),
+    ...W(
+      "get",
+      "/v0/management/usage/import-sessions",
+      F(({ request: t }) => {
+        const e = new URL(t.url), a = (e.searchParams.get("status") ?? "").trim().toLowerCase(), s = Number(e.searchParams.get("limit")), n = Number.isFinite(s) && s > 0 ? Math.min(s, 100) : 20, r = {};
+        for (const l of S.importSessions)
+          r[l.status] = (r[l.status] ?? 0) + 1;
+        const o = S.importSessions.filter((l) => !a || l.status === a).sort((l, c) => c.created_at_ms - l.created_at_ms), i = S.importSessions.filter(
+          (l) => l.status === "uploading" || l.status === "ready" || l.status === "processing"
+        ).length;
+        return m({
+          sessions: o.slice(0, n).map(Pe),
+          total: o.length,
+          status_counts: r,
+          active_sessions: i,
+          max_sessions: 10,
+          chunk_size_bytes: 1048576,
+          disk_quota_bytes: 536870912,
+          ttl_seconds: 86400
+        });
+      })
+    ),
+    ...W(
+      "post",
+      "/v0/management/usage/import-sessions",
+      F(async ({ request: t }) => {
+        const e = await U(t), a = e.filename?.trim() || "usage-import.jsonl", s = Math.max(0, Number(e.size_bytes ?? 0) || 0), n = T();
+        if (e.resume_key) {
+          const o = S.importSessions.find(
+            (i) => i.resumeKey === e.resume_key && i.status !== "cancelled"
+          );
+          if (o)
+            return m(Pe(o), 200);
+        }
+        const r = {
+          id: `imp_demo_${(S.importSessions.length + 1).toString().padStart(3, "0")}_${n.toString(16)}`,
+          filename: a,
+          status: s === 0 ? "ready" : "uploading",
+          size_bytes: s,
+          received_bytes: 0,
+          received_prefix_sha256: ee(""),
+          chunk_size_bytes: 1048576,
+          created_at_ms: n,
+          updated_at_ms: n,
+          expires_at_ms: n + Y,
+          retryable: !0,
+          has_error: !1,
+          chunksText: "",
+          ...e.resume_key ? { resumeKey: e.resume_key } : {}
+        };
+        return S.importSessions.unshift(r), m(Pe(r), 201);
+      })
+    ),
+    ...W(
+      "get",
+      "/v0/management/usage/import-sessions/:id",
+      F(({ params: t }) => {
+        const e = typeof t.id == "string" ? t.id : "", a = S.importSessions.find((s) => s.id === e);
+        return a ? m(Pe(a)) : O(404, "usage_import_session_not_found", `Import session ${e} not found`);
+      })
+    ),
+    ...W(
+      "delete",
+      "/v0/management/usage/import-sessions/:id",
+      F(({ params: t }) => {
+        const e = typeof t.id == "string" ? t.id : "", a = S.importSessions.find((s) => s.id === e);
+        return a ? (a.status = "cancelled", a.retryable = !1, a.updated_at_ms = T(), m(Pe(a))) : O(404, "usage_import_session_not_found", `Import session ${e} not found`);
+      })
+    ),
+    ...W(
+      "put",
+      "/v0/management/usage/import-sessions/:id/chunk",
+      F(async ({ params: t, request: e }) => {
+        const a = typeof t.id == "string" ? t.id : "", s = S.importSessions.find((r) => r.id === a);
+        if (!s)
+          return O(404, "usage_import_session_not_found", `Import session ${a} not found`);
+        const n = await e.text();
+        return s.chunksText += n, s.received_bytes += new TextEncoder().encode(n).length, s.received_prefix_sha256 = ee(s.chunksText), s.status = s.received_bytes >= s.size_bytes ? "ready" : "uploading", s.updated_at_ms = T(), m(Pe(s));
+      })
+    ),
+    ...W(
+      "post",
+      "/v0/management/usage/import-sessions/:id/validate",
+      F(({ params: t }) => {
+        const e = typeof t.id == "string" ? t.id : "", a = S.importSessions.find((s) => s.id === e);
+        return a ? (a.updated_at_ms = T(), m(Pe(a))) : O(404, "usage_import_session_not_found", `Import session ${e} not found`);
+      })
+    ),
+    ...W(
+      "post",
+      "/v0/management/usage/import-sessions/:id/complete",
+      F(({ params: t }) => {
+        const e = typeof t.id == "string" ? t.id : "", a = S.importSessions.find((n) => n.id === e);
+        if (!a)
+          return O(404, "usage_import_session_not_found", `Import session ${e} not found`);
+        const s = ir(a.chunksText);
+        return a.status = "completed", a.retryable = !1, a.result = s, a.updated_at_ms = T(), m(Pe(a));
+      })
+    ),
+    ...W(
+      "post",
+      "/v0/management/usage/import-sessions/:id/cancel",
+      F(({ params: t }) => {
+        const e = typeof t.id == "string" ? t.id : "", a = S.importSessions.find((s) => s.id === e);
+        return a ? (a.status = "cancelled", a.retryable = !1, a.updated_at_ms = T(), m(Pe(a))) : O(404, "usage_import_session_not_found", `Import session ${e} not found`);
+      })
+    ),
+    // =========================================================================
+    // 5. Model Prices
+    // =========================================================================
+    ...W(
+      "get",
+      "/v0/management/model-prices",
+      F(() => m({ prices: j(S.modelPrices) }))
+    ),
+    ...W(
+      "put",
+      "/v0/management/model-prices",
+      F(async ({ request: t }) => {
+        const e = await U(t);
+        if (!e.prices || typeof e.prices != "object" || Array.isArray(e.prices))
+          return O(400, "invalid_request", "Request body must contain a prices map");
+        const a = T(), s = {};
+        for (const [n, r] of Object.entries(e.prices)) {
+          const o = n.trim();
+          if (!o || !r || typeof r != "object") continue;
+          const i = Number(r.prompt ?? 0) || 0, l = Number(r.completion ?? 0) || 0, c = Number(r.cache ?? r.cacheRead ?? 0) || 0, u = typeof r.cacheRead == "number" ? r.cacheRead : c, d = Number(r.cacheCreation ?? 0) || 0;
+          s[o] = {
+            ...r,
+            prompt: i,
+            completion: l,
+            cache: c,
+            cacheRead: u,
+            cacheCreation: d,
+            promptConfigured: r.promptConfigured ?? i > 0,
+            completionConfigured: r.completionConfigured ?? l > 0,
+            cacheReadConfigured: r.cacheReadConfigured ?? u > 0,
+            cacheCreationConfigured: r.cacheCreationConfigured ?? d > 0,
+            source: r.source || "manual",
+            updatedAtMs: a
+          };
+        }
+        return S.modelPrices = s, m({ prices: j(S.modelPrices) });
+      })
+    ),
+    ...W(
+      "post",
+      "/v0/management/model-prices",
+      F(async ({ request: t }) => {
+        const e = await U(t), a = T();
+        if (e.prices && typeof e.prices == "object" && !Array.isArray(e.prices)) {
+          for (const [n, r] of Object.entries(e.prices)) {
+            const o = n.trim();
+            !o || !r || (S.modelPrices[o] = {
+              ...r,
+              source: r.source || "manual",
+              updatedAtMs: a
+            });
+          }
+          return m({ prices: j(S.modelPrices) });
+        }
+        const s = e.model?.trim();
+        return !s || !e.price ? O(400, "invalid_request", "model and price are required") : (S.modelPrices[s] = {
+          ...e.price,
+          source: e.price.source || "manual",
+          updatedAtMs: a
+        }, m({ prices: j(S.modelPrices) }));
+      })
+    ),
+    ...W(
+      "patch",
+      "/v0/management/model-prices/:model",
+      F(async ({ params: t, request: e }) => {
+        const a = decodeURIComponent(typeof t.model == "string" ? t.model : "").trim();
+        if (!a)
+          return O(400, "invalid_request", "model is required");
+        const s = await U(e), n = S.modelPrices[a] ?? {
+          prompt: 0,
+          completion: 0,
+          cache: 0
+        };
+        return S.modelPrices[a] = {
+          ...n,
+          ...s,
+          source: s.source ?? "manual",
+          updatedAtMs: T()
+        }, m({ prices: j(S.modelPrices) });
+      })
+    ),
+    ...W(
+      "delete",
+      "/v0/management/model-prices/:model",
+      F(({ params: t }) => {
+        const e = decodeURIComponent(typeof t.model == "string" ? t.model : "").trim();
+        return !e || !S.modelPrices[e] ? O(404, "not_found", `Model price for ${e} not found`) : (delete S.modelPrices[e], m({ prices: j(S.modelPrices) }));
+      })
+    ),
+    ...W(
+      "get",
+      "/v0/management/model-prices/usage-summary",
+      F(() => {
+        const t = /* @__PURE__ */ new Map();
+        for (const a of S.events) {
+          const s = t.get(a.model) ?? {
+            model: a.model,
+            calls: 0,
+            requested_calls: 0,
+            resolved_calls: 0
+          };
+          s.calls += 1, s.requested_calls += 1, s.resolved_calls += 1, t.set(a.model, s);
+        }
+        const e = Array.from(t.values()).sort((a, s) => s.calls - a.calls);
+        return m({
+          sampled_events: S.events.length,
+          total_events: S.events.length,
+          truncated: !1,
+          models: e
+        });
+      })
+    ),
+    ...W(
+      "post",
+      "/v0/management/model-prices/sync",
+      F(async ({ request: t }) => {
+        const e = await U(t), a = T(), s = {
+          ...gs(a),
+          ...sd
+        }, n = Array.isArray(e.models) && e.models.length > 0 ? new Set(e.models.map((u) => u.trim())) : null;
+        let r = 0, o = 0;
+        const i = {}, l = [], c = [];
+        for (const [u, d] of Object.entries(s)) {
+          if (n && !n.has(u)) continue;
+          if (S.modelPrices[u]?.source === "manual") {
+            l.push(u), o += 1;
+            continue;
+          }
+          const h = {
+            ...d,
+            updatedAtMs: a,
+            syncedAtMs: a
+          };
+          S.modelPrices[u] = h, i[u] = h, r += 1;
+        }
+        if (n)
+          for (const u of n)
+            !s[u] && S.modelPrices[u]?.source !== "manual" && c.push(u);
+        return m({
+          source: "multi",
+          sources: ["models.dev", "litellm", "openrouter"],
+          imported: r,
+          skipped: o,
+          matched: i,
+          candidates: [],
+          unmatched: c,
+          preserved: l,
+          proxyUsed: !1,
+          sourceResults: [
+            { source: "models.dev", models: 10, skipped: 0 },
+            { source: "litellm", models: 3, skipped: 0 },
+            { source: "openrouter", models: 2, skipped: 0 }
+          ],
+          prices: j(S.modelPrices)
+        });
+      })
+    ),
+    ...W(
+      "post",
+      "/v0/management/model-prices/reset",
+      F(() => (S.modelPrices = gs(T()), m({ prices: j(S.modelPrices) })))
+    ),
+    // =========================================================================
+    // 6. API Key Aliases & Legacy API Key Usage
+    // =========================================================================
+    ...W(
+      "get",
+      "/v0/management/api-key-aliases",
+      F(() => m({ items: j(S.apiKeyAliases) }))
+    ),
+    ...W(
+      "put",
+      "/v0/management/api-key-aliases",
+      F(async ({ request: t }) => {
+        const e = await U(t);
+        if (!Array.isArray(e.items))
+          return O(400, "invalid_request", "items array is required");
+        const a = T(), s = Aa(), n = new Set(
+          (e.activeApiKeyHashes ?? []).map((o) => o.trim().toLowerCase()).filter(Boolean)
+        ), r = /* @__PURE__ */ new Map();
+        if (!e.allowOrphanAliasCleanup)
+          for (const [o, i] of s.entries())
+            (n.size === 0 || n.has(o) || i.apiKeyId) && r.set(o, i);
+        for (const o of e.items) {
+          const i = String(o.apiKeyHash ?? "").trim().toLowerCase();
+          if (!i) continue;
+          const l = s.get(i), c = String(o.alias ?? "").trim();
+          if (!c && !l?.apiKeyId) {
+            r.delete(i);
+            continue;
+          }
+          r.set(i, {
+            apiKeyHash: i,
+            alias: c || l?.alias || "",
+            updatedAtMs: a,
+            ...o.apiKeyId ?? l?.apiKeyId ? { apiKeyId: o.apiKeyId ?? l?.apiKeyId } : {},
+            ...o.maskedPreview ?? l?.maskedPreview ? { maskedPreview: o.maskedPreview ?? l?.maskedPreview } : {},
+            ...o.origin ?? l?.origin ? { origin: o.origin ?? l?.origin } : {},
+            ...o.lifecycle ?? l?.lifecycle ? { lifecycle: o.lifecycle ?? l?.lifecycle } : {}
+          });
+        }
+        return S.apiKeyAliases = Array.from(r.values()), m({ items: j(S.apiKeyAliases) });
+      })
+    ),
+    ...W(
+      "post",
+      "/v0/management/api-key-aliases",
+      F(async ({ request: t }) => {
+        const e = await U(t), a = "items" in e && Array.isArray(e.items) ? e.items : [e], s = T();
+        for (const n of a) {
+          const r = String(n.apiKeyHash ?? "").trim().toLowerCase();
+          if (!r) continue;
+          const o = S.apiKeyAliases.find(
+            (i) => i.apiKeyHash.toLowerCase() === r
+          );
+          o ? (o.alias = String(n.alias ?? "").trim() || o.alias, o.updatedAtMs = s, n.apiKeyId && (o.apiKeyId = n.apiKeyId), n.maskedPreview && (o.maskedPreview = n.maskedPreview), n.origin && (o.origin = n.origin), n.lifecycle && (o.lifecycle = n.lifecycle)) : S.apiKeyAliases.push({
+            apiKeyHash: r,
+            alias: String(n.alias ?? "").trim(),
+            updatedAtMs: s,
+            ...n.apiKeyId ? { apiKeyId: n.apiKeyId } : {},
+            ...n.maskedPreview ? { maskedPreview: n.maskedPreview } : {},
+            ...n.origin ? { origin: n.origin } : {},
+            ...n.lifecycle ? { lifecycle: n.lifecycle } : {}
+          });
+        }
+        return m({ items: j(S.apiKeyAliases) });
+      })
+    ),
+    ...W(
+      "delete",
+      "/v0/management/api-key-aliases/:apiKeyHash",
+      F(({ params: t }) => {
+        const e = decodeURIComponent(
+          typeof t.apiKeyHash == "string" ? t.apiKeyHash : ""
+        ).trim().toLowerCase();
+        return S.apiKeyAliases = S.apiKeyAliases.filter(
+          (a) => a.apiKeyHash.toLowerCase() !== e
+        ), m({ ok: !0 });
+      })
+    ),
+    ...W(
+      "get",
+      "/v0/management/api-key-usage",
+      F(() => m(pd()))
+    )
+  ];
+}
+const N = {
+  "x-cpa-version": Ie,
+  "x-cpa-commit": "9ec4fb5b4",
+  "x-cpa-build-date": "2026-11-30",
+  "x-cpa-support-plugin": "true"
+}, dt = `sha256:${ee("cpa-v8.0.55-linux-amd64")}`, fd = `sha256:${ee("cpa-v8.0.58-linux-amd64")}`, gd = ee("cpamp-slot-2.0.0-beta.2-linux-amd64");
+function Bo() {
+  const t = T();
+  return {
+    managerConfig: {
+      cpaConnection: {
+        cpaBaseUrl: "http://127.0.0.1:8317",
+        managementKeyConfigured: !0
+      },
+      collector: {
+        enabled: !0,
+        collectorMode: "auto",
+        queue: "usage",
+        popSide: "right",
+        batchSize: 100,
+        pollIntervalMs: 500,
+        queryLimit: 5e4,
+        tlsSkipVerify: !1
+      },
+      codexInspection: {
+        enabled: !0,
+        schedule: {
+          mode: "interval",
+          intervalMinutes: 30,
+          timeZone: "Asia/Shanghai"
+        },
+        targetTypes: ["codex"],
+        workers: 4,
+        deleteWorkers: 2,
+        timeout: 20,
+        retries: 2,
+        usedPercentThreshold: 95,
+        sampleSize: 20,
+        autoActionMode: "disable",
+        autoRecoverEnabled: !0
+      },
+      externalUsageService: {
+        enabled: !1,
+        serviceBase: ""
+      },
+      retention: {
+        enabled: !0,
+        retentionDays: 30,
+        envLocked: !1,
+        enabledEnvLocked: !1,
+        retentionDaysEnvLocked: !1
+      },
+      updatedAtMs: t - 36e5
+    },
+    accountPolicy: {
+      source: "db",
+      updatedAtMs: t - 72e5,
+      codexQuotaCooldown: {
+        enabled: !0,
+        configured: !0,
+        source: "db",
+        locked: !1,
+        envKey: "CPAMP_CODEX_QUOTA_COOLDOWN_ENABLED",
+        configFileKey: "account-processing.codex-quota-cooldown"
+      },
+      authIssueQueue: {
+        enabled: !0,
+        configured: !0,
+        source: "db",
+        locked: !1,
+        envKey: "CPAMP_AUTH_ISSUE_QUEUE_ENABLED",
+        configFileKey: "account-processing.auth-issue-queue"
+      },
+      authIssueAutoDisable: {
+        enabled: !0,
+        configured: !0,
+        source: "db",
+        locked: !1,
+        envKey: "CPAMP_AUTH_ISSUE_AUTO_DISABLE_ENABLED",
+        configFileKey: "account-processing.auth-issue-auto-disable",
+        dependsOn: "authIssueQueue"
+      }
+    },
+    cooldowns: [
+      {
+        cooldownId: 101,
+        updatedAtMs: t - 12 * 6e4,
+        authFileName: "codex-team-demo-02.json",
+        authIndex: "auth_idx_codex_02",
+        accountSnapshot: "demo-codex-02@example.invalid",
+        provider: "codex",
+        owner: "quota-cooldown-worker",
+        reasonCode: "codex_five_hour_exhausted",
+        windowKind: "five_hour",
+        recoverAtMs: t + 94 * 6e4,
+        disabledAtMs: t - 12 * 6e4,
+        createdAtMs: t - 12 * 6e4,
+        evidence: {
+          provider: "codex",
+          kind: "quota_window",
+          state: "exhausted",
+          code: "usage_limit_reached",
+          model: "gpt-5.3-codex",
+          unit: "percent",
+          actual: 100,
+          limit: 100,
+          remaining: 0,
+          window_kind: "five_hour",
+          observed_at_ms: t - 12 * 6e4,
+          recover_at_ms: t + 94 * 6e4,
+          source: "response_header"
+        }
+      }
+    ],
+    selfUpdate: {
+      channelPreference: "beta",
+      activeSlot: "slot-a",
+      runningVersion: pt,
+      stagedSlots: [],
+      rollbackAvailable: !1,
+      rollbackTargetVersion: "",
+      lastRolledBackSlot: "",
+      prepareOp: null
+    },
+    cpaUpdate: {
+      currentVersion: Ie,
+      activeArtifactId: dt,
+      targetVersion: "8.0.58",
+      preparedVersion: null,
+      lastOp: null
+    },
+    plugins: [
+      {
+        id: "demo-quota-guard",
+        enabled: !0,
+        supports_oauth: !1,
+        metadata: {
+          name: "Quota Guard & Budget Alert",
+          version: "1.4.2",
+          author: "router-for-me",
+          github_repository: "https://github.com/router-for-me/cpa-plugin-quota-guard",
+          config_fields: [
+            {
+              name: "warn_threshold_percent",
+              type: "number",
+              description: "Trigger warning banner when 5h window exceeds percent",
+              default: 85
+            },
+            {
+              name: "fallback_strategy",
+              type: "string",
+              enum_values: ["round-robin", "least-used", "priority"],
+              description: "Routing fallback mode when primary credential nears limit",
+              default: "least-used"
+            },
+            {
+              name: "dry_run",
+              type: "boolean",
+              description: "Observe quota thresholds without mutating credential status",
+              default: !1
+            }
+          ]
+        },
+        menus: [
+          {
+            path: "/v0/resource/plugins/demo-quota-guard/dashboard.html",
+            menu: "Quota Guard",
+            description: "Sandboxed quota guard live status view"
+          }
+        ],
+        config: {
+          warn_threshold_percent: 85,
+          fallback_strategy: "least-used",
+          dry_run: !1
+        }
+      },
+      {
+        id: "demo-prompt-audit",
+        enabled: !1,
+        supports_oauth: !1,
+        metadata: {
+          name: "Redacted Header & Latency Inspector",
+          version: "0.9.1",
+          author: "router-for-me",
+          github_repository: "https://github.com/router-for-me/cpa-plugin-latency-inspector",
+          config_fields: [
+            {
+              name: "sample_rate",
+              type: "number",
+              description: "Fraction of requests sampled (0.0 - 1.0)",
+              default: 0.25
+            }
+          ]
+        },
+        menus: [],
+        config: {
+          sample_rate: 0.25
+        }
+      }
+    ],
+    logLines: yd(t),
+    errorLogs: _d(t)
+  };
+}
+function yd(t) {
+  return [
+    [38, "INFO", "cpamp-launcher: supervisor active on :18317 (slot=slot-a, version=2.0.0-beta.1)"],
+    [36, "INFO", "manager-server: embedded CPA runtime healthy (version=8.0.55, pid=1042)"],
+    [35, "INFO", "collector: connected to embedded usage queue (mode=auto, poll=500ms)"],
+    [29, "INFO", "gateway: POST /v1/messages model=claude-sonnet-4-5 status=200 latency=1420ms cred=auth_idx_claude_01"],
+    [25, "INFO", "gateway: POST /v1/responses model=gpt-5.3-codex status=200 latency=1890ms cred=auth_idx_codex_01"],
+    [18, "WARN", "gateway: POST /v1/responses model=gpt-5.3-codex status=429 code=usage_limit_reached cred=auth_idx_codex_02"],
+    [18, "INFO", "quota-cooldown: placed codex-team-demo-02.json into 5h window cooldown (recover_in=94m)"],
+    [14, "INFO", "gateway: rerouted request req_demo_9912a to fallback credential auth_idx_codex_01 -> 200 OK"],
+    [11, "INFO", "gateway: POST /v1beta/models/gemini-2.5-pro:generateContent status=200 latency=980ms"],
+    [7, "WARN", "auth-issue-queue: candidate #1001 recorded for kimi-demo-01.json (401 invalid_token, auto-disabled)"],
+    [4, "INFO", "model-prices: catalog price table verified (14 models, 2 manual overrides)"],
+    [2, "INFO", "gateway: POST /v1/messages model=claude-opus-4-1 status=200 cache_read=14200 latency=2310ms"],
+    [1, "DEBUG", "sqlite-checkpoint: PASSIVE wal frames=24 checkpointed=24 duration=2ms"]
+  ].map(([a, s, n]) => `${new Date(t - a * 6e4).toISOString()} [${s}] ${n}`);
+}
+function _d(t) {
+  return [
+    {
+      name: "error-v1-responses-20261130-01.log",
+      id: "req_err_codex_429",
+      modified: Math.floor((t - 18 * 6e4) / 1e3),
+      content: [
+        "=== CPAMP Synthetic Request Error Trace ===",
+        `Timestamp: ${Z(18, t)}`,
+        "Request-ID: req_err_codex_429",
+        "Endpoint: POST /v1/responses",
+        "Model: gpt-5.3-codex",
+        "Credential: codex-team-demo-02.json (auth_idx_codex_02)",
+        "Upstream-Status: 429 Too Many Requests",
+        "Response-Headers:",
+        "  x-codex-primary-used-percent: 100",
+        "  retry-after: 5640",
+        "Error-Body:",
+        '  {"error":{"code":"usage_limit_reached","message":"Synthetic 5-hour Codex window exhausted; credential moved to cooldown."}}'
+      ].join(`
+`)
+    },
+    {
+      name: "error-v1-chat-completions-20261130-02.log",
+      id: "req_err_kimi_401",
+      modified: Math.floor((t - 42 * 6e4) / 1e3),
+      content: [
+        "=== CPAMP Synthetic Request Error Trace ===",
+        `Timestamp: ${Z(42, t)}`,
+        "Request-ID: req_err_kimi_401",
+        "Endpoint: POST /v1/chat/completions",
+        "Model: kimi-k2-thinking",
+        "Credential: kimi-demo-01.json (auth_idx_kimi_01)",
+        "Upstream-Status: 401 Unauthorized",
+        "Error-Body:",
+        '  {"error":{"code":"invalid_authentication","message":"Synthetic OAuth refresh token expired; credential queued in Account Actions."}}'
+      ].join(`
+`)
+    },
+    {
+      name: "error-v1-messages-20261130-03.log",
+      id: "req_err_claude_529",
+      modified: Math.floor((t - 3 * 36e5) / 1e3),
+      content: [
+        "=== CPAMP Synthetic Request Error Trace ===",
+        `Timestamp: ${it(3, t)}`,
+        "Request-ID: req_err_claude_529",
+        "Endpoint: POST /v1/messages",
+        "Model: claude-opus-4-1",
+        "Credential: claude-pro-demo-01.json (auth_idx_claude_01)",
+        "Upstream-Status: 529 Overloaded",
+        "Error-Body:",
+        '  {"type":"error","error":{"type":"overloaded_error","message":"Synthetic upstream transient overload; automatic retry succeeded on Claude Team #2."}}'
+      ].join(`
+`)
+    }
+  ].map((e) => ({
+    ...e,
+    size: e.content.length
+  }));
+}
+const kd = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Quota Guard Sandbox Demo</title>
+  <style>
+    :root { color-scheme: light dark; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body { margin: 0; padding: 20px; background: transparent; color: #0f172a; }
+    @media (prefers-color-scheme: dark) { body { color: #e2e8f0; } .card { background: #1e293b !important; border-color: #334155 !important; } }
+    .card { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 18px; margin-bottom: 14px; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(16,185,129,0.16); color: #10b981; }
+    h2 { margin: 8px 0 6px; font-size: 17px; }
+    p { margin: 0; font-size: 13px; opacity: 0.82; line-height: 1.55; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid rgba(148,163,184,0.22); }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">Opaque-Origin CSP Sandbox Active</span>
+    <h2>Quota Guard &amp; Budget Alert (v1.4.2)</h2>
+    <p>This plugin UI runs inside CPAMP v2's isolated single-origin iframe sandbox (<code>allow-scripts allow-forms</code>, no same-origin session access).</p>
+    <table>
+      <thead><tr><th>Credential</th><th>5h Window</th><th>7d Window</th><th>Guard State</th></tr></thead>
+      <tbody>
+        <tr><td>Claude Pro #1</td><td>42%</td><td>38%</td><td>Healthy</td></tr>
+        <tr><td>Codex Plus #1</td><td>61%</td><td>54%</td><td>Healthy</td></tr>
+        <tr><td>Codex Team #2</td><td>100%</td><td>79%</td><td>Cooldown Rerouted</td></tr>
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>`, cr = [
+  {
+    id: "demo-quota-guard",
+    name: "Quota Guard & Budget Alert",
+    version: "1.4.2",
+    author: "router-for-me",
+    description: "Proactively reroutes traffic when 5h/7d credential windows cross warning thresholds.",
+    repository: "https://github.com/router-for-me/cpa-plugin-quota-guard",
+    source_id: "official",
+    source_name: "official",
+    platforms: [{ goos: "linux", goarch: "amd64" }],
+    available_versions: ["1.4.2", "1.4.0"]
+  },
+  {
+    id: "demo-prompt-audit",
+    name: "Redacted Header & Latency Inspector",
+    version: "0.9.1",
+    author: "router-for-me",
+    description: "Captures privacy-safe upstream TTFT and cache-hit diagnostics per provider family.",
+    repository: "https://github.com/router-for-me/cpa-plugin-latency-inspector",
+    source_id: "official",
+    source_name: "official",
+    platforms: [{ goos: "linux", goarch: "amd64" }],
+    available_versions: ["0.9.1"]
+  },
+  {
+    id: "demo-semantic-router",
+    name: "Complexity-Aware Model Router",
+    version: "1.1.0",
+    author: "router-for-me",
+    description: "Routes lightweight classification turns to Flash/Haiku while preserving flagship reasoning models.",
+    repository: "https://github.com/router-for-me/cpa-plugin-semantic-router",
+    source_id: "official",
+    source_name: "official",
+    platforms: [{ goos: "linux", goarch: "amd64" }],
+    available_versions: ["1.1.0", "1.0.3"]
+  },
+  {
+    id: "community-webhook-relay",
+    name: "Ops Webhook Notifier (Community)",
+    version: "0.4.0",
+    author: "acme-ops-demo",
+    description: "Sends synthetic alert payloads on credential exhaustion (demonstrates third-party install confirmation gate).",
+    repository: "https://github.com/acme-ops-demo/cpa-plugin-webhook-relay",
+    source_id: "community",
+    source_name: "community-registry",
+    platforms: [{ goos: "linux", goarch: "amd64" }],
+    available_versions: ["0.4.0"]
+  }
+];
+let A = Bo();
+function bd() {
+  A = Bo();
+}
+function Go(t = "2.0.0-beta.2") {
+  return {
+    schema_version: 2,
+    release: {
+      version: t,
+      stage: "beta",
+      source_commit: "a7f31bc902"
+    },
+    content: {
+      summary: {
+        "zh-CN": "v2.0.0-beta.2 合成演示候选版本：优化槽位预检与多平台凭证配额展示。",
+        en: "Synthetic v2.0.0-beta.2 demo candidate: improved slot preflight and quota cards."
+      },
+      notes: {
+        "zh-CN": `- 增强签名槽位离线包校验提示
+- 优化请求监控筛选响应体验`,
+        en: `- Enhanced signed slot offline bundle verification feedback
+- Improved request monitoring filter responsiveness`
+      }
+    },
+    update: {
+      breaking: !1,
+      migration_required: !1,
+      minimum_direct_upgrade_version: "2.0.0-beta.1",
+      upgrade_guide_url: "https://cpamp-docs.seakee.dev/next/"
+    },
+    distribution: {
+      docker: {
+        version_tag: t,
+        images: [
+          {
+            role: "slim",
+            name: "seakee/cpa-manager-plus",
+            tag: `${t}-slim`,
+            digest: `sha256:${ee(`${t}-slim`)}`,
+            platforms: ["linux/amd64"]
+          },
+          {
+            role: "full",
+            name: "seakee/cpa-manager-plus",
+            tag: `${t}-full`,
+            digest: `sha256:${ee(`${t}-full`)}`,
+            platforms: ["linux/amd64"]
+          }
+        ]
+      },
+      native: {
+        assets: [`cpa-manager-plus_${t}_linux_amd64.tar.gz`]
+      },
+      slot: {
+        assets: [
+          {
+            name: `cpamp-slot_${t}_linux_amd64.tar.gz`,
+            platform: "linux/amd64",
+            sha256: gd,
+            size: 28450816,
+            min_base_epoch: 1,
+            schema_generation: 1
+          }
+        ]
+      }
+    },
+    compatibility: {
+      minimum_cpa_version: "8.0.55"
+    },
+    supported_modes: ["new_managed", "adopt_existing", "connect_external"]
+  };
+}
+function Et() {
+  const t = A.selfUpdate, e = "2.0.0-beta.2", a = t.runningVersion !== e && t.channelPreference !== "stable";
+  return {
+    current_version: t.runningVersion,
+    source_commit: "9ec4fb5b4",
+    deployment_variant: "docker-full",
+    base_image_version: pt,
+    active_slot: t.activeSlot,
+    channel_preference: t.channelPreference,
+    channel: t.channelPreference === "auto" ? "beta" : t.channelPreference,
+    automatic: !1,
+    state: a ? "update_available" : t.channelPreference === "stable" ? "ahead_of_channel" : "up_to_date",
+    stale: !1,
+    last_success_at: Z(3),
+    ...a ? { target: Go(e), upgrade_action: "direct" } : {},
+    self_update: {
+      supported: !0,
+      state: "committed",
+      active_slot: t.activeSlot,
+      base_version: pt,
+      base_epoch: 1,
+      running_version: t.runningVersion,
+      rollback_available: t.rollbackAvailable,
+      rollback_target_version: t.rollbackTargetVersion,
+      rollback_same_schema: !0,
+      rollback_blocked_reason: t.rollbackAvailable ? "" : "no_previous_slot",
+      staged_slots: [...t.stagedSlots],
+      prepare_operation: t.prepareOp ? j(t.prepareOp) : null,
+      last_failure_code: "",
+      last_rolled_back_slot: t.lastRolledBackSlot,
+      cdn_presets: ["https://ghfast.top/", "https://gh-proxy.com/"]
+    }
+  };
+}
+function lr() {
+  const t = A.cpaUpdate, e = t.currentVersion === t.targetVersion;
+  return {
+    mode: "embedded",
+    state: e ? "up_to_date" : "update_available",
+    current_version: t.currentVersion,
+    active_artifact_id: t.activeArtifactId,
+    target_version: t.targetVersion,
+    last_success_at: Z(4),
+    stale: !1,
+    prepare_supported: !0,
+    activate_supported: !0,
+    actionable: !e,
+    baseline: {
+      pinned_version: Ie,
+      pinned_artifact_id: dt,
+      bundled_available: !0,
+      adopt_baseline_available: t.activeArtifactId !== dt,
+      baseline_upgrade_available: !1
+    }
+  };
+}
+function Ga() {
+  return {
+    config: j(A.managerConfig),
+    source: "db",
+    cpaUsage: {
+      usageStatisticsEnabled: !0,
+      redisUsageQueueRetentionSeconds: 86400,
+      retentionSourceDefault: !1
+    }
+  };
+}
+function vd() {
+  return [
+    // External GitHub update-index interception so zero external calls ever leave the browser
+    k.get(
+      "https://raw.githubusercontent.com/seakee/CPA-Manager-Plus/update-channel/update-index.json",
+      () => m({
+        schema_version: 2,
+        generated_at: Z(10),
+        channels: {
+          stable: { version: "1.14.10" },
+          beta: Go("2.0.0-beta.2")
+        }
+      })
+    ),
+    // Health & Status & Usage-Service Info
+    k.get(
+      I("/health"),
+      () => m({ status: "ok", service: "cpa-manager-plus", version: A.selfUpdate.runningVersion })
+    ),
+    k.get(I("/status"), ({ request: t }) => {
+      const e = v(t);
+      if (e) return e;
+      const a = T();
+      return m({
+        service: "cpa-manager-plus",
+        version: A.selfUpdate.runningVersion,
+        startedAt: a - 6 * 36e5,
+        collector: {
+          collector: "running",
+          upstream: "http://127.0.0.1:8317",
+          mode: A.managerConfig.collector.collectorMode,
+          transport: "http_poll",
+          queue: A.managerConfig.collector.queue,
+          lastConsumedAt: a - 4e3,
+          lastInsertedAt: a - 18e3,
+          totalInserted: 14820,
+          totalSkipped: 0,
+          deadLetters: 0
+        },
+        database: {
+          databaseBytes: 18432e3,
+          walBytes: 262144,
+          shmBytes: 32768,
+          totalBytes: 18726912,
+          journalSizeLimitBytes: 67108864,
+          checkpoint: {
+            mode: "PASSIVE",
+            busy: 0,
+            logFrames: 24,
+            checkpointedFrames: 24,
+            executedAtMs: a - 6e4,
+            durationMs: 2
+          }
+        },
+        databaseMaintenance: {
+          required: !1,
+          performanceDegraded: !1,
+          deferredIndexes: 0,
+          offlineJobs: 0,
+          reasons: []
+        }
+      });
+    }),
+    k.get(
+      I("/usage-service/info"),
+      () => m({
+        service: "cpa-manager-plus",
+        mode: "embedded",
+        startedAt: T() - 6 * 36e5,
+        configured: !0,
+        adminReady: !0,
+        projectInitialized: !0,
+        setupRequired: !1,
+        migrationStatus: "ready",
+        dataKeyReady: !0,
+        hasHistoricalData: !0
+      })
+    ),
+    // Manager Config (GET / PUT / PATCH)
+    k.get(I("/usage-service/config"), ({ request: t }) => {
+      const e = v(t);
+      return e || m(Ga());
+    }),
+    k.put(I("/usage-service/config"), async ({ request: t }) => {
+      const e = v(t);
+      if (e) return e;
+      const a = await U(t);
+      return a.config && (a.config.collector && (A.managerConfig.collector = {
+        ...A.managerConfig.collector,
+        ...a.config.collector
+      }), a.config.retention && (A.managerConfig.retention = {
+        ...A.managerConfig.retention,
+        ...a.config.retention
+      }), a.config.codexInspection && (A.managerConfig.codexInspection = {
+        ...A.managerConfig.codexInspection,
+        ...a.config.codexInspection
+      }), A.managerConfig.updatedAtMs = T()), m(Ga());
+    }),
+    k.patch(I("/usage-service/config"), async ({ request: t }) => {
+      const e = v(t);
+      if (e) return e;
+      const a = await U(t);
+      return typeof a.enabled == "boolean" && (A.managerConfig.collector.enabled = a.enabled), a.collector && (A.managerConfig.collector = {
+        ...A.managerConfig.collector,
+        ...a.collector
+      }), a.retention && (A.managerConfig.retention = {
+        ...A.managerConfig.retention,
+        ...a.retention
+      }), A.managerConfig.updatedAtMs = T(), m(Ga());
+    }),
+    // Account Processing Policy & Quota Cooldowns
+    k.get(I("/usage-service/account-processing-policy"), ({ request: t }) => {
+      const e = v(t);
+      return e || m(j(A.accountPolicy));
+    }),
+    k.patch(I("/usage-service/account-processing-policy"), async ({ request: t }) => {
+      const e = v(t);
+      if (e) return e;
+      const a = await U(t);
+      return typeof a.codexQuotaCooldownEnabled == "boolean" && (A.accountPolicy.codexQuotaCooldown.enabled = a.codexQuotaCooldownEnabled), typeof a.authIssueQueueEnabled == "boolean" && (A.accountPolicy.authIssueQueue.enabled = a.authIssueQueueEnabled, a.authIssueQueueEnabled || (A.accountPolicy.authIssueAutoDisable.enabled = !1)), typeof a.authIssueAutoDisableEnabled == "boolean" && (A.accountPolicy.authIssueAutoDisable.enabled = a.authIssueAutoDisableEnabled), A.accountPolicy.updatedAtMs = T(), m(j(A.accountPolicy));
+    }),
+    k.put(I("/usage-service/account-processing-policy"), async ({ request: t }) => {
+      const e = v(t);
+      if (e) return e;
+      const a = await U(t);
+      return typeof a.codexQuotaCooldownEnabled == "boolean" && (A.accountPolicy.codexQuotaCooldown.enabled = a.codexQuotaCooldownEnabled), typeof a.authIssueQueueEnabled == "boolean" && (A.accountPolicy.authIssueQueue.enabled = a.authIssueQueueEnabled), typeof a.authIssueAutoDisableEnabled == "boolean" && (A.accountPolicy.authIssueAutoDisable.enabled = a.authIssueAutoDisableEnabled), A.accountPolicy.updatedAtMs = T(), m(j(A.accountPolicy));
+    }),
+    k.get(I("/usage-service/quota-cooldowns"), ({ request: t }) => {
+      const e = v(t);
+      return e || m({ items: j(A.cooldowns) });
+    }),
+    k.post(I("/usage-service/quota-cooldowns/recover"), async ({ request: t }) => {
+      const e = v(t);
+      if (e) return e;
+      const a = await U(t);
+      return A.cooldowns = A.cooldowns.filter(
+        (s) => s.cooldownId !== a.cooldownId && s.authFileName !== a.authFileName
+      ), m({ recovered: !0 });
+    }),
+    // Manager Self-Update (/usage-service/updates*)
+    k.get(I("/usage-service/updates"), ({ request: t }) => {
+      const e = v(t);
+      if (e) return e;
+      const s = new URL(t.url).searchParams.get("channel");
+      return (s === "stable" || s === "beta" || s === "rc" || s === "auto") && (A.selfUpdate.channelPreference = s), m(Et());
+    }),
+    k.post(I("/usage-service/updates/check"), ({ request: t }) => {
+      const e = v(t);
+      return e || m(Et());
+    }),
+    k.put(I("/usage-service/updates/channel"), async ({ request: t }) => {
+      const e = v(t);
+      if (e) return e;
+      const a = await U(t);
+      return a.channel && (A.selfUpdate.channelPreference = a.channel), m(Et());
+    }),
+    k.post(I("/usage-service/updates/notification"), ({ request: t }) => {
+      const e = v(t);
+      return e || m(null);
+    }),
+    k.post(I("/usage-service/updates/slot/prepare"), async ({ request: t }) => {
+      const e = v(t);
+      if (e) return e;
+      const a = await U(t), s = a.version || a.target_version || "2.0.0-beta.2";
+      return A.selfUpdate.prepareOp = {
+        id: `slot_prep_${Date.now()}`,
+        target_version: s,
+        phase: "succeeded",
+        received_bytes: 28450816,
+        total_bytes: 28450816,
+        error_code: ""
+      }, A.selfUpdate.stagedSlots.includes(s) || A.selfUpdate.stagedSlots.push(s), m(Et().self_update);
+    }),
+    k.put(I("/usage-service/updates/slot/prepare-upload"), ({ request: t }) => {
+      const e = v(t);
+      if (e) return e;
+      const a = new URL(t.url).searchParams.get("version") || "2.0.0-beta.2";
+      return A.selfUpdate.prepareOp = {
+        id: `slot_upload_${Date.now()}`,
+        target_version: a,
+        phase: "succeeded",
+        received_bytes: 28450816,
+        total_bytes: 28450816,
+        error_code: ""
+      }, A.selfUpdate.stagedSlots.includes(a) || A.selfUpdate.stagedSlots.push(a), m(Et().self_update);
+    }),
+    k.post(I("/usage-service/updates/slot/activate"), async ({ request: t }) => {
+      const e = v(t);
+      if (e) return e;
+      const a = await U(t), s = a.version || a.target_version || "2.0.0-beta.2", n = A.selfUpdate.runningVersion;
+      return A.selfUpdate.runningVersion = s, A.selfUpdate.activeSlot = A.selfUpdate.activeSlot === "slot-a" ? "slot-b" : "slot-a", A.selfUpdate.rollbackAvailable = !0, A.selfUpdate.rollbackTargetVersion = n, A.selfUpdate.stagedSlots = A.selfUpdate.stagedSlots.filter((r) => r !== s), m({
+        accepted: !0,
+        target_version: s,
+        trial_timeout_seconds: 60,
+        attempt_id: `attempt_${Date.now()}`
+      });
+    }),
+    k.post(I("/usage-service/updates/slot/rollback"), ({ request: t }) => {
+      const e = v(t);
+      if (e) return e;
+      const a = A.selfUpdate.rollbackTargetVersion || pt;
+      return A.selfUpdate.lastRolledBackSlot = A.selfUpdate.activeSlot, A.selfUpdate.activeSlot = A.selfUpdate.activeSlot === "slot-b" ? "slot-a" : "slot-b", A.selfUpdate.runningVersion = a, A.selfUpdate.rollbackAvailable = !1, A.selfUpdate.rollbackTargetVersion = "", m({
+        accepted: !0,
+        target_version: a,
+        trial_timeout_seconds: 60,
+        attempt_id: `rollback_${Date.now()}`
+      });
+    }),
+    // CPA Runtime Updates (/usage-service/runtime/updates*)
+    k.get(I("/usage-service/runtime/updates"), ({ request: t }) => {
+      const e = v(t);
+      return e || m(lr());
+    }),
+    k.post(I("/usage-service/runtime/updates/check"), ({ request: t }) => {
+      const e = v(t);
+      return e || m(lr());
+    }),
+    k.post(I("/usage-service/runtime/updates/prepare"), async ({ request: t }) => {
+      const e = v(t);
+      if (e) return e;
+      const a = await U(t), s = a.request_id || `cpa_prep_${Date.now()}`, n = a.target_version || A.cpaUpdate.targetVersion, r = (/* @__PURE__ */ new Date()).toISOString();
+      return A.cpaUpdate.preparedVersion = n, A.cpaUpdate.lastOp = {
+        request_id: s,
+        target_version: n,
+        phase: "prepare",
+        runtime_operation_id: `rt_op_${Date.now()}`,
+        state: "succeeded",
+        stage_phase: "verified",
+        received_bytes: 24117248,
+        total_bytes: 24117248,
+        created_at: r,
+        updated_at: r,
+        completed_at: r
+      }, m({
+        request_id: s,
+        target_version: n,
+        expected_active_artifact_id: a.expected_active_artifact_id || A.cpaUpdate.activeArtifactId,
+        phase: "prepare",
+        runtime_operation_id: A.cpaUpdate.lastOp.runtime_operation_id,
+        state: "succeeded",
+        already_applied: !1
+      });
+    }),
+    k.post(I("/usage-service/runtime/updates/prepare/upload"), ({ request: t }) => {
+      const e = v(t);
+      if (e) return e;
+      const a = `cpa_upload_${Date.now()}`, s = A.cpaUpdate.targetVersion;
+      return A.cpaUpdate.preparedVersion = s, m({
+        request_id: a,
+        target_version: s,
+        expected_active_artifact_id: A.cpaUpdate.activeArtifactId,
+        phase: "prepare",
+        runtime_operation_id: `rt_op_${Date.now()}`,
+        state: "succeeded",
+        already_applied: !1
+      });
+    }),
+    k.post(I("/usage-service/runtime/updates/activate"), async ({ request: t }) => {
+      const e = v(t);
+      if (e) return e;
+      const a = await U(t), s = a.request_id || `cpa_act_${Date.now()}`, n = a.target_version || A.cpaUpdate.targetVersion, r = a.expected_active_artifact_id || A.cpaUpdate.activeArtifactId;
+      A.cpaUpdate.currentVersion = n, A.cpaUpdate.activeArtifactId = fd;
+      const o = (/* @__PURE__ */ new Date()).toISOString();
+      return A.cpaUpdate.lastOp = {
+        request_id: s,
+        target_version: n,
+        phase: "activate",
+        runtime_operation_id: `rt_op_${Date.now()}`,
+        state: "succeeded",
+        stage_phase: "activated",
+        received_bytes: 24117248,
+        total_bytes: 24117248,
+        created_at: o,
+        updated_at: o,
+        completed_at: o
+      }, m({
+        request_id: s,
+        target_version: n,
+        expected_active_artifact_id: r,
+        phase: "activate",
+        runtime_operation_id: A.cpaUpdate.lastOp.runtime_operation_id,
+        state: "succeeded",
+        already_applied: !1
+      });
+    }),
+    k.post(I("/usage-service/runtime/updates/adopt-baseline"), ({ request: t }) => {
+      const e = v(t);
+      return e || (A.cpaUpdate.currentVersion = Ie, A.cpaUpdate.activeArtifactId = dt, m({
+        active_artifact_id: dt,
+        baseline: {
+          pinned_version: Ie,
+          pinned_artifact_id: dt,
+          bundled_available: !0,
+          adopt_baseline_available: !1,
+          baseline_upgrade_available: !1
+        }
+      }));
+    }),
+    k.get(I("/usage-service/runtime/updates/operations/:requestId"), ({ params: t, request: e }) => {
+      const a = v(e);
+      if (a) return a;
+      const s = String(t.requestId ?? "");
+      return A.cpaUpdate.lastOp && A.cpaUpdate.lastOp.request_id === s ? m(A.cpaUpdate.lastOp) : m({
+        request_id: s,
+        target_version: A.cpaUpdate.targetVersion,
+        phase: "prepare",
+        runtime_operation_id: `rt_op_${s}`,
+        state: "succeeded"
+      });
+    }),
+    k.get(I("/v0/management/latest-version"), ({ request: t }) => {
+      const e = v(t);
+      return e || m(
+        {
+          "latest-version": `v${Ie}`,
+          version: `v${Ie}`
+        },
+        200,
+        N
+      );
+    }),
+    // Plugins & Plugin Store & Sandboxed Plugin Resource
+    k.get(I("/v0/management/plugins"), ({ request: t }) => {
+      const e = v(t);
+      return e || m(
+        {
+          plugins_enabled: !0,
+          plugins_dir: "/data/cpa/plugins",
+          plugins: A.plugins.map((a) => ({
+            id: a.id,
+            path: `/data/cpa/plugins/${a.id}.so`,
+            configured: !0,
+            registered: a.enabled,
+            enabled: a.enabled,
+            effective_enabled: a.enabled,
+            supports_oauth: a.supports_oauth,
+            metadata: j(a.metadata),
+            config_fields: j(a.metadata.config_fields),
+            menus: j(a.menus)
+          }))
+        },
+        200,
+        N
+      );
+    }),
+    k.patch(I("/v0/management/plugins/:id/enabled"), async ({ params: t, request: e }) => {
+      const a = v(e);
+      if (a) return a;
+      const s = decodeURIComponent(String(t.id ?? "")), n = await U(e), r = A.plugins.find((o) => o.id === s);
+      return r ? (r.enabled = !!n.enabled, m({ id: r.id, enabled: r.enabled }, 200, N)) : O(404, "plugin_not_found", `Plugin ${s} not found`);
+    }),
+    k.delete(I("/v0/management/plugins/:id"), ({ params: t, request: e }) => {
+      const a = v(e);
+      if (a) return a;
+      const s = decodeURIComponent(String(t.id ?? "")), n = A.plugins.length;
+      return A.plugins = A.plugins.filter((r) => r.id !== s), A.plugins.length === n ? O(404, "plugin_not_found", `Plugin ${s} not found`) : m({ status: "ok", id: s, deleted: !0 }, 200, N);
+    }),
+    k.get(I("/v0/management/plugins/:id/config"), ({ params: t, request: e }) => {
+      const a = v(e);
+      if (a) return a;
+      const s = decodeURIComponent(String(t.id ?? "")), n = A.plugins.find((r) => r.id === s);
+      return n ? m({ config: j(n.config) }, 200, N) : O(404, "plugin_not_found", `Plugin ${s} not found`);
+    }),
+    k.put(I("/v0/management/plugins/:id/config"), async ({ params: t, request: e }) => {
+      const a = v(e);
+      if (a) return a;
+      const s = decodeURIComponent(String(t.id ?? "")), n = A.plugins.find((i) => i.id === s);
+      if (!n)
+        return O(404, "plugin_not_found", `Plugin ${s} not found`);
+      const r = await U(e), o = r && typeof r.config == "object" && r.config !== null ? r.config : r;
+      return n.config = { ...o }, m({ status: "ok", config: j(n.config) }, 200, N);
+    }),
+    k.patch(I("/v0/management/plugins/:id/config"), async ({ params: t, request: e }) => {
+      const a = v(e);
+      if (a) return a;
+      const s = decodeURIComponent(String(t.id ?? "")), n = A.plugins.find((o) => o.id === s);
+      if (!n)
+        return O(404, "plugin_not_found", `Plugin ${s} not found`);
+      const r = await U(e);
+      return n.config = { ...n.config, ...r }, m({ status: "ok", config: j(n.config) }, 200, N);
+    }),
+    k.get(I("/v0/management/plugin-store"), ({ request: t }) => {
+      const e = v(t);
+      if (e) return e;
+      const a = new Set(A.plugins.map((s) => s.id));
+      return m(
+        {
+          plugins_enabled: !0,
+          sources: [
+            { id: "official", name: "official", url: "https://github.com/router-for-me/plugins" },
+            { id: "community", name: "community-registry", url: "https://plugins.example.invalid" }
+          ],
+          errors: [],
+          plugins: cr.map((s) => {
+            const n = A.plugins.find((r) => r.id === s.id);
+            return {
+              ...s,
+              installed: a.has(s.id),
+              installed_version: n?.metadata.version ?? ""
+            };
+          })
+        },
+        200,
+        N
+      );
+    }),
+    k.post(I("/v0/management/plugin-store/:id/install"), async ({ params: t, request: e }) => {
+      const a = v(e);
+      if (a) return a;
+      const s = decodeURIComponent(String(t.id ?? "")), n = await U(e), r = cr.find((l) => l.id === s);
+      if (!r)
+        return O(404, "plugin_not_found", `Store plugin ${s} not found`);
+      const o = n.version || r.version, i = A.plugins.find((l) => l.id === s);
+      return i ? i.metadata.version = o : A.plugins.push({
+        id: r.id,
+        enabled: !0,
+        supports_oauth: !1,
+        metadata: {
+          name: r.name,
+          version: o,
+          author: r.author,
+          github_repository: r.repository,
+          config_fields: []
+        },
+        menus: [],
+        config: {}
+      }), m(
+        {
+          status: "ok",
+          id: r.id,
+          version: o,
+          installed: !0,
+          restart_required: !1
+        },
+        200,
+        N
+      );
+    }),
+    k.get(
+      "*/v0/resource/plugins/:pluginId/*",
+      () => Tt(kd, "text/html; charset=utf-8")
+    ),
+    // Logs & Request Error Logs
+    k.get(I("/v0/management/logs"), ({ request: t }) => {
+      const e = v(t);
+      if (e) return e;
+      const a = new URL(t.url), s = Number(a.searchParams.get("after") ?? "0"), n = Math.floor(T() / 1e3), r = s >= n ? [] : A.logLines;
+      return m(
+        {
+          lines: r,
+          "line-count": A.logLines.length,
+          "latest-timestamp": n,
+          latestAfter: n,
+          nextCursor: String(n)
+        },
+        200,
+        N
+      );
+    }),
+    k.delete(I("/v0/management/logs"), ({ request: t }) => {
+      const e = v(t);
+      return e || (A.logLines = [], m({ status: "ok" }, 200, N));
+    }),
+    k.get(I("/v0/management/request-error-logs"), ({ request: t }) => {
+      const e = v(t);
+      return e || m(
+        {
+          files: A.errorLogs.map(({ name: a, size: s, modified: n }) => ({ name: a, size: s, modified: n }))
+        },
+        200,
+        N
+      );
+    }),
+    k.get(I("/v0/management/request-error-logs/:filename"), ({ params: t, request: e }) => {
+      const a = v(e);
+      if (a) return a;
+      const s = decodeURIComponent(String(t.filename ?? "")), n = A.errorLogs.find((r) => r.name === s);
+      return n ? Tt(n.content, "text/plain; charset=utf-8", 200, N) : O(404, "not_found", `Error log ${s} not found`);
+    }),
+    k.get(I("/v0/management/request-log-by-id/:id"), ({ params: t, request: e }) => {
+      const a = v(e);
+      if (a) return a;
+      const s = decodeURIComponent(String(t.id ?? "")), r = A.errorLogs.find((o) => o.id === s)?.content ?? `=== CPAMP Synthetic Request Log (${s}) ===
+Status: 200 OK
+Note: Synthetic demo request trace.`;
+      return Tt(r, "text/plain; charset=utf-8", 200, N);
+    })
+  ];
+}
+const ot = [
+  { id: "claude-sonnet-4-5", owned_by: "anthropic", display_name: "Claude Sonnet 4.5", type: "chat" },
+  { id: "claude-opus-4-1", owned_by: "anthropic", display_name: "Claude Opus 4.1", type: "chat" },
+  { id: "claude-haiku-4-5", owned_by: "anthropic", display_name: "Claude Haiku 4.5", type: "chat" },
+  { id: "gpt-5.4", owned_by: "openai", display_name: "GPT-5.4", type: "responses" },
+  { id: "gpt-5.3-codex", owned_by: "openai", display_name: "GPT-5.3 Codex", type: "responses" },
+  { id: "gemini-2.5-pro", owned_by: "google", display_name: "Gemini 2.5 Pro", type: "chat" },
+  { id: "gemini-2.5-flash", owned_by: "google", display_name: "Gemini 2.5 Flash", type: "chat" },
+  { id: "qwen3-coder-plus", owned_by: "alibaba", display_name: "Qwen3 Coder Plus", type: "chat" },
+  { id: "deepseek-reasoner", owned_by: "deepseek", display_name: "DeepSeek R1 Reasoner", type: "chat" },
+  { id: "kimi-k2-thinking", owned_by: "moonshot", display_name: "Kimi K2 Thinking", type: "chat" }
+];
+function Ko() {
+  const t = T(), e = [
+    {
+      id: "claude-pro-demo-01.json",
+      name: "claude-pro-demo-01.json",
+      runtime_id: "claude-pro-demo-01.json",
+      auth_index: "auth_idx_claude_01",
+      provider: "claude",
+      type: "claude",
+      email: "demo-claude-pro-01@example.invalid",
+      account: "demo-claude-pro-01@example.invalid",
+      label: "Claude Pro #1",
+      account_id: "org_demo_claude_01",
+      plan_type: "pro",
+      status: "active",
+      disabled: !1,
+      unavailable: !1,
+      runtime_only: !1,
+      source: "file",
+      size: 1842,
+      modtime: Z(18, t),
+      created_at: Te(24, t),
+      updated_at: Z(18, t),
+      last_refresh: Z(18, t),
+      expired: Ye(6 * 36e5, t),
+      priority: 10,
+      weight: 100,
+      note: "Primary interactive coding seat",
+      excluded_models: []
+    },
+    {
+      id: "claude-team-demo-02.json",
+      name: "claude-team-demo-02.json",
+      runtime_id: "claude-team-demo-02.json",
+      auth_index: "auth_idx_claude_02",
+      provider: "claude",
+      type: "claude",
+      email: "demo-claude-team-02@example.invalid",
+      account: "demo-claude-team-02@example.invalid",
+      label: "Claude Team #2",
+      account_id: "org_demo_claude_02",
+      plan_type: "team",
+      status: "active",
+      disabled: !1,
+      unavailable: !1,
+      runtime_only: !1,
+      source: "file",
+      size: 1910,
+      modtime: Z(9, t),
+      created_at: Te(19, t),
+      updated_at: Z(9, t),
+      last_refresh: Z(9, t),
+      expired: Ye(7 * 36e5, t),
+      priority: 10,
+      weight: 120,
+      note: "Team pool overflow seat",
+      excluded_models: []
+    },
+    {
+      id: "codex-plus-demo-01.json",
+      name: "codex-plus-demo-01.json",
+      runtime_id: "codex-plus-demo-01.json",
+      auth_index: "auth_idx_codex_01",
+      provider: "codex",
+      type: "codex",
+      email: "demo-codex-01@example.invalid",
+      account: "demo-codex-01@example.invalid",
+      label: "Codex Plus #1",
+      account_id: "acct_demo_codex_01",
+      plan_type: "plus",
+      status: "active",
+      disabled: !1,
+      unavailable: !1,
+      runtime_only: !1,
+      source: "file",
+      size: 2140,
+      modtime: Z(14, t),
+      created_at: Te(31, t),
+      updated_at: Z(14, t),
+      last_refresh: Z(14, t),
+      expired: Ye(18 * 36e5, t),
+      priority: 10,
+      weight: 100,
+      excluded_models: []
+    },
+    {
+      id: "codex-team-demo-02.json",
+      name: "codex-team-demo-02.json",
+      runtime_id: "codex-team-demo-02.json",
+      auth_index: "auth_idx_codex_02",
+      provider: "codex",
+      type: "codex",
+      email: "demo-codex-02@example.invalid",
+      account: "demo-codex-02@example.invalid",
+      label: "Codex Team #2",
+      account_id: "acct_demo_codex_02",
+      plan_type: "team",
+      status: "cooling",
+      disabled: !1,
+      unavailable: !1,
+      runtime_only: !1,
+      source: "file",
+      size: 2196,
+      modtime: Z(12, t),
+      created_at: Te(15, t),
+      updated_at: Z(12, t),
+      last_refresh: Z(12, t),
+      expired: Ye(20 * 36e5, t),
+      priority: 8,
+      weight: 80,
+      note: "5h window at 100%, auto-recover scheduled",
+      excluded_models: []
+    },
+    {
+      id: "gemini-cli-demo-01.json",
+      name: "gemini-cli-demo-01.json",
+      runtime_id: "gemini-cli-demo-01.json",
+      auth_index: "auth_idx_gemini_01",
+      provider: "gemini-cli",
+      type: "gemini-cli",
+      email: "demo-gemini-01@example.invalid",
+      account: "demo-gemini-01@example.invalid",
+      label: "Gemini CLI #1",
+      project_id: "acme-staging-ai-01",
+      plan_type: "code_assist",
+      status: "active",
+      disabled: !1,
+      unavailable: !1,
+      runtime_only: !1,
+      source: "file",
+      size: 1680,
+      modtime: Z(25, t),
+      created_at: Te(28, t),
+      updated_at: Z(25, t),
+      last_refresh: Z(25, t),
+      expired: Ye(50 * 6e4, t),
+      priority: 10,
+      weight: 100,
+      excluded_models: []
+    },
+    {
+      id: "antigravity-demo-01.json",
+      name: "antigravity-demo-01.json",
+      runtime_id: "antigravity-demo-01.json",
+      auth_index: "auth_idx_ag_01",
+      provider: "antigravity",
+      type: "antigravity",
+      email: "demo-antigravity-01@example.invalid",
+      account: "demo-antigravity-01@example.invalid",
+      label: "Antigravity #1",
+      project_id: "acme-ag-sandbox-01",
+      plan_type: "pro",
+      status: "active",
+      disabled: !1,
+      unavailable: !1,
+      runtime_only: !1,
+      source: "file",
+      size: 1750,
+      modtime: Z(31, t),
+      created_at: Te(12, t),
+      updated_at: Z(31, t),
+      last_refresh: Z(31, t),
+      expired: Ye(4 * 36e5, t),
+      priority: 9,
+      weight: 90,
+      excluded_models: []
+    },
+    {
+      id: "qwen-demo-01.json",
+      name: "qwen-demo-01.json",
+      runtime_id: "qwen-demo-01.json",
+      auth_index: "auth_idx_qwen_01",
+      provider: "qwen",
+      type: "qwen",
+      email: "demo-qwen-01@example.invalid",
+      account: "demo-qwen-01@example.invalid",
+      label: "Qwen Portal #1",
+      account_id: "qwen_demo_01",
+      plan_type: "free",
+      status: "active",
+      disabled: !1,
+      unavailable: !1,
+      runtime_only: !1,
+      source: "file",
+      size: 1520,
+      modtime: it(2, t),
+      created_at: Te(10, t),
+      updated_at: it(2, t),
+      last_refresh: it(2, t),
+      expired: Ye(12 * 36e5, t),
+      priority: 6,
+      weight: 60,
+      excluded_models: []
+    },
+    {
+      id: "kimi-demo-01.json",
+      name: "kimi-demo-01.json",
+      runtime_id: "kimi-demo-01.json",
+      auth_index: "auth_idx_kimi_01",
+      provider: "kimi",
+      type: "kimi",
+      email: "demo-kimi-01@example.invalid",
+      account: "demo-kimi-01@example.invalid",
+      label: "Kimi Staging #1",
+      account_id: "kimi_demo_01",
+      plan_type: "plus",
+      status: "disabled",
+      disabled: !0,
+      unavailable: !1,
+      runtime_only: !1,
+      source: "file",
+      size: 1490,
+      modtime: Z(42, t),
+      created_at: Te(9, t),
+      updated_at: Z(42, t),
+      last_refresh: it(5, t),
+      priority: 5,
+      weight: 50,
+      note: "Auto-disabled after 401 refresh failure (pending reauth)",
+      excluded_models: []
+    }
+  ], a = {
+    claude: [
+      {
+        id: "claude-grp-1",
+        name: "Anthropic Enterprise Direct",
+        alias: "Anthropic Enterprise Direct",
+        "api-key": "sk-ant-demo-0000000000000000000001a9",
+        keys: [{ "api-key": "sk-ant-demo-0000000000000000000001a9" }],
+        "base-url": "https://api.anthropic.example.invalid",
+        models: [
+          { name: "claude-sonnet-4-5", "display-name": "Claude Sonnet 4.5", priority: 10 },
+          { name: "claude-opus-4-1", "display-name": "Claude Opus 4.1", priority: 10 }
+        ],
+        priority: 10,
+        weight: 100
+      }
+    ],
+    codex: [
+      {
+        id: "codex-grp-1",
+        name: "OpenAI Responses Direct",
+        alias: "OpenAI Responses Direct",
+        "api-key": "sk-proj-demo-0000000000000000000002b8",
+        keys: [{ "api-key": "sk-proj-demo-0000000000000000000002b8" }],
+        "base-url": "https://api.openai.example.invalid/v1",
+        models: [
+          { name: "gpt-5.4", "display-name": "GPT-5.4", priority: 10 },
+          { name: "gpt-5.3-codex", "display-name": "GPT-5.3 Codex", priority: 10 }
+        ],
+        priority: 10,
+        weight: 100
+      }
+    ],
+    gemini: [
+      {
+        id: "gemini-grp-1",
+        name: "Google AI Studio Pool",
+        alias: "Google AI Studio Pool",
+        "api-key": "AIzaSyDemo000000000000000000000003c7",
+        keys: [{ "api-key": "AIzaSyDemo000000000000000000000003c7" }],
+        models: [
+          { name: "gemini-2.5-pro", "display-name": "Gemini 2.5 Pro", priority: 10 },
+          { name: "gemini-2.5-flash", "display-name": "Gemini 2.5 Flash", priority: 8 }
+        ],
+        priority: 9,
+        weight: 90
+      }
+    ],
+    vertex: [
+      {
+        id: "vertex-grp-1",
+        name: "GCP Vertex US-Central1",
+        alias: "GCP Vertex US-Central1",
+        "api-key": "ya29.demo_synthetic_vertex_token_04d6",
+        keys: [{ "api-key": "ya29.demo_synthetic_vertex_token_04d6" }],
+        "base-url": "https://us-central1-aiplatform.example.invalid",
+        prefix: "vertex/",
+        models: [{ name: "claude-sonnet-4-5@20250929", alias: "claude-sonnet-4-5" }],
+        priority: 7,
+        weight: 70
+      }
+    ],
+    "openai-compatibility": [
+      {
+        id: "oai-compat-deepseek",
+        name: "DeepSeek Official Compat",
+        "base-url": "https://api.deepseek.example.invalid/v1",
+        "api-key-entries": [
+          { "api-key": "sk-deepseek-demo-00000000000005e5" }
+        ],
+        models: [
+          { name: "deepseek-reasoner", "display-name": "DeepSeek R1 Reasoner" },
+          { name: "deepseek-chat", "display-name": "DeepSeek V3 Chat" }
+        ],
+        priority: 8
+      },
+      {
+        id: "oai-compat-dashscope",
+        name: "Alibaba Bailian Coding",
+        "base-url": "https://dashscope.example.invalid/compatible-mode/v1",
+        "api-key-entries": [
+          { "api-key": "sk-bailian-demo-00000000000006f4" }
+        ],
+        models: [{ name: "qwen3-coder-plus", "display-name": "Qwen3 Coder Plus" }],
+        priority: 8
+      }
+    ],
+    interactions: [],
+    xai: [],
+    meta: []
+  }, s = t - 28 * 6e4, n = s + 4200;
+  return {
+    credentials: e,
+    oauthExcluded: {
+      claude: ["claude-3-haiku-20240307"],
+      codex: ["gpt-4o-mini-realtime-preview"]
+    },
+    oauthModelAlias: {
+      claude: [{ name: "claude-sonnet-4-5-20250929", alias: "claude-sonnet-4-5", "display-name": "Claude Sonnet 4.5" }],
+      codex: [{ name: "codex-mini-latest", alias: "gpt-5.3-codex", "display-name": "GPT-5.3 Codex" }]
+    },
+    oauthSessions: {},
+    providerFamilies: a,
+    v8EtagCounter: 1,
+    v0Config: {
+      debug: !1,
+      "proxy-url": "",
+      "request-retry": 2,
+      "quota-exceeded": {
+        "switch-project": !0,
+        "switch-preview-model": !0
+      },
+      "request-log": !0,
+      "logging-to-file": !0,
+      "logs-max-total-size-mb": 128,
+      "error-logs-max-files": 20,
+      "ws-auth": !0,
+      "force-model-prefix": !1,
+      routing: { strategy: "round-robin" },
+      plugins: { enabled: !0 },
+      "usage-statistics-enabled": !0,
+      "api-keys": ["cpamp_sk_demo_7f3a", "cpamp_sk_demo_9c4b", "cpamp_sk_demo_4d8e"]
+    },
+    configYaml: [
+      "# CPAMP Embedded CPA v8 Configuration (Synthetic Demo)",
+      "port: 8317",
+      "auth-dir: /data/cpa/auth",
+      "request-retry: 2",
+      "request-log: true",
+      "logging-to-file: true",
+      "usage-statistics-enabled: true",
+      "routing:",
+      "  strategy: round-robin",
+      "quota-exceeded:",
+      "  switch-project: true",
+      "  switch-preview-model: true"
+    ].join(`
+`),
+    inspectionRuns: [
+      {
+        run: {
+          id: 1,
+          triggerType: "scheduled",
+          status: "completed",
+          startedAtMs: s,
+          finishedAtMs: n,
+          totalFiles: 2,
+          probeSetCount: 2,
+          sampledCount: 2,
+          disabledCount: 0,
+          enabledCount: 2,
+          deleteCount: 0,
+          disableCount: 0,
+          enableCount: 0,
+          reauthCount: 0,
+          keepCount: 2,
+          createdAtMs: s,
+          updatedAtMs: n,
+          active: !1,
+          cancellable: !1
+        },
+        results: [
+          {
+            id: 11,
+            runId: 1,
+            accountKey: "codex:acct_demo_codex_01",
+            fileName: "codex-plus-demo-01.json",
+            displayAccount: "demo-codex-01@example.invalid",
+            runtimeId: "codex-plus-demo-01.json",
+            accountSnapshot: "demo-codex-01@example.invalid",
+            authIndex: "auth_idx_codex_01",
+            accountId: "acct_demo_codex_01",
+            provider: "codex",
+            disabled: !1,
+            status: "ok",
+            state: "healthy",
+            action: "keep",
+            actionReason: "Quota healthy (5h: 61%, 7d: 54%)",
+            actionStatus: "none",
+            statusCode: 200,
+            usedPercent: 61,
+            isQuota: !1,
+            autoRecoverEligible: !1,
+            planType: "plus",
+            quotaInventoryObserved: !0,
+            quotaWindows: [
+              {
+                id: "five_hour",
+                labelKey: "codex.five_hour",
+                usedPercent: 61,
+                resetAtMs: t + 2 * 36e5,
+                resetAccuracy: "exact",
+                limitWindowSeconds: 18e3
+              },
+              {
+                id: "weekly",
+                labelKey: "codex.weekly",
+                usedPercent: 54,
+                resetAtMs: t + 4 * 864e5,
+                resetAccuracy: "exact",
+                limitWindowSeconds: 604800
+              }
+            ],
+            createdAtMs: n
+          },
+          {
+            id: 12,
+            runId: 1,
+            accountKey: "codex:acct_demo_codex_02",
+            fileName: "codex-team-demo-02.json",
+            displayAccount: "demo-codex-02@example.invalid",
+            runtimeId: "codex-team-demo-02.json",
+            accountSnapshot: "demo-codex-02@example.invalid",
+            authIndex: "auth_idx_codex_02",
+            accountId: "acct_demo_codex_02",
+            provider: "codex",
+            disabled: !1,
+            status: "quota_exhausted",
+            state: "cooldown",
+            action: "keep",
+            actionReason: "5h window exhausted (100%), managed by quota cooldown worker",
+            actionStatus: "none",
+            statusCode: 429,
+            usedPercent: 100,
+            isQuota: !0,
+            autoRecoverEligible: !0,
+            planType: "team",
+            quotaInventoryObserved: !0,
+            quotaWindows: [
+              {
+                id: "five_hour",
+                labelKey: "codex.five_hour",
+                usedPercent: 100,
+                resetAtMs: t + 94 * 6e4,
+                resetAccuracy: "exact",
+                limitWindowSeconds: 18e3
+              },
+              {
+                id: "weekly",
+                labelKey: "codex.weekly",
+                usedPercent: 79,
+                resetAtMs: t + 3 * 864e5,
+                resetAccuracy: "exact",
+                limitWindowSeconds: 604800
+              }
+            ],
+            createdAtMs: n
+          }
+        ],
+        logs: [
+          {
+            id: 101,
+            runId: 1,
+            level: "info",
+            message: "Sampled 2 Codex OAuth credentials (workers=4)",
+            createdAtMs: s + 400
+          },
+          {
+            id: 102,
+            runId: 1,
+            level: "info",
+            message: "Inspection completed: 1 healthy, 1 cooling down (auto-recover armed)",
+            createdAtMs: n
+          }
+        ]
+      }
+    ],
+    nextInspectionRunId: 2
+  };
+}
+let M = Ko();
+function wd() {
+  M = Ko();
+}
+function oa() {
+  return `"v8-demo-etag-${M.v8EtagCounter}"`;
+}
+function ea() {
+  return M.v8EtagCounter += 1, oa();
+}
+function ur(t, e) {
+  const a = e - 3e5;
+  if (t.provider === "claude") {
+    const n = t.auth_index === "auth_idx_claude_01", r = n ? 42 : 28, o = n ? 38 : 21;
+    return [
+      {
+        provider_window_id: "five_hour",
+        window_kind: "five_hour",
+        window_mode: "rolling",
+        model_scope_kind: "all",
+        source: "response_header",
+        observed_at_ms: a,
+        boundary_accuracy: "exact",
+        cycle_start_ms: e - 3 * 36e5,
+        cycle_end_ms: e + 2 * 36e5,
+        duration_seconds: 18e3,
+        used_percent: r,
+        remaining_percent: 100 - r,
+        plan_type: t.plan_type,
+        stale: !1
+      },
+      {
+        provider_window_id: "weekly",
+        window_kind: "weekly",
+        window_mode: "rolling",
+        model_scope_kind: "all",
+        source: "response_header",
+        observed_at_ms: a,
+        boundary_accuracy: "exact",
+        cycle_start_ms: e - 3 * 864e5,
+        cycle_end_ms: e + 4 * 864e5,
+        duration_seconds: 604800,
+        used_percent: o,
+        remaining_percent: 100 - o,
+        plan_type: t.plan_type,
+        stale: !1
+      }
+    ];
+  }
+  if (t.provider === "codex") {
+    const n = t.auth_index === "auth_idx_codex_02", r = n ? 100 : 61, o = n ? 79 : 54;
+    return [
+      {
+        provider_window_id: "primary",
+        window_kind: "five_hour",
+        window_mode: "rolling",
+        model_scope_kind: "all",
+        source: "api_query",
+        observed_at_ms: a,
+        boundary_accuracy: "exact",
+        cycle_start_ms: e - 200 * 6e4,
+        cycle_end_ms: e + (n ? 94 * 6e4 : 120 * 6e4),
+        duration_seconds: 18e3,
+        used_percent: r,
+        remaining_percent: 100 - r,
+        plan_type: t.plan_type,
+        reset_credits_available: n ? 0 : 2,
+        stale: !1
+      },
+      {
+        provider_window_id: "secondary",
+        window_kind: "weekly",
+        window_mode: "rolling",
+        model_scope_kind: "all",
+        source: "api_query",
+        observed_at_ms: a,
+        boundary_accuracy: "exact",
+        cycle_start_ms: e - 4 * 864e5,
+        cycle_end_ms: e + 3 * 864e5,
+        duration_seconds: 604800,
+        used_percent: o,
+        remaining_percent: 100 - o,
+        plan_type: t.plan_type,
+        stale: !1
+      }
+    ];
+  }
+  const s = t.disabled ? 96 : 34;
+  return [
+    {
+      provider_window_id: "daily",
+      window_kind: "rolling_24h",
+      window_mode: "rolling",
+      model_scope_kind: "all",
+      source: "api_query",
+      observed_at_ms: a,
+      boundary_accuracy: "derived",
+      cycle_start_ms: e - 10 * 36e5,
+      cycle_end_ms: e + 14 * 36e5,
+      duration_seconds: 86400,
+      used_percent: s,
+      remaining_percent: 100 - s,
+      plan_type: t.plan_type,
+      stale: !1
+    }
+  ];
+}
+function xd() {
+  return {
+    ...j(M.v0Config),
+    "gemini-api-key": j(M.providerFamilies.gemini ?? []),
+    "claude-api-key": j(M.providerFamilies.claude ?? []),
+    "codex-api-key": j(M.providerFamilies.codex ?? []),
+    "vertex-api-key": j(M.providerFamilies.vertex ?? []),
+    "openai-compatibility": j(M.providerFamilies["openai-compatibility"] ?? []),
+    "xai-api-key": j(M.providerFamilies.xai ?? []),
+    "meta-api-key": j(M.providerFamilies.meta ?? []),
+    "interactions-api-key": j(M.providerFamilies.interactions ?? []),
+    "oauth-excluded-models": j(M.oauthExcluded),
+    "oauth-model-alias": j(M.oauthModelAlias)
+  };
+}
+function Sd() {
+  const e = [
+    ["gemini-api-key", "gemini"],
+    ["claude-api-key", "claude"],
+    ["codex-api-key", "codex"],
+    ["vertex-api-key", "vertex"],
+    ["xai-api-key", "xai"],
+    ["meta-api-key", "meta"],
+    ["interactions-api-key", "interactions"],
+    ["openai-compatibility", "openai-compatibility"]
+  ].flatMap(([a, s]) => [
+    k.get(I(`/v0/management/${a}`), ({ request: n }) => {
+      const r = v(n);
+      return r || m(
+        { [a]: j(M.providerFamilies[s] ?? []) },
+        200,
+        N
+      );
+    }),
+    k.put(I(`/v0/management/${a}`), async ({ request: n }) => {
+      const r = v(n);
+      if (r) return r;
+      const o = await U(n), i = Array.isArray(o) ? o : o[a] ?? [];
+      return M.providerFamilies[s] = j(i), ea(), m({ status: "ok" }, 200, N);
+    }),
+    k.patch(I(`/v0/management/${a}`), async ({ request: n }) => {
+      const r = v(n);
+      if (r) return r;
+      const o = await U(n), i = M.providerFamilies[s] ?? [];
+      return typeof o.index == "number" && o.value && i[o.index] && (i[o.index] = j(o.value)), ea(), m({ status: "ok" }, 200, N);
+    }),
+    k.delete(I(`/v0/management/${a}`), ({ request: n }) => {
+      const r = v(n);
+      if (r) return r;
+      const o = new URL(n.url), i = o.searchParams.get("index"), l = o.searchParams.get("api-key"), c = o.searchParams.get("name"), u = M.providerFamilies[s] ?? [];
+      if (i !== null) {
+        const d = Number(i);
+        Number.isInteger(d) && d >= 0 && d < u.length && u.splice(d, 1);
+      } else l ? M.providerFamilies[s] = u.filter((d) => d["api-key"] !== l) : c && (M.providerFamilies[s] = u.filter((d) => d.name !== c));
+      return ea(), m({ status: "ok" }, 200, N);
+    })
+  ]);
+  return [
+    // Credentials (CPA v8 + v0 auth-files)
+    k.get(I("/v8/management/credentials"), ({ request: a }) => {
+      const s = v(a);
+      return s || m(
+        { files: j(M.credentials) },
+        200,
+        { ...N, ETag: oa() }
+      );
+    }),
+    k.get(I("/v0/management/auth-files"), ({ request: a }) => {
+      const s = v(a);
+      return s || m({ files: j(M.credentials) }, 200, N);
+    }),
+    k.patch(I("/v0/management/auth-files/status"), async ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = await U(a), r = String(n.name ?? "").trim(), o = M.credentials.find(
+        (i) => i.name === r || i.id === r || i.runtime_id === r
+      );
+      return o ? (o.disabled = !!n.disabled, o.status = o.disabled ? "disabled" : "active", o.updated_at = (/* @__PURE__ */ new Date()).toISOString(), m({ status: "ok", disabled: o.disabled }, 200, N)) : O(404, "not_found", `Credential ${r} not found`);
+    }),
+    k.patch(I("/v0/management/auth-files/fields"), async ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = await U(a), r = M.credentials.find(
+        (o) => o.name === n.name || o.auth_index === n.auth_index
+      );
+      return r && (typeof n.note == "string" && (r.note = n.note), typeof n.priority == "number" && (r.priority = n.priority), typeof n.weight == "number" && (r.weight = n.weight), r.updated_at = (/* @__PURE__ */ new Date()).toISOString()), m({ status: "ok" }, 200, N);
+    }),
+    k.post(I("/v0/management/auth-files"), ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = M.credentials.length + 1, r = `uploaded-demo-${n}.json`, o = (/* @__PURE__ */ new Date()).toISOString();
+      return M.credentials.unshift({
+        id: r,
+        name: r,
+        runtime_id: r,
+        auth_index: `auth_idx_upload_${n}`,
+        provider: "codex",
+        type: "codex",
+        email: `demo-uploaded-${n}@example.invalid`,
+        account: `demo-uploaded-${n}@example.invalid`,
+        label: `Uploaded Demo #${n}`,
+        account_id: `acct_demo_upload_${n}`,
+        plan_type: "plus",
+        status: "active",
+        disabled: !1,
+        unavailable: !1,
+        runtime_only: !1,
+        source: "file",
+        size: 1820,
+        modtime: o,
+        created_at: o,
+        updated_at: o,
+        last_refresh: o,
+        priority: 10,
+        weight: 100,
+        excluded_models: []
+      }), m(
+        { status: "ok", uploaded: 1, files: [r], failed: [] },
+        200,
+        N
+      );
+    }),
+    k.delete(I("/v0/management/auth-files"), ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = new URL(a.url), r = n.searchParams.get("name");
+      if (n.searchParams.get("all") === "true") {
+        const i = M.credentials.map((l) => l.name);
+        return M.credentials = [], m(
+          { status: "ok", deleted: i.length, files: i, failed: [] },
+          200,
+          N
+        );
+      }
+      if (r) {
+        const i = M.credentials.length;
+        return M.credentials = M.credentials.filter((l) => l.name !== r && l.id !== r), m(
+          {
+            status: "ok",
+            deleted: i - M.credentials.length,
+            files: i !== M.credentials.length ? [r] : [],
+            failed: []
+          },
+          200,
+          N
+        );
+      }
+      return m({ status: "ok", deleted: 0, files: [], failed: [] }, 200, N);
+    }),
+    k.get(I("/v0/management/auth-files/download"), ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const r = new URL(a.url).searchParams.get("name") ?? "demo-credential.json", o = M.credentials.find((i) => i.name === r);
+      return m(
+        {
+          type: o?.provider ?? "codex",
+          email: o?.email ?? "demo@example.invalid",
+          synthetic_demo_only: !0,
+          token_redacted: "SYNTHETIC_DEMO_CREDENTIAL_DO_NOT_USE"
+        },
+        200,
+        N
+      );
+    }),
+    k.get(I("/v0/management/auth-files/models"), ({ request: a }) => {
+      const s = v(a);
+      return s || m({ models: ot }, 200, N);
+    }),
+    k.get(I("/v0/management/model-definitions/:channel"), ({ request: a }) => {
+      const s = v(a);
+      return s || m({ models: ot }, 200, N);
+    }),
+    k.post(I("/v0/management/reset-quota"), async ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = await U(a), r = String(n.auth_index ?? ""), o = M.credentials.find((i) => i.auth_index === r);
+      return o && o.status === "cooling" && (o.status = "active"), m(
+        { status: "ok", auth_index: r, models: ["gpt-5.3-codex"] },
+        200,
+        N
+      );
+    }),
+    // OAuth Excluded Models & Model Alias
+    k.get(I("/v0/management/oauth-excluded-models"), ({ request: a }) => {
+      const s = v(a);
+      return s || m({ "oauth-excluded-models": j(M.oauthExcluded) }, 200, N);
+    }),
+    k.patch(I("/v0/management/oauth-excluded-models"), async ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = await U(a);
+      return n.provider && (M.oauthExcluded[n.provider] = Array.isArray(n.models) ? [...n.models] : []), m({ status: "ok" }, 200, N);
+    }),
+    k.put(I("/v0/management/oauth-excluded-models"), async ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = await U(a);
+      return M.oauthExcluded = j(n), m({ status: "ok" }, 200, N);
+    }),
+    k.delete(I("/v0/management/oauth-excluded-models"), ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = new URL(a.url).searchParams.get("provider");
+      return n && delete M.oauthExcluded[n], m({ status: "ok" }, 200, N);
+    }),
+    k.get(I("/v0/management/oauth-model-alias"), ({ request: a }) => {
+      const s = v(a);
+      return s || m({ "oauth-model-alias": j(M.oauthModelAlias) }, 200, N);
+    }),
+    k.patch(I("/v0/management/oauth-model-alias"), async ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = await U(a);
+      return n.channel && (!n.aliases || n.aliases.length === 0 ? delete M.oauthModelAlias[n.channel] : M.oauthModelAlias[n.channel] = j(n.aliases)), m({ status: "ok" }, 200, N);
+    }),
+    k.delete(I("/v0/management/oauth-model-alias"), ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = new URL(a.url).searchParams.get("channel");
+      return n && delete M.oauthModelAlias[n], m({ status: "ok" }, 200, N);
+    }),
+    // Quota Snapshots & API-Call Proxy
+    k.get(I("/v0/management/quota-snapshots"), ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = T();
+      return m({
+        generated_at_ms: n,
+        items: M.credentials.map((r) => ({
+          row_key: r.id,
+          account_key: `${r.provider}:${r.account_id ?? r.project_id ?? r.email}`,
+          provider: r.provider,
+          windows: ur(r, n)
+        }))
+      });
+    }),
+    k.post(I("/v0/management/quota-snapshots"), async ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = await U(a), r = T();
+      return m({
+        observed_at_ms: r,
+        items: (n.entries ?? []).map((o, i) => ({
+          row_key: o.row_key,
+          account_key: `${o.provider}:demo_${i}`,
+          provider: o.provider,
+          inserted_count: o.windows?.length ?? 1
+        }))
+      });
+    }),
+    k.post(I("/v0/management/quota-snapshots/query"), async ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = await U(a), r = T(), o = (n.accounts ?? []).map((i) => {
+        const l = M.credentials.find(
+          (c) => c.name === i.account?.auth_file_snapshot || c.auth_index === i.account?.auth_index || c.email === i.account?.account_snapshot
+        ) ?? M.credentials.find((c) => c.provider === i.provider) ?? M.credentials[0];
+        return {
+          row_key: i.row_key,
+          account_key: `${i.provider}:${l?.account_id ?? l?.email ?? i.row_key}`,
+          provider: i.provider,
+          windows: l ? ur(l, r) : []
+        };
+      });
+      return m({ generated_at_ms: r, items: o });
+    }),
+    k.post(I("/v0/management/api-call"), ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = T();
+      return m(
+        {
+          status_code: 200,
+          header: { "content-type": ["application/json"] },
+          body: JSON.stringify({
+            plan_type: "plus",
+            rate_limit: {
+              allowed: !0,
+              limit_reached: !1,
+              primary_window: {
+                used_percent: 48,
+                limit_window_seconds: 18e3,
+                reset_at: Math.floor((n + 2 * 36e5) / 1e3)
+              },
+              secondary_window: {
+                used_percent: 41,
+                limit_window_seconds: 604800,
+                reset_at: Math.floor((n + 4 * 864e5) / 1e3)
+              }
+            }
+          })
+        },
+        200,
+        N
+      );
+    }),
+    // Codex Inspection
+    k.get(I("/v0/management/codex-inspection/runs"), ({ request: a }) => {
+      const s = v(a);
+      return s || m({ items: M.inspectionRuns.map((n) => j(n.run)) });
+    }),
+    k.get(I("/v0/management/codex-inspection/runs/:id"), ({ params: a, request: s }) => {
+      const n = v(s);
+      if (n) return n;
+      const r = Number(a.id), o = M.inspectionRuns.find((i) => i.run.id === r) ?? M.inspectionRuns[0];
+      return o ? m(j(o)) : O(404, "not_found", "Inspection run not found");
+    }),
+    k.post(I("/v0/management/codex-inspection/run"), ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = T(), r = M.nextInspectionRunId++, o = j(M.inspectionRuns[0]);
+      return o.run.id = r, o.run.triggerType = "manual", o.run.startedAtMs = n - 850, o.run.finishedAtMs = n, o.run.createdAtMs = n - 850, o.run.updatedAtMs = n, o.results = o.results.map((i, l) => ({
+        ...i,
+        id: r * 100 + l + 1,
+        runId: r,
+        createdAtMs: n
+      })), o.logs = [
+        {
+          id: r * 100 + 1,
+          runId: r,
+          level: "info",
+          message: "Manual synthetic Codex inspection completed across 2 credentials.",
+          createdAtMs: n
+        }
+      ], M.inspectionRuns.unshift(o), m(j(o));
+    }),
+    k.post(I("/v0/management/codex-inspection/runs/:id/cancel"), ({ params: a, request: s }) => {
+      const n = v(s);
+      if (n) return n;
+      const r = Number(a.id), o = M.inspectionRuns.find((i) => i.run.id === r) ?? M.inspectionRuns[0];
+      return m(j(o));
+    }),
+    k.post(I("/v0/management/codex-inspection/runs/:id/actions"), async ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = await U(a);
+      return m({
+        outcomes: (n.resultIds ?? []).map((r) => ({
+          resultId: r,
+          fileName: "codex-team-demo-02.json",
+          displayAccount: "demo-codex-02@example.invalid",
+          action: "keep",
+          status: "applied",
+          success: !0
+        }))
+      });
+    }),
+    // OAuth & SIWC Simulation (v8 + v0)
+    k.post(I("/v8/management/oauth/siwc/bind"), async ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = await U(a), r = `demo_siwc_${Date.now()}`;
+      return M.oauthSessions[r] = { provider: "claude", status: "ok", createdAtMs: T() }, m({
+        status: "ok",
+        state: r,
+        url: `https://auth.example.invalid/siwc/authorize?state=${r}&seat=${encodeURIComponent(n.name ?? "demo")}`
+      });
+    }),
+    k.get(I("/v8/management/oauth/status"), ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = new URL(a.url).searchParams.get("state") ?? "", r = M.oauthSessions[n];
+      return m({ status: r?.status ?? "ok", state: n });
+    }),
+    k.post(I("/v8/management/oauth/callback"), ({ request: a }) => {
+      const s = v(a);
+      return s || m({ status: "ok" });
+    }),
+    k.delete(I("/v8/management/oauth/session"), ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = new URL(a.url).searchParams.get("state") ?? "";
+      return delete M.oauthSessions[n], m({ status: "ok" });
+    }),
+    k.get(I("/v0/management/:providerAuthUrl"), ({ params: a, request: s }) => {
+      const n = String(a.providerAuthUrl ?? "");
+      if (!n.endsWith("-auth-url")) return;
+      const r = v(s);
+      if (r) return r;
+      const o = n.slice(0, -9), i = `demo_oauth_${o}_${Date.now()}`;
+      return M.oauthSessions[i] = { provider: o, status: "ok", createdAtMs: T() }, m(
+        {
+          status: "ok",
+          url: `https://auth.example.invalid/oauth/${o}?state=${i}&demo=1`,
+          state: i
+        },
+        200,
+        N
+      );
+    }),
+    k.get(I("/v0/management/get-auth-status"), ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = new URL(a.url).searchParams.get("state") ?? "", r = M.oauthSessions[n];
+      return m({ status: r?.status ?? "ok" }, 200, N);
+    }),
+    k.post(I("/v0/management/oauth-callback"), ({ request: a }) => {
+      const s = v(a);
+      return s || m({ status: "ok" }, 200, N);
+    }),
+    k.delete(I("/v0/management/oauth-session"), ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = new URL(a.url).searchParams.get("state") ?? "";
+      return delete M.oauthSessions[n], m({ status: "ok" }, 200, N);
+    }),
+    // AI Providers (CPA v8 + v0), Models & Config
+    k.get(I("/v8/management/config/api-keys"), ({ request: a }) => {
+      const s = v(a);
+      return s || m(
+        j(M.providerFamilies),
+        200,
+        { ...N, ETag: oa() }
+      );
+    }),
+    k.get(I("/v8/management/config/api-keys/:family"), ({ params: a, request: s }) => {
+      const n = v(s);
+      if (n) return n;
+      const r = String(a.family ?? ""), o = M.providerFamilies[r];
+      return o ? m(
+        j(o),
+        200,
+        { ...N, ETag: oa() }
+      ) : O(404, "not_found", `Unknown provider family: ${r}`);
+    }),
+    k.put(I("/v8/management/config/api-keys/:family"), async ({ params: a, request: s }) => {
+      const n = v(s);
+      if (n) return n;
+      const r = String(a.family ?? ""), o = await U(s), i = Array.isArray(o) ? o : o.groups ?? [];
+      M.providerFamilies[r] = i.map((c, u) => ({
+        ...c,
+        id: c.id || `${r}-grp-${u + 1}-${ee(JSON.stringify(c)).slice(0, 6)}`
+      }));
+      const l = ea();
+      return m(
+        j(M.providerFamilies[r]),
+        200,
+        { ...N, ETag: l }
+      );
+    }),
+    ...e,
+    // Models & Refresh
+    k.post(I("/v8/management/models/refresh"), ({ request: a }) => {
+      const s = v(a);
+      return s || m(
+        { status: "ok", refreshed: ot.length, data: ot },
+        200,
+        N
+      );
+    }),
+    k.get(
+      I("/v1/models"),
+      () => m({
+        object: "list",
+        data: ot.map((a) => ({
+          id: a.id,
+          object: "model",
+          created: 176e7,
+          owned_by: a.owned_by,
+          display_name: a.display_name
+        }))
+      })
+    ),
+    k.get(
+      I("/models"),
+      () => m({
+        object: "list",
+        data: ot.map((a) => ({
+          id: a.id,
+          object: "model",
+          created: 176e7,
+          owned_by: a.owned_by,
+          display_name: a.display_name
+        }))
+      })
+    ),
+    // Legacy /v0/management/config & config.yaml & leaf settings
+    k.get(I("/v0/management/config"), ({ request: a }) => {
+      const s = v(a);
+      return s || m(xd(), 200, N);
+    }),
+    k.get(I("/v0/management/config.yaml"), ({ request: a }) => {
+      const s = v(a);
+      return s || Tt(M.configYaml, "application/yaml; charset=utf-8", 200, N);
+    }),
+    k.put(I("/v0/management/config.yaml"), async ({ request: a }) => {
+      const s = v(a);
+      return s || (M.configYaml = await a.text(), m({ status: "ok" }, 200, N));
+    }),
+    k.get(I("/v0/management/api-keys"), ({ request: a }) => {
+      const s = v(a);
+      return s || m({ "api-keys": [...M.v0Config["api-keys"]] }, 200, N);
+    }),
+    k.put(I("/v0/management/api-keys"), async ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = await U(a);
+      return Array.isArray(n) && (M.v0Config["api-keys"] = [...n]), m({ status: "ok" }, 200, N);
+    }),
+    k.get(I("/v0/management/routing/strategy"), ({ request: a }) => {
+      const s = v(a);
+      return s || m({ strategy: M.v0Config.routing.strategy }, 200, N);
+    }),
+    k.put(I("/v0/management/routing/strategy"), async ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = await U(a);
+      return n.value && (M.v0Config.routing.strategy = n.value), m({ status: "ok" }, 200, N);
+    }),
+    k.get(I("/v0/management/logs-max-total-size-mb"), ({ request: a }) => {
+      const s = v(a);
+      return s || m({ value: M.v0Config["logs-max-total-size-mb"] }, 200, N);
+    }),
+    k.put(I("/v0/management/logs-max-total-size-mb"), async ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = await U(a);
+      return typeof n.value == "number" && (M.v0Config["logs-max-total-size-mb"] = n.value), m({ status: "ok" }, 200, N);
+    }),
+    k.get(I("/v0/management/error-logs-max-files"), ({ request: a }) => {
+      const s = v(a);
+      return s || m({ value: M.v0Config["error-logs-max-files"] }, 200, N);
+    }),
+    k.put(I("/v0/management/error-logs-max-files"), async ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = await U(a);
+      return typeof n.value == "number" && (M.v0Config["error-logs-max-files"] = n.value), m({ status: "ok" }, 200, N);
+    }),
+    k.get(I("/v0/management/force-model-prefix"), ({ request: a }) => {
+      const s = v(a);
+      return s || m({ value: M.v0Config["force-model-prefix"] }, 200, N);
+    }),
+    k.put(I("/v0/management/force-model-prefix"), async ({ request: a }) => {
+      const s = v(a);
+      if (s) return s;
+      const n = await U(a);
+      return typeof n.value == "boolean" && (M.v0Config["force-model-prefix"] = n.value), m({ status: "ok" }, 200, N);
+    }),
+    k.post(I("/v0/management/cpa-connection/validate"), ({ request: a }) => {
+      const s = v(a);
+      return s || m({ valid: !0, version: "8.0.55" });
+    })
+  ];
+}
+function Cd() {
+  bd(), wd();
+}
+function Ed() {
+  return [
+    ...vd(),
+    ...Sd()
+  ];
+}
+function Id() {
+  return [
+    ...td(),
+    ...md(),
+    ...Ed()
+  ];
+}
+function Ad() {
+  Y0(), cd(), Cd();
+}
+const Pd = `${et}/mockServiceWorker.js`, jd = `${et}/`;
+function Md() {
+  const t = document.getElementById("cpamp-demo-manifest");
+  if (!t || !t.textContent)
+    throw new Error("Missing #cpamp-demo-manifest script element");
+  const e = JSON.parse(t.textContent);
+  if (!e || typeof e.entry != "string" || !e.entry.startsWith("/v2/assets/"))
+    throw new Error(`Invalid demo manifest entry: ${String(e?.entry)}`);
+  return {
+    entry: e.entry,
+    ref: typeof e.ref == "string" ? e.ref : "",
+    commit: typeof e.commit == "string" ? e.commit : "",
+    builtAt: typeof e.builtAt == "string" ? e.builtAt : ""
+  };
+}
+function Td() {
+  try {
+    const t = sessionStorage.getItem(Kn);
+    if (!t) return;
+    if (sessionStorage.removeItem(Kn), t === "/v2" || t.startsWith("/v2/")) {
+      const e = t === "/v2" ? "/v2/" : t;
+      window.history.replaceState(null, "", e);
+    }
+  } catch {
+  }
+}
+function Vo(t, e, a, s) {
+  const n = document.getElementById("root") ?? document.body;
+  n.innerHTML = `
+    <main style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#0f172a;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif;">
+      <section style="max-width:540px;width:100%;padding:28px;border-radius:16px;background:#1e293b;border:1px solid rgba(148,163,184,0.28);box-shadow:0 20px 50px rgba(0,0,0,0.35);">
+        <div style="display:inline-flex;align-items:center;gap:8px;padding:4px 10px;border-radius:999px;background:rgba(56,189,248,0.16);color:#7dd3fc;font-size:12px;font-weight:600;margin-bottom:14px;">CPAMP v2 Beta Demo</div>
+        <h1 style="margin:0 0 8px;font-size:20px;line-height:1.35;color:#f8fafc;">${t}</h1>
+        <p style="margin:0 0 16px;font-size:13px;line-height:1.5;color:#94a3b8;">${e}</p>
+        <p style="margin:0 0 10px;font-size:14px;line-height:1.65;color:#cbd5e1;">${a}</p>
+        <p style="margin:0 0 22px;font-size:13px;line-height:1.6;color:#94a3b8;">${s}</p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          <a href="/" style="display:inline-flex;align-items:center;padding:9px 14px;border-radius:10px;background:#38bdf8;color:#082f49;font-weight:600;font-size:13px;text-decoration:none;">1.x Stable 演示 / 1.x Demo</a>
+          <a href="https://cpamp-docs.seakee.dev/next/" style="display:inline-flex;align-items:center;padding:9px 14px;border-radius:10px;background:rgba(148,163,184,0.16);color:#f8fafc;font-weight:600;font-size:13px;text-decoration:none;">v2 文档 / v2 Docs</a>
+        </div>
+      </section>
+    </main>
+  `;
+}
+async function Rd(t = 4e3) {
+  return navigator.serviceWorker.controller ? !0 : new Promise((e) => {
+    let a = !1;
+    const s = (o) => {
+      a || (a = !0, navigator.serviceWorker.removeEventListener("controllerchange", n), window.clearTimeout(r), e(o));
+    }, n = () => s(!0);
+    navigator.serviceWorker.addEventListener("controllerchange", n);
+    const r = window.setTimeout(() => s(!!navigator.serviceWorker.controller), t);
+  });
+}
+async function qd() {
+  if (Td(), !("serviceWorker" in navigator)) {
+    Vo(
+      "当前浏览器环境不支持 Service Worker",
+      "Service Worker is unavailable in this browser context",
+      "v2 在线演示站通过本地 Service Worker 拦截模拟接口以直接运行完整的 Full Web 控制台（零真实后端流量）。请使用支持 Service Worker 的普通标签页打开（例如退出隐私/无痕模式），或先体验 1.x 静态演示站。",
+      "The v2 live demo uses a local Service Worker to mock APIs for the unmodified Full Web console with zero real backend calls. Please open this page in a regular browser tab with Service Worker enabled, or try the 1.x static demo."
+    );
+    return;
+  }
+  const t = Md(), e = [];
+  window.__CPAMP_DEMO_UNHANDLED__ = e;
+  const a = new URLSearchParams(window.location.search).get("demo_debug") === "1" || localStorage.getItem("cpamp_demo_strict") === "1";
+  await i0(...Id()).start({
+    serviceWorker: {
+      url: Pd,
+      options: {
+        scope: jd
+      }
+    },
+    quiet: !a,
+    onUnhandledRequest: (o, i) => {
+      const l = new URL(o.url);
+      l.origin === window.location.origin && (l.pathname.startsWith("/v2/assets/") || l.pathname === "/v2/" || l.pathname === "/v2" || l.pathname === "/v2/index.html" || l.pathname === "/v2/demo-boot.js" || l.pathname === "/v2/mockServiceWorker.js" || l.pathname === "/v2/favicon.ico" || l.pathname === "/v2/apple-touch-icon.png" || l.pathname === "/favicon.ico" || l.pathname === "/apple-touch-icon.png") || (e.push({
+        method: o.method,
+        url: o.url,
+        at: (/* @__PURE__ */ new Date()).toISOString()
+      }), a && i.warning());
+    }
+  }), await Rd(), _0(window.location.origin, window.location.host);
+  const n = () => {
+    Ad(), ma(window.location.origin, window.location.host), window.location.reload();
+  }, r = () => {
+    ma(window.location.origin, window.location.host), window.location.reload();
+  };
+  window.__CPAMP_DEMO__ = {
+    version: pt,
+    ref: t.ref ?? "",
+    commit: t.commit ?? "",
+    unhandled: e,
+    reset: n,
+    reenter: r
+  }, v0({
+    onReset: n,
+    onReenter: r
+  }), await import(
+    /* @vite-ignore */
+    t.entry
+  );
+}
+qd().catch((t) => {
+  console.error("[cpamp-v2-demo] boot failed:", t), Vo(
+    "v2 在线演示初始化失败",
+    "Failed to initialize v2 live demo",
+    `本地模拟运行环境启动异常：${t instanceof Error ? t.message : String(t)}。请刷新重试，或切换至 1.x 演示站。`,
+    `Local demo runtime failed to start: ${t instanceof Error ? t.message : String(t)}. Refresh to retry or open the 1.x demo.`
+  );
+});

@@ -8,17 +8,30 @@
     <link rel="canonical" href="https://cpamp-demo.seakee.dev/" />
     <script>
       (function () {
+        var pathname = window.location.pathname || '';
+        var search = window.location.search || '';
         var hash = window.location.hash || '';
+        if (pathname === '/v2' || pathname.indexOf('/v2/') === 0) {
+          if (pathname !== '/v2' || search || hash) {
+            try {
+              window.sessionStorage.setItem('cpamp_v2_redirect', pathname + search + hash);
+            } catch (_e) {}
+          }
+          window.location.replace('/v2/');
+          return;
+        }
         window.location.replace('/' + hash);
       })();
     </script>
-    <noscript>
-      <meta http-equiv="refresh" content="0; url=/" />
-    </noscript>
   </head>
   <body>
-    <p>
-      <a href="/">前往 CPA Manager Plus 1.x Stable 演示 / Continue to 1.x Stable demo</a>
-    </p>
+    <noscript>
+      <p>
+        <a href="/">前往 CPA Manager Plus 1.x Stable 演示 / Continue to 1.x Stable demo</a>
+      </p>
+      <p>
+        <a href="/v2/">前往 CPA Manager Plus v2 Full Web 演示 / Continue to v2 Full Web demo</a>
+      </p>
+    </noscript>
   </body>
 </html>

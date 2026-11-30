@@ -1,0 +1,1380 @@
+import { http, type RequestHandler } from 'msw';
+import {
+  cloneData,
+  cpampUrl,
+  jsonError,
+  jsonOk,
+  readJsonBody,
+  requireDemoAuth,
+  sha256HexSync,
+  textOk,
+} from '../shared/http';
+import { hoursAgoIso, minutesAgoIso, nowMs } from '../shared/time';
+import { DEMO_CPA_VERSION, DEMO_PRODUCT_VERSION } from '../shared/types';
+
+export const CPA_MANAGEMENT_HEADERS = {
+  'x-cpa-version': DEMO_CPA_VERSION,
+  'x-cpa-commit': '9ec4fb5b4',
+  'x-cpa-build-date': '2026-11-30',
+  'x-cpa-support-plugin': 'true',
+};
+
+const PINNED_CPA_ARTIFACT_ID = `sha256:${sha256HexSync('cpa-v8.0.55-linux-amd64')}`;
+const TARGET_CPA_ARTIFACT_ID = `sha256:${sha256HexSync('cpa-v8.0.58-linux-amd64')}`;
+const SLOT_B_SHA256 = sha256HexSync('cpamp-slot-2.0.0-beta.2-linux-amd64');
+
+interface DemoPluginEntry {
+  id: string;
+  enabled: boolean;
+  supports_oauth: boolean;
+  oauth_provider?: string;
+  oauth_providers?: string[];
+  metadata: {
+    name: string;
+    version: string;
+    author: string;
+    github_repository: string;
+    logo?: string;
+    config_fields: Array<{
+      name: string;
+      type: string;
+      enum_values?: string[];
+      description: string;
+      default?: unknown;
+    }>;
+  };
+  menus: Array<{
+    path: string;
+    menu: string;
+    description: string;
+  }>;
+  config: Record<string, unknown>;
+}
+
+interface SystemDemoState {
+  managerConfig: {
+    cpaConnection: {
+      cpaBaseUrl: string;
+      managementKeyConfigured: boolean;
+    };
+    collector: {
+      enabled: boolean;
+      collectorMode: string;
+      queue: string;
+      popSide: string;
+      batchSize: number;
+      pollIntervalMs: number;
+      queryLimit: number;
+      tlsSkipVerify: boolean;
+    };
+    codexInspection: {
+      enabled: boolean;
+      schedule: {
+        mode: string;
+        intervalMinutes: number;
+        timeZone: string;
+      };
+      targetTypes: string[];
+      workers: number;
+      deleteWorkers: number;
+      timeout: number;
+      retries: number;
+      usedPercentThreshold: number;
+      sampleSize: number;
+      autoActionMode: string;
+      autoRecoverEnabled: boolean;
+    };
+    externalUsageService: {
+      enabled: boolean;
+      serviceBase: string;
+    };
+    retention: {
+      enabled: boolean;
+      retentionDays: number;
+      envLocked: boolean;
+      enabledEnvLocked: boolean;
+      retentionDaysEnvLocked: boolean;
+    };
+    updatedAtMs: number;
+  };
+  accountPolicy: {
+    source: string;
+    updatedAtMs: number;
+    codexQuotaCooldown: {
+      enabled: boolean;
+      configured: boolean;
+      source: string;
+      locked: boolean;
+      envKey: string;
+      configFileKey: string;
+    };
+    authIssueQueue: {
+      enabled: boolean;
+      configured: boolean;
+      source: string;
+      locked: boolean;
+      envKey: string;
+      configFileKey: string;
+    };
+    authIssueAutoDisable: {
+      enabled: boolean;
+      configured: boolean;
+      source: string;
+      locked: boolean;
+      envKey: string;
+      configFileKey: string;
+      dependsOn: string;
+    };
+  };
+  cooldowns: Array<{
+    cooldownId: number;
+    updatedAtMs: number;
+    authFileName: string;
+    authIndex: string;
+    accountSnapshot: string;
+    provider: string;
+    owner: string;
+    reasonCode: string;
+    windowKind: string;
+    recoverAtMs: number;
+    disabledAtMs: number;
+    createdAtMs: number;
+    evidence: {
+      provider: string;
+      kind: string;
+      state: string;
+      code: string;
+      model: string;
+      unit: string;
+      actual: number;
+      limit: number;
+      remaining: number;
+      window_kind: string;
+      observed_at_ms: number;
+      recover_at_ms: number;
+      source: string;
+    };
+  }>;
+  selfUpdate: {
+    channelPreference: 'auto' | 'stable' | 'rc' | 'beta';
+    activeSlot: string;
+    runningVersion: string;
+    stagedSlots: string[];
+    rollbackAvailable: boolean;
+    rollbackTargetVersion: string;
+    lastRolledBackSlot: string;
+    prepareOp: {
+      id: string;
+      target_version: string;
+      phase: 'downloading' | 'verifying' | 'staging' | 'succeeded' | 'failed';
+      received_bytes: number;
+      total_bytes: number;
+      error_code: string;
+    } | null;
+  };
+  cpaUpdate: {
+    currentVersion: string;
+    activeArtifactId: string;
+    targetVersion: string;
+    preparedVersion: string | null;
+    lastOp: {
+      request_id: string;
+      target_version: string;
+      phase: 'prepare' | 'activate';
+      runtime_operation_id: string;
+      state: 'succeeded' | 'failed';
+      stage_phase: string;
+      received_bytes: number;
+      total_bytes: number;
+      created_at: string;
+      updated_at: string;
+      completed_at: string;
+    } | null;
+  };
+  plugins: DemoPluginEntry[];
+  logLines: string[];
+  errorLogs: Array<{
+    name: string;
+    id: string;
+    size: number;
+    modified: number;
+    content: string;
+  }>;
+}
+
+function createInitialSystemState(): SystemDemoState {
+  const now = nowMs();
+  return {
+    managerConfig: {
+      cpaConnection: {
+        cpaBaseUrl: 'http://127.0.0.1:8317',
+        managementKeyConfigured: true,
+      },
+      collector: {
+        enabled: true,
+        collectorMode: 'auto',
+        queue: 'usage',
+        popSide: 'right',
+        batchSize: 100,
+        pollIntervalMs: 500,
+        queryLimit: 50000,
+        tlsSkipVerify: false,
+      },
+      codexInspection: {
+        enabled: true,
+        schedule: {
+          mode: 'interval',
+          intervalMinutes: 30,
+          timeZone: 'Asia/Shanghai',
+        },
+        targetTypes: ['codex'],
+        workers: 4,
+        deleteWorkers: 2,
+        timeout: 20,
+        retries: 2,
+        usedPercentThreshold: 95,
+        sampleSize: 20,
+        autoActionMode: 'disable',
+        autoRecoverEnabled: true,
+      },
+      externalUsageService: {
+        enabled: false,
+        serviceBase: '',
+      },
+      retention: {
+        enabled: true,
+        retentionDays: 30,
+        envLocked: false,
+        enabledEnvLocked: false,
+        retentionDaysEnvLocked: false,
+      },
+      updatedAtMs: now - 3_600_000,
+    },
+    accountPolicy: {
+      source: 'db',
+      updatedAtMs: now - 7_200_000,
+      codexQuotaCooldown: {
+        enabled: true,
+        configured: true,
+        source: 'db',
+        locked: false,
+        envKey: 'CPAMP_CODEX_QUOTA_COOLDOWN_ENABLED',
+        configFileKey: 'account-processing.codex-quota-cooldown',
+      },
+      authIssueQueue: {
+        enabled: true,
+        configured: true,
+        source: 'db',
+        locked: false,
+        envKey: 'CPAMP_AUTH_ISSUE_QUEUE_ENABLED',
+        configFileKey: 'account-processing.auth-issue-queue',
+      },
+      authIssueAutoDisable: {
+        enabled: true,
+        configured: true,
+        source: 'db',
+        locked: false,
+        envKey: 'CPAMP_AUTH_ISSUE_AUTO_DISABLE_ENABLED',
+        configFileKey: 'account-processing.auth-issue-auto-disable',
+        dependsOn: 'authIssueQueue',
+      },
+    },
+    cooldowns: [
+      {
+        cooldownId: 101,
+        updatedAtMs: now - 12 * 60_000,
+        authFileName: 'codex-team-demo-02.json',
+        authIndex: 'auth_idx_codex_02',
+        accountSnapshot: 'demo-codex-02@example.invalid',
+        provider: 'codex',
+        owner: 'quota-cooldown-worker',
+        reasonCode: 'codex_five_hour_exhausted',
+        windowKind: 'five_hour',
+        recoverAtMs: now + 94 * 60_000,
+        disabledAtMs: now - 12 * 60_000,
+        createdAtMs: now - 12 * 60_000,
+        evidence: {
+          provider: 'codex',
+          kind: 'quota_window',
+          state: 'exhausted',
+          code: 'usage_limit_reached',
+          model: 'gpt-5.3-codex',
+          unit: 'percent',
+          actual: 100,
+          limit: 100,
+          remaining: 0,
+          window_kind: 'five_hour',
+          observed_at_ms: now - 12 * 60_000,
+          recover_at_ms: now + 94 * 60_000,
+          source: 'response_header',
+        },
+      },
+    ],
+    selfUpdate: {
+      channelPreference: 'beta',
+      activeSlot: 'slot-a',
+      runningVersion: DEMO_PRODUCT_VERSION,
+      stagedSlots: [],
+      rollbackAvailable: false,
+      rollbackTargetVersion: '',
+      lastRolledBackSlot: '',
+      prepareOp: null,
+    },
+    cpaUpdate: {
+      currentVersion: DEMO_CPA_VERSION,
+      activeArtifactId: PINNED_CPA_ARTIFACT_ID,
+      targetVersion: '8.0.58',
+      preparedVersion: null,
+      lastOp: null,
+    },
+    plugins: [
+      {
+        id: 'demo-quota-guard',
+        enabled: true,
+        supports_oauth: false,
+        metadata: {
+          name: 'Quota Guard & Budget Alert',
+          version: '1.4.2',
+          author: 'router-for-me',
+          github_repository: 'https://github.com/router-for-me/cpa-plugin-quota-guard',
+          config_fields: [
+            {
+              name: 'warn_threshold_percent',
+              type: 'number',
+              description: 'Trigger warning banner when 5h window exceeds percent',
+              default: 85,
+            },
+            {
+              name: 'fallback_strategy',
+              type: 'string',
+              enum_values: ['round-robin', 'least-used', 'priority'],
+              description: 'Routing fallback mode when primary credential nears limit',
+              default: 'least-used',
+            },
+            {
+              name: 'dry_run',
+              type: 'boolean',
+              description: 'Observe quota thresholds without mutating credential status',
+              default: false,
+            },
+          ],
+        },
+        menus: [
+          {
+            path: '/v0/resource/plugins/demo-quota-guard/dashboard.html',
+            menu: 'Quota Guard',
+            description: 'Sandboxed quota guard live status view',
+          },
+        ],
+        config: {
+          warn_threshold_percent: 85,
+          fallback_strategy: 'least-used',
+          dry_run: false,
+        },
+      },
+      {
+        id: 'demo-prompt-audit',
+        enabled: false,
+        supports_oauth: false,
+        metadata: {
+          name: 'Redacted Header & Latency Inspector',
+          version: '0.9.1',
+          author: 'router-for-me',
+          github_repository: 'https://github.com/router-for-me/cpa-plugin-latency-inspector',
+          config_fields: [
+            {
+              name: 'sample_rate',
+              type: 'number',
+              description: 'Fraction of requests sampled (0.0 - 1.0)',
+              default: 0.25,
+            },
+          ],
+        },
+        menus: [],
+        config: {
+          sample_rate: 0.25,
+        },
+      },
+    ],
+    logLines: buildInitialLogLines(now),
+    errorLogs: buildInitialErrorLogs(now),
+  };
+}
+
+function buildInitialLogLines(now: number): string[] {
+  const entries = [
+    [38, 'INFO', 'cpamp-launcher: supervisor active on :18317 (slot=slot-a, version=2.0.0-beta.1)'],
+    [36, 'INFO', 'manager-server: embedded CPA runtime healthy (version=8.0.55, pid=1042)'],
+    [35, 'INFO', 'collector: connected to embedded usage queue (mode=auto, poll=500ms)'],
+    [29, 'INFO', 'gateway: POST /v1/messages model=claude-sonnet-4-5 status=200 latency=1420ms cred=auth_idx_claude_01'],
+    [25, 'INFO', 'gateway: POST /v1/responses model=gpt-5.3-codex status=200 latency=1890ms cred=auth_idx_codex_01'],
+    [18, 'WARN', 'gateway: POST /v1/responses model=gpt-5.3-codex status=429 code=usage_limit_reached cred=auth_idx_codex_02'],
+    [18, 'INFO', 'quota-cooldown: placed codex-team-demo-02.json into 5h window cooldown (recover_in=94m)'],
+    [14, 'INFO', 'gateway: rerouted request req_demo_9912a to fallback credential auth_idx_codex_01 -> 200 OK'],
+    [11, 'INFO', 'gateway: POST /v1beta/models/gemini-2.5-pro:generateContent status=200 latency=980ms'],
+    [7, 'WARN', 'auth-issue-queue: candidate #1001 recorded for kimi-demo-01.json (401 invalid_token, auto-disabled)'],
+    [4, 'INFO', 'model-prices: catalog price table verified (14 models, 2 manual overrides)'],
+    [2, 'INFO', 'gateway: POST /v1/messages model=claude-opus-4-1 status=200 cache_read=14200 latency=2310ms'],
+    [1, 'DEBUG', 'sqlite-checkpoint: PASSIVE wal frames=24 checkpointed=24 duration=2ms'],
+  ] as const;
+
+  return entries.map(([minsAgo, level, msg]) => {
+    const ts = new Date(now - minsAgo * 60_000).toISOString();
+    return `${ts} [${level}] ${msg}`;
+  });
+}
+
+function buildInitialErrorLogs(now: number) {
+  return [
+    {
+      name: 'error-v1-responses-20261130-01.log',
+      id: 'req_err_codex_429',
+      modified: Math.floor((now - 18 * 60_000) / 1000),
+      content: [
+        '=== CPAMP Synthetic Request Error Trace ===',
+        `Timestamp: ${minutesAgoIso(18, now)}`,
+        'Request-ID: req_err_codex_429',
+        'Endpoint: POST /v1/responses',
+        'Model: gpt-5.3-codex',
+        'Credential: codex-team-demo-02.json (auth_idx_codex_02)',
+        'Upstream-Status: 429 Too Many Requests',
+        'Response-Headers:',
+        '  x-codex-primary-used-percent: 100',
+        '  retry-after: 5640',
+        'Error-Body:',
+        '  {"error":{"code":"usage_limit_reached","message":"Synthetic 5-hour Codex window exhausted; credential moved to cooldown."}}',
+      ].join('\n'),
+    },
+    {
+      name: 'error-v1-chat-completions-20261130-02.log',
+      id: 'req_err_kimi_401',
+      modified: Math.floor((now - 42 * 60_000) / 1000),
+      content: [
+        '=== CPAMP Synthetic Request Error Trace ===',
+        `Timestamp: ${minutesAgoIso(42, now)}`,
+        'Request-ID: req_err_kimi_401',
+        'Endpoint: POST /v1/chat/completions',
+        'Model: kimi-k2-thinking',
+        'Credential: kimi-demo-01.json (auth_idx_kimi_01)',
+        'Upstream-Status: 401 Unauthorized',
+        'Error-Body:',
+        '  {"error":{"code":"invalid_authentication","message":"Synthetic OAuth refresh token expired; credential queued in Account Actions."}}',
+      ].join('\n'),
+    },
+    {
+      name: 'error-v1-messages-20261130-03.log',
+      id: 'req_err_claude_529',
+      modified: Math.floor((now - 3 * 3_600_000) / 1000),
+      content: [
+        '=== CPAMP Synthetic Request Error Trace ===',
+        `Timestamp: ${hoursAgoIso(3, now)}`,
+        'Request-ID: req_err_claude_529',
+        'Endpoint: POST /v1/messages',
+        'Model: claude-opus-4-1',
+        'Credential: claude-pro-demo-01.json (auth_idx_claude_01)',
+        'Upstream-Status: 529 Overloaded',
+        'Error-Body:',
+        '  {"type":"error","error":{"type":"overloaded_error","message":"Synthetic upstream transient overload; automatic retry succeeded on Claude Team #2."}}',
+      ].join('\n'),
+    },
+  ].map((item) => ({
+    ...item,
+    size: item.content.length,
+  }));
+}
+
+export const DEMO_PLUGIN_SANDBOX_HTML = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Quota Guard Sandbox Demo</title>
+  <style>
+    :root { color-scheme: light dark; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body { margin: 0; padding: 20px; background: transparent; color: #0f172a; }
+    @media (prefers-color-scheme: dark) { body { color: #e2e8f0; } .card { background: #1e293b !important; border-color: #334155 !important; } }
+    .card { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 18px; margin-bottom: 14px; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(16,185,129,0.16); color: #10b981; }
+    h2 { margin: 8px 0 6px; font-size: 17px; }
+    p { margin: 0; font-size: 13px; opacity: 0.82; line-height: 1.55; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid rgba(148,163,184,0.22); }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">Opaque-Origin CSP Sandbox Active</span>
+    <h2>Quota Guard &amp; Budget Alert (v1.4.2)</h2>
+    <p>This plugin UI runs inside CPAMP v2's isolated single-origin iframe sandbox (<code>allow-scripts allow-forms</code>, no same-origin session access).</p>
+    <table>
+      <thead><tr><th>Credential</th><th>5h Window</th><th>7d Window</th><th>Guard State</th></tr></thead>
+      <tbody>
+        <tr><td>Claude Pro #1</td><td>42%</td><td>38%</td><td>Healthy</td></tr>
+        <tr><td>Codex Plus #1</td><td>61%</td><td>54%</td><td>Healthy</td></tr>
+        <tr><td>Codex Team #2</td><td>100%</td><td>79%</td><td>Cooldown Rerouted</td></tr>
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>`;
+
+const STORE_CATALOG = [
+  {
+    id: 'demo-quota-guard',
+    name: 'Quota Guard & Budget Alert',
+    version: '1.4.2',
+    author: 'router-for-me',
+    description: 'Proactively reroutes traffic when 5h/7d credential windows cross warning thresholds.',
+    repository: 'https://github.com/router-for-me/cpa-plugin-quota-guard',
+    source_id: 'official',
+    source_name: 'official',
+    platforms: [{ goos: 'linux', goarch: 'amd64' }],
+    available_versions: ['1.4.2', '1.4.0'],
+  },
+  {
+    id: 'demo-prompt-audit',
+    name: 'Redacted Header & Latency Inspector',
+    version: '0.9.1',
+    author: 'router-for-me',
+    description: 'Captures privacy-safe upstream TTFT and cache-hit diagnostics per provider family.',
+    repository: 'https://github.com/router-for-me/cpa-plugin-latency-inspector',
+    source_id: 'official',
+    source_name: 'official',
+    platforms: [{ goos: 'linux', goarch: 'amd64' }],
+    available_versions: ['0.9.1'],
+  },
+  {
+    id: 'demo-semantic-router',
+    name: 'Complexity-Aware Model Router',
+    version: '1.1.0',
+    author: 'router-for-me',
+    description: 'Routes lightweight classification turns to Flash/Haiku while preserving flagship reasoning models.',
+    repository: 'https://github.com/router-for-me/cpa-plugin-semantic-router',
+    source_id: 'official',
+    source_name: 'official',
+    platforms: [{ goos: 'linux', goarch: 'amd64' }],
+    available_versions: ['1.1.0', '1.0.3'],
+  },
+  {
+    id: 'community-webhook-relay',
+    name: 'Ops Webhook Notifier (Community)',
+    version: '0.4.0',
+    author: 'acme-ops-demo',
+    description: 'Sends synthetic alert payloads on credential exhaustion (demonstrates third-party install confirmation gate).',
+    repository: 'https://github.com/acme-ops-demo/cpa-plugin-webhook-relay',
+    source_id: 'community',
+    source_name: 'community-registry',
+    platforms: [{ goos: 'linux', goarch: 'amd64' }],
+    available_versions: ['0.4.0'],
+  },
+];
+
+let state: SystemDemoState = createInitialSystemState();
+
+export function resetSystemAndUpdatesState(): void {
+  state = createInitialSystemState();
+}
+
+function buildTargetReleaseInfo(version = '2.0.0-beta.2') {
+  return {
+    schema_version: 2 as const,
+    release: {
+      version,
+      stage: 'beta',
+      source_commit: 'a7f31bc902',
+    },
+    content: {
+      summary: {
+        'zh-CN': 'v2.0.0-beta.2 合成演示候选版本：优化槽位预检与多平台凭证配额展示。',
+        en: 'Synthetic v2.0.0-beta.2 demo candidate: improved slot preflight and quota cards.',
+      },
+      notes: {
+        'zh-CN': '- 增强签名槽位离线包校验提示\n- 优化请求监控筛选响应体验',
+        en: '- Enhanced signed slot offline bundle verification feedback\n- Improved request monitoring filter responsiveness',
+      },
+    },
+    update: {
+      breaking: false,
+      migration_required: false,
+      minimum_direct_upgrade_version: '2.0.0-beta.1',
+      upgrade_guide_url: 'https://cpamp-docs.seakee.dev/next/',
+    },
+    distribution: {
+      docker: {
+        version_tag: version,
+        images: [
+          {
+            role: 'slim' as const,
+            name: 'seakee/cpa-manager-plus',
+            tag: `${version}-slim`,
+            digest: `sha256:${sha256HexSync(`${version}-slim`)}`,
+            platforms: ['linux/amd64'],
+          },
+          {
+            role: 'full' as const,
+            name: 'seakee/cpa-manager-plus',
+            tag: `${version}-full`,
+            digest: `sha256:${sha256HexSync(`${version}-full`)}`,
+            platforms: ['linux/amd64'],
+          },
+        ],
+      },
+      native: {
+        assets: [`cpa-manager-plus_${version}_linux_amd64.tar.gz`],
+      },
+      slot: {
+        assets: [
+          {
+            name: `cpamp-slot_${version}_linux_amd64.tar.gz`,
+            platform: 'linux/amd64',
+            sha256: SLOT_B_SHA256,
+            size: 28_450_816,
+            min_base_epoch: 1,
+            schema_generation: 1,
+          },
+        ],
+      },
+    },
+    compatibility: {
+      minimum_cpa_version: '8.0.55',
+    },
+    supported_modes: ['new_managed', 'adopt_existing', 'connect_external'],
+  };
+}
+
+function buildManagerUpdateStatus() {
+  const su = state.selfUpdate;
+  const targetVer = '2.0.0-beta.2';
+  const hasUpdate = su.runningVersion !== targetVer && su.channelPreference !== 'stable';
+  return {
+    current_version: su.runningVersion,
+    source_commit: '9ec4fb5b4',
+    deployment_variant: 'docker-full' as const,
+    base_image_version: DEMO_PRODUCT_VERSION,
+    active_slot: su.activeSlot,
+    channel_preference: su.channelPreference,
+    channel: su.channelPreference === 'auto' ? 'beta' : su.channelPreference,
+    automatic: false,
+    state: hasUpdate
+      ? ('update_available' as const)
+      : su.channelPreference === 'stable'
+        ? ('ahead_of_channel' as const)
+        : ('up_to_date' as const),
+    stale: false,
+    last_success_at: minutesAgoIso(3),
+    ...(hasUpdate ? { target: buildTargetReleaseInfo(targetVer), upgrade_action: 'direct' as const } : {}),
+    self_update: {
+      supported: true,
+      state: 'committed',
+      active_slot: su.activeSlot,
+      base_version: DEMO_PRODUCT_VERSION,
+      base_epoch: 1,
+      running_version: su.runningVersion,
+      rollback_available: su.rollbackAvailable,
+      rollback_target_version: su.rollbackTargetVersion,
+      rollback_same_schema: true,
+      rollback_blocked_reason: su.rollbackAvailable ? '' : 'no_previous_slot',
+      staged_slots: [...su.stagedSlots],
+      prepare_operation: su.prepareOp ? cloneData(su.prepareOp) : null,
+      last_failure_code: '',
+      last_rolled_back_slot: su.lastRolledBackSlot,
+      cdn_presets: ['https://ghfast.top/', 'https://gh-proxy.com/'],
+    },
+  };
+}
+
+function buildCpaUpdateStatus() {
+  const cu = state.cpaUpdate;
+  const isUpdated = cu.currentVersion === cu.targetVersion;
+  return {
+    mode: 'embedded' as const,
+    state: isUpdated ? ('up_to_date' as const) : ('update_available' as const),
+    current_version: cu.currentVersion,
+    active_artifact_id: cu.activeArtifactId,
+    target_version: cu.targetVersion,
+    last_success_at: minutesAgoIso(4),
+    stale: false,
+    prepare_supported: true,
+    activate_supported: true,
+    actionable: !isUpdated,
+    baseline: {
+      pinned_version: DEMO_CPA_VERSION,
+      pinned_artifact_id: PINNED_CPA_ARTIFACT_ID,
+      bundled_available: true,
+      adopt_baseline_available: cu.activeArtifactId !== PINNED_CPA_ARTIFACT_ID,
+      baseline_upgrade_available: false,
+    },
+  };
+}
+
+function buildManagerConfigResponse() {
+  return {
+    config: cloneData(state.managerConfig),
+    source: 'db' as const,
+    cpaUsage: {
+      usageStatisticsEnabled: true,
+      redisUsageQueueRetentionSeconds: 86400,
+      retentionSourceDefault: false,
+    },
+  };
+}
+
+export function createSystemAndUpdatesHandlers(): RequestHandler[] {
+  return [
+    // External GitHub update-index interception so zero external calls ever leave the browser
+    http.get(
+      'https://raw.githubusercontent.com/seakee/CPA-Manager-Plus/update-channel/update-index.json',
+      () =>
+        jsonOk({
+          schema_version: 2,
+          generated_at: minutesAgoIso(10),
+          channels: {
+            stable: { version: '1.14.10' },
+            beta: buildTargetReleaseInfo('2.0.0-beta.2'),
+          },
+        })
+    ),
+
+    // Health & Status & Usage-Service Info
+    http.get(cpampUrl('/health'), () =>
+      jsonOk({ status: 'ok', service: 'cpa-manager-plus', version: state.selfUpdate.runningVersion })
+    ),
+    http.get(cpampUrl('/status'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const now = nowMs();
+      return jsonOk({
+        service: 'cpa-manager-plus',
+        version: state.selfUpdate.runningVersion,
+        startedAt: now - 6 * 3_600_000,
+        collector: {
+          collector: 'running',
+          upstream: 'http://127.0.0.1:8317',
+          mode: state.managerConfig.collector.collectorMode,
+          transport: 'http_poll',
+          queue: state.managerConfig.collector.queue,
+          lastConsumedAt: now - 4_000,
+          lastInsertedAt: now - 18_000,
+          totalInserted: 14_820,
+          totalSkipped: 0,
+          deadLetters: 0,
+        },
+        database: {
+          databaseBytes: 18_432_000,
+          walBytes: 262_144,
+          shmBytes: 32_768,
+          totalBytes: 18_726_912,
+          journalSizeLimitBytes: 67_108_864,
+          checkpoint: {
+            mode: 'PASSIVE',
+            busy: 0,
+            logFrames: 24,
+            checkpointedFrames: 24,
+            executedAtMs: now - 60_000,
+            durationMs: 2,
+          },
+        },
+        databaseMaintenance: {
+          required: false,
+          performanceDegraded: false,
+          deferredIndexes: 0,
+          offlineJobs: 0,
+          reasons: [],
+        },
+      });
+    }),
+    http.get(cpampUrl('/usage-service/info'), () =>
+      jsonOk({
+        service: 'cpa-manager-plus',
+        mode: 'embedded',
+        startedAt: nowMs() - 6 * 3_600_000,
+        configured: true,
+        adminReady: true,
+        projectInitialized: true,
+        setupRequired: false,
+        migrationStatus: 'ready',
+        dataKeyReady: true,
+        hasHistoricalData: true,
+      })
+    ),
+
+    // Manager Config (GET / PUT / PATCH)
+    http.get(cpampUrl('/usage-service/config'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      return jsonOk(buildManagerConfigResponse());
+    }),
+    http.put(cpampUrl('/usage-service/config'), async ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const body = await readJsonBody<{ config?: Partial<typeof state.managerConfig> }>(request);
+      if (body.config) {
+        if (body.config.collector) {
+          state.managerConfig.collector = {
+            ...state.managerConfig.collector,
+            ...body.config.collector,
+          };
+        }
+        if (body.config.retention) {
+          state.managerConfig.retention = {
+            ...state.managerConfig.retention,
+            ...body.config.retention,
+          };
+        }
+        if (body.config.codexInspection) {
+          state.managerConfig.codexInspection = {
+            ...state.managerConfig.codexInspection,
+            ...body.config.codexInspection,
+          };
+        }
+        state.managerConfig.updatedAtMs = nowMs();
+      }
+      return jsonOk(buildManagerConfigResponse());
+    }),
+    http.patch(cpampUrl('/usage-service/config'), async ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const body = await readJsonBody<{
+        enabled?: boolean;
+        collector?: Partial<typeof state.managerConfig.collector>;
+        retention?: Partial<typeof state.managerConfig.retention>;
+      }>(request);
+      if (typeof body.enabled === 'boolean') {
+        state.managerConfig.collector.enabled = body.enabled;
+      }
+      if (body.collector) {
+        state.managerConfig.collector = {
+          ...state.managerConfig.collector,
+          ...body.collector,
+        };
+      }
+      if (body.retention) {
+        state.managerConfig.retention = {
+          ...state.managerConfig.retention,
+          ...body.retention,
+        };
+      }
+      state.managerConfig.updatedAtMs = nowMs();
+      return jsonOk(buildManagerConfigResponse());
+    }),
+
+    // Account Processing Policy & Quota Cooldowns
+    http.get(cpampUrl('/usage-service/account-processing-policy'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      return jsonOk(cloneData(state.accountPolicy));
+    }),
+    http.patch(cpampUrl('/usage-service/account-processing-policy'), async ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const patch = await readJsonBody<{
+        codexQuotaCooldownEnabled?: boolean;
+        authIssueQueueEnabled?: boolean;
+        authIssueAutoDisableEnabled?: boolean;
+      }>(request);
+      if (typeof patch.codexQuotaCooldownEnabled === 'boolean') {
+        state.accountPolicy.codexQuotaCooldown.enabled = patch.codexQuotaCooldownEnabled;
+      }
+      if (typeof patch.authIssueQueueEnabled === 'boolean') {
+        state.accountPolicy.authIssueQueue.enabled = patch.authIssueQueueEnabled;
+        if (!patch.authIssueQueueEnabled) {
+          state.accountPolicy.authIssueAutoDisable.enabled = false;
+        }
+      }
+      if (typeof patch.authIssueAutoDisableEnabled === 'boolean') {
+        state.accountPolicy.authIssueAutoDisable.enabled = patch.authIssueAutoDisableEnabled;
+      }
+      state.accountPolicy.updatedAtMs = nowMs();
+      return jsonOk(cloneData(state.accountPolicy));
+    }),
+    http.put(cpampUrl('/usage-service/account-processing-policy'), async ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const patch = await readJsonBody<Record<string, unknown>>(request);
+      if (typeof patch.codexQuotaCooldownEnabled === 'boolean') {
+        state.accountPolicy.codexQuotaCooldown.enabled = patch.codexQuotaCooldownEnabled;
+      }
+      if (typeof patch.authIssueQueueEnabled === 'boolean') {
+        state.accountPolicy.authIssueQueue.enabled = patch.authIssueQueueEnabled;
+      }
+      if (typeof patch.authIssueAutoDisableEnabled === 'boolean') {
+        state.accountPolicy.authIssueAutoDisable.enabled = patch.authIssueAutoDisableEnabled;
+      }
+      state.accountPolicy.updatedAtMs = nowMs();
+      return jsonOk(cloneData(state.accountPolicy));
+    }),
+    http.get(cpampUrl('/usage-service/quota-cooldowns'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      return jsonOk({ items: cloneData(state.cooldowns) });
+    }),
+    http.post(cpampUrl('/usage-service/quota-cooldowns/recover'), async ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const body = await readJsonBody<{ cooldownId?: number; authFileName?: string }>(request);
+      state.cooldowns = state.cooldowns.filter(
+        (c) => c.cooldownId !== body.cooldownId && c.authFileName !== body.authFileName
+      );
+      return jsonOk({ recovered: true });
+    }),
+
+    // Manager Self-Update (/usage-service/updates*)
+    http.get(cpampUrl('/usage-service/updates'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const url = new URL(request.url);
+      const ch = url.searchParams.get('channel');
+      if (ch === 'stable' || ch === 'beta' || ch === 'rc' || ch === 'auto') {
+        state.selfUpdate.channelPreference = ch;
+      }
+      return jsonOk(buildManagerUpdateStatus());
+    }),
+    http.post(cpampUrl('/usage-service/updates/check'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      return jsonOk(buildManagerUpdateStatus());
+    }),
+    http.put(cpampUrl('/usage-service/updates/channel'), async ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const body = await readJsonBody<{ channel?: 'auto' | 'stable' | 'rc' | 'beta' }>(request);
+      if (body.channel) {
+        state.selfUpdate.channelPreference = body.channel;
+      }
+      return jsonOk(buildManagerUpdateStatus());
+    }),
+    http.post(cpampUrl('/usage-service/updates/notification'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      return jsonOk(null);
+    }),
+    http.post(cpampUrl('/usage-service/updates/slot/prepare'), async ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const body = await readJsonBody<{ version?: string; target_version?: string }>(request);
+      const targetVersion = body.version || body.target_version || '2.0.0-beta.2';
+      state.selfUpdate.prepareOp = {
+        id: `slot_prep_${Date.now()}`,
+        target_version: targetVersion,
+        phase: 'succeeded',
+        received_bytes: 28_450_816,
+        total_bytes: 28_450_816,
+        error_code: '',
+      };
+      if (!state.selfUpdate.stagedSlots.includes(targetVersion)) {
+        state.selfUpdate.stagedSlots.push(targetVersion);
+      }
+      return jsonOk(buildManagerUpdateStatus().self_update);
+    }),
+    http.put(cpampUrl('/usage-service/updates/slot/prepare-upload'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const targetVersion =
+        new URL(request.url).searchParams.get('version') || '2.0.0-beta.2';
+      state.selfUpdate.prepareOp = {
+        id: `slot_upload_${Date.now()}`,
+        target_version: targetVersion,
+        phase: 'succeeded',
+        received_bytes: 28_450_816,
+        total_bytes: 28_450_816,
+        error_code: '',
+      };
+      if (!state.selfUpdate.stagedSlots.includes(targetVersion)) {
+        state.selfUpdate.stagedSlots.push(targetVersion);
+      }
+      return jsonOk(buildManagerUpdateStatus().self_update);
+    }),
+    http.post(cpampUrl('/usage-service/updates/slot/activate'), async ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const body = await readJsonBody<{ version?: string; target_version?: string }>(request);
+      const targetVersion = body.version || body.target_version || '2.0.0-beta.2';
+      const prevVersion = state.selfUpdate.runningVersion;
+      state.selfUpdate.runningVersion = targetVersion;
+      state.selfUpdate.activeSlot = state.selfUpdate.activeSlot === 'slot-a' ? 'slot-b' : 'slot-a';
+      state.selfUpdate.rollbackAvailable = true;
+      state.selfUpdate.rollbackTargetVersion = prevVersion;
+      state.selfUpdate.stagedSlots = state.selfUpdate.stagedSlots.filter((v) => v !== targetVersion);
+      return jsonOk({
+        accepted: true,
+        target_version: targetVersion,
+        trial_timeout_seconds: 60,
+        attempt_id: `attempt_${Date.now()}`,
+      });
+    }),
+    http.post(cpampUrl('/usage-service/updates/slot/rollback'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const target = state.selfUpdate.rollbackTargetVersion || DEMO_PRODUCT_VERSION;
+      state.selfUpdate.lastRolledBackSlot = state.selfUpdate.activeSlot;
+      state.selfUpdate.activeSlot = state.selfUpdate.activeSlot === 'slot-b' ? 'slot-a' : 'slot-b';
+      state.selfUpdate.runningVersion = target;
+      state.selfUpdate.rollbackAvailable = false;
+      state.selfUpdate.rollbackTargetVersion = '';
+      return jsonOk({
+        accepted: true,
+        target_version: target,
+        trial_timeout_seconds: 60,
+        attempt_id: `rollback_${Date.now()}`,
+      });
+    }),
+
+    // CPA Runtime Updates (/usage-service/runtime/updates*)
+    http.get(cpampUrl('/usage-service/runtime/updates'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      return jsonOk(buildCpaUpdateStatus());
+    }),
+    http.post(cpampUrl('/usage-service/runtime/updates/check'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      return jsonOk(buildCpaUpdateStatus());
+    }),
+    http.post(cpampUrl('/usage-service/runtime/updates/prepare'), async ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const body = await readJsonBody<{
+        request_id?: string;
+        target_version?: string;
+        expected_active_artifact_id?: string;
+      }>(request);
+      const reqId = body.request_id || `cpa_prep_${Date.now()}`;
+      const targetVersion = body.target_version || state.cpaUpdate.targetVersion;
+      const nowIso = new Date().toISOString();
+      state.cpaUpdate.preparedVersion = targetVersion;
+      state.cpaUpdate.lastOp = {
+        request_id: reqId,
+        target_version: targetVersion,
+        phase: 'prepare',
+        runtime_operation_id: `rt_op_${Date.now()}`,
+        state: 'succeeded',
+        stage_phase: 'verified',
+        received_bytes: 24_117_248,
+        total_bytes: 24_117_248,
+        created_at: nowIso,
+        updated_at: nowIso,
+        completed_at: nowIso,
+      };
+      return jsonOk({
+        request_id: reqId,
+        target_version: targetVersion,
+        expected_active_artifact_id:
+          body.expected_active_artifact_id || state.cpaUpdate.activeArtifactId,
+        phase: 'prepare',
+        runtime_operation_id: state.cpaUpdate.lastOp.runtime_operation_id,
+        state: 'succeeded',
+        already_applied: false,
+      });
+    }),
+    http.post(cpampUrl('/usage-service/runtime/updates/prepare/upload'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const reqId = `cpa_upload_${Date.now()}`;
+      const targetVersion = state.cpaUpdate.targetVersion;
+      state.cpaUpdate.preparedVersion = targetVersion;
+      return jsonOk({
+        request_id: reqId,
+        target_version: targetVersion,
+        expected_active_artifact_id: state.cpaUpdate.activeArtifactId,
+        phase: 'prepare',
+        runtime_operation_id: `rt_op_${Date.now()}`,
+        state: 'succeeded',
+        already_applied: false,
+      });
+    }),
+    http.post(cpampUrl('/usage-service/runtime/updates/activate'), async ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const body = await readJsonBody<{
+        request_id?: string;
+        target_version?: string;
+        expected_active_artifact_id?: string;
+      }>(request);
+      const reqId = body.request_id || `cpa_act_${Date.now()}`;
+      const targetVersion = body.target_version || state.cpaUpdate.targetVersion;
+      const expectedArtifact =
+        body.expected_active_artifact_id || state.cpaUpdate.activeArtifactId;
+      state.cpaUpdate.currentVersion = targetVersion;
+      state.cpaUpdate.activeArtifactId = TARGET_CPA_ARTIFACT_ID;
+      const nowIso = new Date().toISOString();
+      state.cpaUpdate.lastOp = {
+        request_id: reqId,
+        target_version: targetVersion,
+        phase: 'activate',
+        runtime_operation_id: `rt_op_${Date.now()}`,
+        state: 'succeeded',
+        stage_phase: 'activated',
+        received_bytes: 24_117_248,
+        total_bytes: 24_117_248,
+        created_at: nowIso,
+        updated_at: nowIso,
+        completed_at: nowIso,
+      };
+      return jsonOk({
+        request_id: reqId,
+        target_version: targetVersion,
+        expected_active_artifact_id: expectedArtifact,
+        phase: 'activate',
+        runtime_operation_id: state.cpaUpdate.lastOp.runtime_operation_id,
+        state: 'succeeded',
+        already_applied: false,
+      });
+    }),
+    http.post(cpampUrl('/usage-service/runtime/updates/adopt-baseline'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      state.cpaUpdate.currentVersion = DEMO_CPA_VERSION;
+      state.cpaUpdate.activeArtifactId = PINNED_CPA_ARTIFACT_ID;
+      return jsonOk({
+        active_artifact_id: PINNED_CPA_ARTIFACT_ID,
+        baseline: {
+          pinned_version: DEMO_CPA_VERSION,
+          pinned_artifact_id: PINNED_CPA_ARTIFACT_ID,
+          bundled_available: true,
+          adopt_baseline_available: false,
+          baseline_upgrade_available: false,
+        },
+      });
+    }),
+    http.get(cpampUrl('/usage-service/runtime/updates/operations/:requestId'), ({ params, request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const requestId = String(params.requestId ?? '');
+      if (state.cpaUpdate.lastOp && state.cpaUpdate.lastOp.request_id === requestId) {
+        return jsonOk(state.cpaUpdate.lastOp);
+      }
+      return jsonOk({
+        request_id: requestId,
+        target_version: state.cpaUpdate.targetVersion,
+        phase: 'prepare',
+        runtime_operation_id: `rt_op_${requestId}`,
+        state: 'succeeded',
+      });
+    }),
+    http.get(cpampUrl('/v0/management/latest-version'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      return jsonOk(
+        {
+          'latest-version': `v${DEMO_CPA_VERSION}`,
+          version: `v${DEMO_CPA_VERSION}`,
+        },
+        200,
+        CPA_MANAGEMENT_HEADERS
+      );
+    }),
+
+    // Plugins & Plugin Store & Sandboxed Plugin Resource
+    http.get(cpampUrl('/v0/management/plugins'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      return jsonOk(
+        {
+          plugins_enabled: true,
+          plugins_dir: '/data/cpa/plugins',
+          plugins: state.plugins.map((p) => ({
+            id: p.id,
+            path: `/data/cpa/plugins/${p.id}.so`,
+            configured: true,
+            registered: p.enabled,
+            enabled: p.enabled,
+            effective_enabled: p.enabled,
+            supports_oauth: p.supports_oauth,
+            metadata: cloneData(p.metadata),
+            config_fields: cloneData(p.metadata.config_fields),
+            menus: cloneData(p.menus),
+          })),
+        },
+        200,
+        CPA_MANAGEMENT_HEADERS
+      );
+    }),
+    http.patch(cpampUrl('/v0/management/plugins/:id/enabled'), async ({ params, request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const id = decodeURIComponent(String(params.id ?? ''));
+      const body = await readJsonBody<{ enabled?: boolean }>(request);
+      const target = state.plugins.find((p) => p.id === id);
+      if (!target) {
+        return jsonError(404, 'plugin_not_found', `Plugin ${id} not found`);
+      }
+      target.enabled = Boolean(body.enabled);
+      return jsonOk({ id: target.id, enabled: target.enabled }, 200, CPA_MANAGEMENT_HEADERS);
+    }),
+    http.delete(cpampUrl('/v0/management/plugins/:id'), ({ params, request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const id = decodeURIComponent(String(params.id ?? ''));
+      const before = state.plugins.length;
+      state.plugins = state.plugins.filter((p) => p.id !== id);
+      if (state.plugins.length === before) {
+        return jsonError(404, 'plugin_not_found', `Plugin ${id} not found`);
+      }
+      return jsonOk({ status: 'ok', id, deleted: true }, 200, CPA_MANAGEMENT_HEADERS);
+    }),
+    http.get(cpampUrl('/v0/management/plugins/:id/config'), ({ params, request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const id = decodeURIComponent(String(params.id ?? ''));
+      const target = state.plugins.find((p) => p.id === id);
+      if (!target) {
+        return jsonError(404, 'plugin_not_found', `Plugin ${id} not found`);
+      }
+      return jsonOk({ config: cloneData(target.config) }, 200, CPA_MANAGEMENT_HEADERS);
+    }),
+    http.put(cpampUrl('/v0/management/plugins/:id/config'), async ({ params, request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const id = decodeURIComponent(String(params.id ?? ''));
+      const target = state.plugins.find((p) => p.id === id);
+      if (!target) {
+        return jsonError(404, 'plugin_not_found', `Plugin ${id} not found`);
+      }
+      const body = await readJsonBody<Record<string, unknown>>(request);
+      const nextCfg =
+        body && typeof body.config === 'object' && body.config !== null
+          ? (body.config as Record<string, unknown>)
+          : body;
+      target.config = { ...nextCfg };
+      return jsonOk({ status: 'ok', config: cloneData(target.config) }, 200, CPA_MANAGEMENT_HEADERS);
+    }),
+    http.patch(cpampUrl('/v0/management/plugins/:id/config'), async ({ params, request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const id = decodeURIComponent(String(params.id ?? ''));
+      const target = state.plugins.find((p) => p.id === id);
+      if (!target) {
+        return jsonError(404, 'plugin_not_found', `Plugin ${id} not found`);
+      }
+      const patch = await readJsonBody<Record<string, unknown>>(request);
+      target.config = { ...target.config, ...patch };
+      return jsonOk({ status: 'ok', config: cloneData(target.config) }, 200, CPA_MANAGEMENT_HEADERS);
+    }),
+    http.get(cpampUrl('/v0/management/plugin-store'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const installedIds = new Set(state.plugins.map((p) => p.id));
+      return jsonOk(
+        {
+          plugins_enabled: true,
+          sources: [
+            { id: 'official', name: 'official', url: 'https://github.com/router-for-me/plugins' },
+            { id: 'community', name: 'community-registry', url: 'https://plugins.example.invalid' },
+          ],
+          errors: [],
+          plugins: STORE_CATALOG.map((entry) => {
+            const installed = state.plugins.find((p) => p.id === entry.id);
+            return {
+              ...entry,
+              installed: installedIds.has(entry.id),
+              installed_version: installed?.metadata.version ?? '',
+            };
+          }),
+        },
+        200,
+        CPA_MANAGEMENT_HEADERS
+      );
+    }),
+    http.post(cpampUrl('/v0/management/plugin-store/:id/install'), async ({ params, request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const id = decodeURIComponent(String(params.id ?? ''));
+      const body = await readJsonBody<{ version?: string }>(request);
+      const catalogItem = STORE_CATALOG.find((item) => item.id === id);
+      if (!catalogItem) {
+        return jsonError(404, 'plugin_not_found', `Store plugin ${id} not found`);
+      }
+      const version = body.version || catalogItem.version;
+      const existing = state.plugins.find((p) => p.id === id);
+      if (existing) {
+        existing.metadata.version = version;
+      } else {
+        state.plugins.push({
+          id: catalogItem.id,
+          enabled: true,
+          supports_oauth: false,
+          metadata: {
+            name: catalogItem.name,
+            version,
+            author: catalogItem.author,
+            github_repository: catalogItem.repository,
+            config_fields: [],
+          },
+          menus: [],
+          config: {},
+        });
+      }
+      return jsonOk(
+        {
+          status: 'ok',
+          id: catalogItem.id,
+          version,
+          installed: true,
+          restart_required: false,
+        },
+        200,
+        CPA_MANAGEMENT_HEADERS
+      );
+    }),
+    http.get('*/v0/resource/plugins/:pluginId/*', () =>
+      textOk(DEMO_PLUGIN_SANDBOX_HTML, 'text/html; charset=utf-8')
+    ),
+
+    // Logs & Request Error Logs
+    http.get(cpampUrl('/v0/management/logs'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const url = new URL(request.url);
+      const after = Number(url.searchParams.get('after') ?? '0');
+      const latestTs = Math.floor(nowMs() / 1000);
+      const lines = after >= latestTs ? [] : state.logLines;
+      return jsonOk(
+        {
+          lines,
+          'line-count': state.logLines.length,
+          'latest-timestamp': latestTs,
+          latestAfter: latestTs,
+          nextCursor: String(latestTs),
+        },
+        200,
+        CPA_MANAGEMENT_HEADERS
+      );
+    }),
+    http.delete(cpampUrl('/v0/management/logs'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      state.logLines = [];
+      return jsonOk({ status: 'ok' }, 200, CPA_MANAGEMENT_HEADERS);
+    }),
+    http.get(cpampUrl('/v0/management/request-error-logs'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      return jsonOk(
+        {
+          files: state.errorLogs.map(({ name, size, modified }) => ({ name, size, modified })),
+        },
+        200,
+        CPA_MANAGEMENT_HEADERS
+      );
+    }),
+    http.get(cpampUrl('/v0/management/request-error-logs/:filename'), ({ params, request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const filename = decodeURIComponent(String(params.filename ?? ''));
+      const found = state.errorLogs.find((f) => f.name === filename);
+      if (!found) {
+        return jsonError(404, 'not_found', `Error log ${filename} not found`);
+      }
+      return textOk(found.content, 'text/plain; charset=utf-8', 200, CPA_MANAGEMENT_HEADERS);
+    }),
+    http.get(cpampUrl('/v0/management/request-log-by-id/:id'), ({ params, request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const id = decodeURIComponent(String(params.id ?? ''));
+      const found = state.errorLogs.find((f) => f.id === id);
+      const body =
+        found?.content ??
+        `=== CPAMP Synthetic Request Log (${id}) ===\nStatus: 200 OK\nNote: Synthetic demo request trace.`;
+      return textOk(body, 'text/plain; charset=utf-8', 200, CPA_MANAGEMENT_HEADERS);
+    }),
+  ];
+}

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN" class="light" data-theme="white">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>CPA Manager Plus — v2 Beta Live Demo</title>
+    <link rel="icon" href="/v2/favicon.ico" />
+    <link rel="apple-touch-icon" href="/v2/apple-touch-icon.png" />
+    <style>html,body,#root{width:100%;min-height:100%;margin:0}body{background-color:#eff2f7;background-image:radial-gradient(620px 560px at 90% 10%,#7aa2ff5c 0%,#96baff3d 24%,#b6d4ff1f 48%,#b6d4ff08 72%,#0000 92%),radial-gradient(540px 490px at 10% 90%,#6bc5ff57 0%,#74d8ee38 24%,#7debdc1c 48%,#7debdc08 72%,#0000 92%),linear-gradient(120deg,#f0f7ff 0%,#e7f2ff 50%,#edf7ff 100%)}html[data-theme=dark] body{background-color:#0a0a0a;background-image:radial-gradient(640px 580px at 90% 10%,#27325c61 0%,#212e583d 24%,#1b2a551f 48%,#1b2a5508 72%,#0000 92%),radial-gradient(560px 510px at 10% 90%,#0f3d5957 0%,#0d445436 24%,#0c4a4f1a 48%,#0c4a4f08 72%,#0000 92%),linear-gradient(120deg,#0b1324 0%,#0a1426 50%,#091521 100%)}</style>
+    <link rel="modulepreload" crossorigin href="/v2/assets/jsx-runtime-DDczZlfi.js">
+    <link rel="modulepreload" crossorigin href="/v2/assets/Button-DZbOBZ7g.js">
+    <link rel="modulepreload" crossorigin href="/v2/assets/defineProperty-BAUWJ_mt.js">
+    <link rel="modulepreload" crossorigin href="/v2/assets/publicApi-CKEBM9YS.js">
+    <link rel="stylesheet" crossorigin href="/v2/assets/Button-CWis6x-Y.css">
+    <link rel="stylesheet" crossorigin href="/v2/assets/index-9jsFm9_R.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <!--
+      __CPAMP_CSP_NONCE__ is a build-time literal. The Manager replaces every
+      occurrence with the per-response CSP nonce before serving this document
+      and fails closed (script-src 'none') when any script tag lacks a nonce.
+      Every script tag here must carry the attribute.
+    -->
+    <script id="cpamp-routing-context" type="application/json" nonce="__CPAMP_CSP_NONCE__">
+      {"state":"verified_effective","verifiedEffectiveControlBasePath":"/v2","revision":1}
+    </script>
+    <script nonce="__CPAMP_CSP_NONCE__">
+      (function () {
+        try {
+          var isBootstrap = window.location.pathname === '/.well-known/cpamp-bootstrap/ui';
+          if (!isBootstrap) {
+            var carrier = document.getElementById('cpamp-routing-context');
+            var raw = carrier ? (carrier.textContent || '').trim() : '';
+            if (raw && raw !== '{"state":"verified_effective","verifiedEffectiveControlBasePath":"/v2","revision":1}') {
+              var ctx = JSON.parse(raw);
+              if (ctx && (ctx.bootstrap || (ctx.state && ctx.state !== 'verified_effective'))) {
+                isBootstrap = true;
+              }
+            }
+          }
+          var pref = 'auto';
+          if (!isBootstrap) {
+            var stored = window.localStorage && window.localStorage.getItem('cli-proxy-theme');
+            if (stored) {
+              if (stored.charAt(0) === '{') {
+                var parsed = JSON.parse(stored);
+                if (parsed && parsed.state && typeof parsed.state.theme === 'string') {
+                  pref = parsed.state.theme;
+                }
+              } else {
+                pref = stored;
+              }
+            }
+          }
+          var dark =
+            pref === 'dark' ||
+            (pref !== 'white' &&
+              pref !== 'light' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('light', !dark);
+          document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'white');
+          var ve = 'full';
+          if (!isBootstrap && window.localStorage) {
+            var storedVe = window.localStorage.getItem('cli-proxy-visual-effects');
+            if (storedVe) {
+              if (storedVe.charAt(0) === '{') {
+                var parsedVe = JSON.parse(storedVe);
+                if (parsedVe && parsedVe.state && parsedVe.state.mode === 'reduced') {
+                  ve = 'reduced';
+                }
+              } else if (storedVe === 'reduced') {
+                ve = 'reduced';
+              }
+            }
+          }
+          document.documentElement.setAttribute('data-visual-effects', ve);
+        } catch (_e) {}
+      })();
+    </script>
+      <script id="cpamp-demo-manifest" type="application/json">{"entry":"/v2/assets/index-Bvc4QJXM.js","ref":"9ec4fb5b4","commit":"9ec4fb5b49e7dc0898882eff6471a3c1117302ef","builtAt":"2026-11-30T02:36:17.133Z"}</script>
+    <script type="module" src="/v2/demo-boot.js"></script>
+</body>
+</html>

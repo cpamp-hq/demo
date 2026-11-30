@@ -1,0 +1,393 @@
+#!/usr/bin/env node
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+
+const ROUTING_CONTEXT_PLACEHOLDER = '__CPAMP_ROUTING_CONTEXT__';
+const ROUTING_CONTEXT_JSON = JSON.stringify({
+  state: 'verified_effective',
+  verifiedEffectiveControlBasePath: '/v2',
+  revision: 1,
+});
+const V2_BASE_PATH = '/v2';
+const REQUIRED_RUNTIME_FILES = ['demo-boot.js', 'mockServiceWorker.js'];
+const ICON_FILES = ['favicon.ico', 'apple-touch-icon.png'];
+
+function usage(exitCode = 1) {
+  const msg = [
+    'Usage: node scripts/package-v2-site.mjs \\',
+    '  --fullweb-dir <path> \\',
+    '  --runtime-dir <path> \\',
+    '  --out-dir <path> \\',
+    '  [--ref <ref>] \\',
+    '  [--commit <sha>] \\',
+    '  [--fallback-icons-dir <path>]',
+  ].join('\n');
+  console.error(msg);
+  process.exit(exitCode);
+}
+
+function fail(message) {
+  console.error(`Error: ${message}`);
+  process.exit(1);
+}
+
+function sha256File(filePath) {
+  const buf = fs.readFileSync(filePath);
+  return {
+    bytes: buf.length,
+    sha256: crypto.createHash('sha256').update(buf).digest('hex'),
+  };
+}
+
+function countFilesRecursive(dirPath) {
+  let count = 0;
+  for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+    const full = path.join(dirPath, entry.name);
+    if (entry.isDirectory()) {
+      count += countFilesRecursive(full);
+    } else if (entry.isFile()) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+function isFile(filePath) {
+  try {
+    return fs.statSync(filePath).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function isDirectory(dirPath) {
+  try {
+    return fs.statSync(dirPath).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+function escapeJsonForScript(obj) {
+  return JSON.stringify(obj).replace(/</g, '\\u003c');
+}
+
+function extractEntryModuleScript(html) {
+  const scriptRe = /<script\b([^>]*)>\s*<\/script>/gi;
+  const matches = [];
+  let match;
+  while ((match = scriptRe.exec(html)) !== null) {
+    const attrs = match[1];
+    if (!/\btype\s*=\s*(?:"module"|'module'|module(?=\s|$))/i.test(attrs)) {
+      continue;
+    }
+    const srcMatch = attrs.match(
+      /\bsrc\s*=\s*(?:"(\/v2\/assets\/[^"]+\.js)"|'(\/v2\/assets\/[^']+\.js)')/i
+    );
+    if (!srcMatch) {
+      continue;
+    }
+    const src = srcMatch[1] || srcMatch[2];
+    matches.push({
+      fullMatch: match[0],
+      index: match.index,
+      src,
+    });
+  }
+
+  if (matches.length === 0) {
+    fail('No entry <script type="module" ... src="/v2/assets/*.js"></script> tag found in index.html');
+  }
+
+  if (matches.length === 1) {
+    return matches[0];
+  }
+
+  const indexMatches = matches.filter((item) => /^\/v2\/assets\/index-[^/]+\.js$/.test(item.src));
+  if (indexMatches.length === 1) {
+    return indexMatches[0];
+  }
+
+  fail(
+    `Expected a single entry module <script> tag, found ${matches.length}: ${matches
+      .map((m) => m.src)
+      .join(', ')}`
+  );
+}
+
+function removeTagAt(html, index, length) {
+  let start = index;
+  let end = index + length;
+
+  // If the script tag occupies its own line, strip its line indent and trailing newline.
+  const lineStart = html.lastIndexOf('\n', start - 1) + 1;
+  const prefixOnLine = html.slice(lineStart, start);
+  const trailingLineMatch = html.slice(end).match(/^[ \t]*\r?\n/);
+  if (/^[ \t]*$/.test(prefixOnLine) && trailingLineMatch) {
+    start = lineStart;
+    end += trailingLineMatch[0].length;
+  }
+
+  return html.slice(0, start) + html.slice(end);
+}
+
+function main() {
+  let values;
+  try {
+    ({ values } = parseArgs({
+      options: {
+        'fullweb-dir': { type: 'string' },
+        'runtime-dir': { type: 'string' },
+        'out-dir': { type: 'string' },
+        ref: { type: 'string' },
+        commit: { type: 'string' },
+        'fallback-icons-dir': { type: 'string' },
+        help: { type: 'boolean', short: 'h' },
+      },
+      strict: true,
+      allowPositionals: false,
+    }));
+  } catch (err) {
+    console.error(`Error: ${err.message}`);
+    usage(1);
+  }
+
+  if (values.help) {
+    usage(0);
+  }
+
+  const fullwebDirArg = values['fullweb-dir'];
+  const runtimeDirArg = values['runtime-dir'];
+  const outDirArg = values['out-dir'];
+
+  if (!fullwebDirArg || !runtimeDirArg || !outDirArg) {
+    console.error('Error: --fullweb-dir, --runtime-dir, and --out-dir are required.');
+    usage(1);
+  }
+
+  const fullwebDir = path.resolve(fullwebDirArg);
+  const runtimeDir = path.resolve(runtimeDirArg);
+  const outDir = path.resolve(outDirArg);
+  const fallbackIconsDir = values['fallback-icons-dir']
+    ? path.resolve(values['fallback-icons-dir'])
+    : null;
+  const ref = values.ref || 'unknown';
+  const commit = values.commit || 'unknown';
+
+  if (outDir === path.parse(outDir).root) {
+    fail(`Refusing to clean filesystem root as --out-dir: ${outDir}`);
+  }
+
+  // Validate required inputs before modifying outDir.
+  const rawIndexPath = path.join(fullwebDir, 'index.html');
+  const fullwebAssetsDir = path.join(fullwebDir, 'assets');
+  if (!isFile(rawIndexPath)) {
+    fail(`Full Web index.html not found: ${rawIndexPath}`);
+  }
+  if (!isDirectory(fullwebAssetsDir)) {
+    fail(`Full Web assets directory not found: ${fullwebAssetsDir}`);
+  }
+
+  for (const runtimeFile of REQUIRED_RUNTIME_FILES) {
+    const p = path.join(runtimeDir, runtimeFile);
+    if (!isFile(p)) {
+      fail(`Required v2-runtime build artifact missing: ${p}`);
+    }
+  }
+
+  // Resolve icon sources before transforming HTML.
+  const iconSources = new Map();
+  for (const icon of ICON_FILES) {
+    const primary = path.join(fullwebDir, icon);
+    if (isFile(primary)) {
+      iconSources.set(icon, primary);
+    } else if (fallbackIconsDir) {
+      const fallback = path.join(fallbackIconsDir, icon);
+      if (isFile(fallback)) {
+        iconSources.set(icon, fallback);
+      }
+    }
+  }
+
+  // Read and transform index.html (fail closed before touching outDir).
+  const rawHtml = fs.readFileSync(rawIndexPath, 'utf8');
+
+  if (!rawHtml.includes(ROUTING_CONTEXT_PLACEHOLDER)) {
+    fail(`Placeholder ${ROUTING_CONTEXT_PLACEHOLDER} not found in ${rawIndexPath}`);
+  }
+  if (rawHtml.includes('id="cpamp-demo-manifest"') || rawHtml.includes(`src="${V2_BASE_PATH}/demo-boot.js"`)) {
+    fail(`Input HTML already appears packaged for v2 demo: ${rawIndexPath}`);
+  }
+
+  let html = rawHtml.replaceAll(ROUTING_CONTEXT_PLACEHOLDER, ROUTING_CONTEXT_JSON);
+
+
+  // Replace bootstrap wizard title with clean v2 Demo title.
+  html = html.replace(
+    /<title>[^<]*<\/title>/i,
+    '<title>CPA Manager Plus — v2 Beta Live Demo</title>'
+  );
+  // Rewrite relative ./assets/ references (single or double quotes) to /v2/assets/.
+  html = html.replace(/(["'])\.\/assets\//g, `$1${V2_BASE_PATH}/assets/`);
+
+  // Rewrite relative ./favicon.ico and ./apple-touch-icon.png to /v2/...
+  html = html.replace(
+    /(["'])\.\/(favicon\.ico|apple-touch-icon\.png)\1/g,
+    `$1${V2_BASE_PATH}/$2$1`
+  );
+
+  // If icons are copied into outDir, also bind root-relative icon links to /v2/...
+  for (const icon of iconSources.keys()) {
+    const escapedIcon = icon.replace(/\./g, '\\.');
+    html = html.replace(
+      new RegExp(`(\\bhref\\s*=\\s*)(["'])\\/${escapedIcon}\\2`, 'gi'),
+      `$1$2${V2_BASE_PATH}/${icon}$2`
+    );
+  }
+
+  const entryScript = extractEntryModuleScript(html);
+  const entryRelativePath = entryScript.src.slice(`${V2_BASE_PATH}/`.length);
+  const entrySourcePath = path.join(fullwebDir, entryRelativePath);
+  if (!isFile(entrySourcePath)) {
+    fail(`Entry module referenced by index.html does not exist: ${entrySourcePath}`);
+  }
+
+  html = removeTagAt(html, entryScript.index, entryScript.fullMatch.length);
+
+  const builtAt = new Date().toISOString();
+  const manifest = {
+    entry: entryScript.src,
+    ref,
+    commit,
+    builtAt,
+  };
+  const injection = [
+    `    <script id="cpamp-demo-manifest" type="application/json">${escapeJsonForScript(manifest)}</script>`,
+    `    <script type="module" src="${V2_BASE_PATH}/demo-boot.js"></script>`,
+    '',
+  ].join('\n');
+
+  const closeBodyMatch = /<\/body>/gi;
+  let lastCloseBodyIndex = -1;
+  let bodyMatch;
+  while ((bodyMatch = closeBodyMatch.exec(html)) !== null) {
+    lastCloseBodyIndex = bodyMatch.index;
+  }
+  if (lastCloseBodyIndex === -1) {
+    fail('Closing </body> tag not found in index.html');
+  }
+
+  html = html.slice(0, lastCloseBodyIndex) + injection + html.slice(lastCloseBodyIndex);
+
+  // Final fail-closed invariants.
+  if (html.includes(ROUTING_CONTEXT_PLACEHOLDER)) {
+    fail(`Placeholder ${ROUTING_CONTEXT_PLACEHOLDER} still present after transformation`);
+  }
+  if (/["']\.\/assets\//.test(html)) {
+    fail('Unrewritten relative ./assets/ reference still present in transformed index.html');
+  }
+  if (!html.includes(ROUTING_CONTEXT_JSON)) {
+    fail('Routing context JSON missing from transformed index.html');
+  }
+  if (!html.includes('id="cpamp-demo-manifest"') || !html.includes(`src="${V2_BASE_PATH}/demo-boot.js"`)) {
+    fail('Demo manifest or demo-boot.js script missing from transformed index.html');
+  }
+
+  // Clean and populate output directory.
+  fs.rmSync(outDir, { recursive: true, force: true });
+  fs.mkdirSync(outDir, { recursive: true });
+
+  const outAssetsDir = path.join(outDir, 'assets');
+  fs.cpSync(fullwebAssetsDir, outAssetsDir, { recursive: true, preserveTimestamps: true });
+
+  for (const runtimeFile of REQUIRED_RUNTIME_FILES) {
+    fs.copyFileSync(path.join(runtimeDir, runtimeFile), path.join(outDir, runtimeFile));
+  }
+
+  for (const [icon, srcPath] of iconSources.entries()) {
+    fs.copyFileSync(srcPath, path.join(outDir, icon));
+  }
+
+  const outIndexPath = path.join(outDir, 'index.html');
+  fs.writeFileSync(outIndexPath, html, 'utf8');
+
+  // Emit static sandbox demo page at <site>/v0/resource/plugins/demo-quota-guard/dashboard.html
+  // because PluginResourcePage resolves iframe src at origin root (/v0/resource/plugins/...),
+  // which lies outside the /v2/ Service Worker scope on static GitHub Pages.
+  if (path.basename(outDir) === 'v2') {
+    const pluginDemoDir = path.join(
+      path.dirname(outDir),
+      'v0',
+      'resource',
+      'plugins',
+      'demo-quota-guard'
+    );
+    fs.mkdirSync(pluginDemoDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(pluginDemoDir, 'dashboard.html'),
+      [
+        '<!doctype html>',
+        '<html lang="en">',
+        '<head>',
+        '  <meta charset="utf-8" />',
+        '  <title>Quota Guard Sandbox Demo</title>',
+        '  <style>',
+        '    :root { color-scheme: light dark; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }',
+        '    body { margin: 0; padding: 20px; background: transparent; color: #0f172a; }',
+        '    @media (prefers-color-scheme: dark) { body { color: #e2e8f0; } .card { background: #1e293b !important; border-color: #334155 !important; } }',
+        '    .card { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 18px; }',
+        '    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(16,185,129,0.16); color: #10b981; }',
+        '    h2 { margin: 8px 0 6px; font-size: 17px; }',
+        '    p { margin: 0; font-size: 13px; opacity: 0.82; line-height: 1.55; }',
+        '    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }',
+        '    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid rgba(148,163,184,0.22); }',
+        '  </style>',
+        '</head>',
+        '<body>',
+        '  <div class="card">',
+        '    <span class="badge">Opaque-Origin CSP Sandbox Active</span>',
+        '    <h2>Quota Guard &amp; Budget Alert (v1.4.2)</h2>',
+        '    <p>This plugin UI runs inside CPAMP v2 isolated single-origin iframe sandbox (<code>allow-scripts allow-forms</code>, zero admin session access).</p>',
+        '    <table>',
+        '      <thead><tr><th>Credential</th><th>5h Window</th><th>7d Window</th><th>Guard State</th></tr></thead>',
+        '      <tbody>',
+        '        <tr><td>Claude Pro #1</td><td>42%</td><td>38%</td><td>Healthy</td></tr>',
+        '        <tr><td>Codex Plus #1</td><td>61%</td><td>54%</td><td>Healthy</td></tr>',
+        '        <tr><td>Codex Team #2</td><td>100%</td><td>79%</td><td>Cooldown Rerouted</td></tr>',
+        '      </tbody>',
+        '    </table>',
+        '  </div>',
+        '</body>',
+        '</html>',
+        '',
+      ].join('\n'),
+      'utf8'
+    );
+  }
+
+  const outEntryPath = path.join(outDir, entryRelativePath);
+  const summary = {
+    outDir,
+    entry: entryScript.src,
+    ref,
+    commit,
+    builtAt,
+    icons: Array.from(iconSources.keys()),
+    assetsCount: countFilesRecursive(outAssetsDir),
+    files: {
+      'index.html': sha256File(outIndexPath),
+      'demo-boot.js': sha256File(path.join(outDir, 'demo-boot.js')),
+      'mockServiceWorker.js': sha256File(path.join(outDir, 'mockServiceWorker.js')),
+      entry: {
+        path: entryScript.src,
+        ...sha256File(outEntryPath),
+      },
+    },
+  };
+
+  process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
+}
+
+main();
