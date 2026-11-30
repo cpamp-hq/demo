@@ -520,100 +520,100 @@ const MODEL_TRAFFIC_PROFILES: readonly ModelTrafficProfile[] = [
   {
     model: 'claude-sonnet-4-5',
     credIndices: [0, 1],
-    baseInput: 18_500,
-    baseOutput: 2_100,
+    baseInput: 5_400,
+    baseOutput: 720,
     cacheRatio: 0.58,
     reasoningRatio: 0.14,
-    baseLatencyMs: 2_350,
-    baseTtftMs: 420,
+    baseLatencyMs: 760,
+    baseTtftMs: 185,
     weight: 26,
   },
   {
     model: 'claude-opus-4-1',
     credIndices: [0, 1],
-    baseInput: 24_000,
-    baseOutput: 3_400,
+    baseInput: 7_600,
+    baseOutput: 1_050,
     cacheRatio: 0.52,
     reasoningRatio: 0.24,
-    baseLatencyMs: 4_150,
-    baseTtftMs: 680,
+    baseLatencyMs: 1_120,
+    baseTtftMs: 275,
     weight: 10,
   },
   {
     model: 'claude-haiku-4-5',
     credIndices: [1],
-    baseInput: 6_200,
-    baseOutput: 820,
+    baseInput: 2_600,
+    baseOutput: 380,
     cacheRatio: 0.44,
     reasoningRatio: 0,
-    baseLatencyMs: 890,
-    baseTtftMs: 190,
-    weight: 8,
+    baseLatencyMs: 420,
+    baseTtftMs: 115,
+    weight: 10,
   },
   {
     model: 'gpt-5.4',
     credIndices: [2, 3],
-    baseInput: 16_200,
-    baseOutput: 2_400,
+    baseInput: 5_200,
+    baseOutput: 780,
     cacheRatio: 0.48,
     reasoningRatio: 0.28,
-    baseLatencyMs: 2_780,
-    baseTtftMs: 460,
+    baseLatencyMs: 790,
+    baseTtftMs: 190,
     weight: 20,
   },
   {
     model: 'gpt-5.3-codex',
     credIndices: [2, 3],
-    baseInput: 21_400,
-    baseOutput: 2_900,
+    baseInput: 6_800,
+    baseOutput: 920,
     cacheRatio: 0.62,
     reasoningRatio: 0.32,
-    baseLatencyMs: 3_120,
-    baseTtftMs: 510,
+    baseLatencyMs: 860,
+    baseTtftMs: 210,
     weight: 16,
   },
   {
     model: 'gemini-2.5-pro',
     credIndices: [4, 5],
-    baseInput: 28_000,
-    baseOutput: 2_600,
+    baseInput: 8_200,
+    baseOutput: 860,
     cacheRatio: 0.41,
     reasoningRatio: 0.22,
-    baseLatencyMs: 3_480,
-    baseTtftMs: 590,
+    baseLatencyMs: 920,
+    baseTtftMs: 230,
     weight: 11,
   },
   {
     model: 'gemini-2.5-flash',
     credIndices: [4, 5],
-    baseInput: 9_800,
-    baseOutput: 1_150,
+    baseInput: 3_400,
+    baseOutput: 440,
     cacheRatio: 0.35,
     reasoningRatio: 0.08,
-    baseLatencyMs: 1_040,
-    baseTtftMs: 220,
-    weight: 9,
+    baseLatencyMs: 460,
+    baseTtftMs: 125,
+    weight: 10,
   },
   {
     model: 'qwen3-coder-plus',
     credIndices: [6],
-    baseInput: 11_000,
-    baseOutput: 1_550,
+    baseInput: 4_200,
+    baseOutput: 580,
     cacheRatio: 0.25,
     reasoningRatio: 0.1,
-    baseLatencyMs: 1_780,
-    baseTtftMs: 340,
+    baseLatencyMs: 660,
+    baseTtftMs: 160,
     weight: 4,
   },
   {
     model: 'deepseek-reasoner',
     credIndices: [7],
-    baseInput: 12_800,
-    baseOutput: 1_900,
+    baseInput: 4_800,
+    baseOutput: 740,
     cacheRatio: 0.3,
     reasoningRatio: 0.42,
-    baseLatencyMs: 2_950,
-    baseTtftMs: 540,
+    baseLatencyMs: 960,
+    baseTtftMs: 240,
     weight: 4,
   },
 ];
@@ -966,31 +966,41 @@ function pickWeightedIndex<T extends { weight: number }>(items: readonly T[], rn
   return 0;
 }
 
+const DIURNAL_10M_CALLS = [
+  5, 4, 4, 3, 4, 5, 6, 8, 10, 11, 13, 14,
+  10, 11, 14, 16, 15, 14, 13, 12, 13, 11, 9, 7,
+] as const;
+
 function createSyntheticEvents(baseMs: number): DemoUsageEvent[] {
   const rng = createSeededRng(20261130);
   const offsetsMs: number[] = [];
 
-  // 12 very recent events in the last 28 minutes so rolling_30m and "Today" always have live traffic
-  const recentMinutes = [1.2, 2.5, 4.1, 6.0, 8.4, 10.7, 13.3, 15.8, 18.2, 21.5, 24.1, 27.4];
-  for (const mins of recentMinutes) {
-    offsetsMs.push(Math.round(mins * MINUTE_MS));
-  }
-
-  // 53 events across the rest of the last 24 hours (~1 event every ~26m)
-  for (let i = 0; i < 53; i += 1) {
-    const mins = 32 + i * 26 + Math.floor(rng() * 14);
-    if (mins < 24 * 60) {
-      offsetsMs.push(mins * MINUTE_MS);
+  // Continuous diurnal curve across all 288 x 10m buckets of the last 48 hours
+  // so Today's 24h traffic chart & 10m health matrix have organic waves with zero empty gaps,
+  // and 24h period-over-period comparisons stay realistic (~+10%).
+  for (let b = 0; b < 288; b += 1) {
+    const bucketStartAgoMs = b * HEALTH_TIMELINE_BUCKET_MS;
+    const sampleHour = new Date(baseMs - bucketStartAgoMs - 5 * MINUTE_MS).getHours();
+    const baseCount = DIURNAL_10M_CALLS[sampleHour] ?? 8;
+    const wave = Math.floor(rng() * 3) - 1;
+    const prevDayFactor = b >= 144 ? 0.91 : 1;
+    const count = Math.max(2, Math.round((baseCount + wave) * prevDayFactor));
+    for (let k = 0; k < count; k += 1) {
+      const jitterWithinBucketMs =
+        b === 0
+          ? Math.round((0.8 + ((k + rng() * 0.7) / count) * 8.8) * MINUTE_MS)
+          : Math.round((0.3 + rng() * 9.4) * MINUTE_MS);
+      offsetsMs.push(bucketStartAgoMs + jitterWithinBucketMs);
     }
   }
 
-  // 135 historical events across days 1..29 ago
-  for (let day = 1; day <= 29; day += 1) {
-    const perDay = day <= 6 ? 6 : 4;
+  // Historical events across days 2..29 ago
+  for (let day = 2; day <= 29; day += 1) {
+    const perDay = day <= 6 ? 24 : 10;
     for (let j = 0; j < perDay; j += 1) {
       const hourOffset = Math.floor(rng() * 23);
       const minOffset = Math.floor(rng() * 59);
-      offsetsMs.push(day * DAY_MS - hourOffset * HOUR_MS - minOffset * MINUTE_MS);
+      offsetsMs.push(day * DAY_MS + hourOffset * HOUR_MS + minOffset * MINUTE_MS);
     }
   }
 
@@ -1043,31 +1053,30 @@ function createSyntheticEvents(baseMs: number): DemoUsageEvent[] {
   ];
 
   const events: DemoUsageEvent[] = [];
+  const totalCount = offsetsMs.length;
+  const recentFailOffsets = new Set([4, 38, 145, 310, 580, 890]);
 
-  for (let idx = 0; idx < offsetsMs.length; idx += 1) {
+  for (let idx = 0; idx < totalCount; idx += 1) {
     const id = idx + 1;
+    const fromEnd = totalCount - idx;
     const timestampMs = baseMs - offsetsMs[idx];
     const isRecentWindow = offsetsMs[idx] <= 24 * HOUR_MS;
 
-    // Pick model & credential; include deterministic failures on select events
+    // Pick model & credential; keep ~99.5% success rate with realistic isolated upstream errors
     let profileIndex = pickWeightedIndex(MODEL_TRAFFIC_PROFILES, rng);
-    const isFailed =
-      idx === offsetsMs.length - 4 ||
-      idx === offsetsMs.length - 11 ||
-      idx === offsetsMs.length - 23 ||
-      idx === offsetsMs.length - 41 ||
-      (idx < offsetsMs.length - 45 && idx % 17 === 3);
+    const isFailed = isRecentWindow
+      ? recentFailOffsets.has(fromEnd)
+      : idx % 149 === 7;
 
-    if (idx > offsetsMs.length - 41 && profileIndex === 8) profileIndex = 0; // kimi disabled after -41
-    if (idx === offsetsMs.length - 1) profileIndex = 4; // newest: Codex Plus #1
-    if (idx === offsetsMs.length - 2) profileIndex = 0; // 2nd: Claude Pro #1
-    if (idx === offsetsMs.length - 3) profileIndex = 5; // 3rd: Antigravity #1
-    if (idx === offsetsMs.length - 4) profileIndex = 4; // 4th: gpt-5.3-codex 429 quota
-    if (idx === offsetsMs.length - 5) profileIndex = 1; // 5th: Claude Team #2
-    if (idx === offsetsMs.length - 11) profileIndex = 1; // claude-opus-4-1 429 rate_limit
-    if (idx === offsetsMs.length - 23) profileIndex = 5; // gemini-2.5-pro 502 upstream
-    if (idx === offsetsMs.length - 41) profileIndex = 8; // kimi/deepseek 401 auth
-
+    if (fromEnd < 310 && profileIndex === 8) profileIndex = 0; // kimi disabled after 401 at -310
+    if (fromEnd === 1) profileIndex = 4; // newest: Codex Plus #1
+    if (fromEnd === 2) profileIndex = 0; // 2nd: Claude Pro #1
+    if (fromEnd === 3) profileIndex = 5; // 3rd: Antigravity #1
+    if (fromEnd === 4) profileIndex = 4; // 4th: gpt-5.3-codex 429 quota
+    if (fromEnd === 5) profileIndex = 1; // 5th: Claude Team #2
+    if (fromEnd === 38) profileIndex = 1; // claude-opus-4-1 429 rate_limit
+    if (fromEnd === 145) profileIndex = 5; // gemini-2.5-pro 502 upstream
+    if (fromEnd === 310) profileIndex = 8; // kimi/deepseek 401 auth
     const profile = MODEL_TRAFFIC_PROFILES[profileIndex];
     const credIdx =
       idx === offsetsMs.length - 1
@@ -1111,13 +1120,13 @@ function createSyntheticEvents(baseMs: number): DemoUsageEvent[] {
       : Math.min(latencyMs - 80, Math.round(profile.baseTtftMs * (0.7 + rng() * 0.7)));
 
     const errSpec = isFailed
-      ? idx === offsetsMs.length - 4
+      ? fromEnd === 4
         ? errorSpecs[1]
-        : idx === offsetsMs.length - 11
+        : fromEnd === 38
           ? errorSpecs[0]
-          : idx === offsetsMs.length - 23
+          : fromEnd === 145
             ? errorSpecs[2]
-            : idx === offsetsMs.length - 41
+            : fromEnd === 310
               ? errorSpecs[3]
               : errorSpecs[idx % errorSpecs.length]
       : null;
