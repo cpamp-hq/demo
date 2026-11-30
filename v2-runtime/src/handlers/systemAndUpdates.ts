@@ -15,7 +15,7 @@ import { DEMO_CPA_VERSION, DEMO_PRODUCT_VERSION } from '../shared/types';
 export const CPA_MANAGEMENT_HEADERS = {
   'x-cpa-version': DEMO_CPA_VERSION,
   'x-cpa-commit': '9ec4fb5b4',
-  'x-cpa-build-date': '2026-11-30',
+  'x-cpa-build-date': '2026-11-28T09:42:18Z',
   'x-cpa-support-plugin': 'true',
 };
 
@@ -157,6 +157,7 @@ interface SystemDemoState {
   }>;
   selfUpdate: {
     channelPreference: 'auto' | 'stable' | 'rc' | 'beta';
+    updateCandidateDiscovered: boolean;
     activeSlot: string;
     runningVersion: string;
     stagedSlots: string[];
@@ -312,6 +313,7 @@ function createInitialSystemState(): SystemDemoState {
     ],
     selfUpdate: {
       channelPreference: 'beta',
+      updateCandidateDiscovered: false,
       activeSlot: 'slot-a',
       runningVersion: DEMO_PRODUCT_VERSION,
       stagedSlots: [],
@@ -397,7 +399,7 @@ function createInitialSystemState(): SystemDemoState {
       },
     ],
     logLines: buildInitialLogLines(now),
-    errorLogs: buildInitialErrorLogs(now),
+    errorLogs: [],
   };
 }
 
@@ -644,7 +646,10 @@ function buildTargetReleaseInfo(version = '2.0.0-beta.2') {
 function buildManagerUpdateStatus() {
   const su = state.selfUpdate;
   const targetVer = '2.0.0-beta.2';
-  const hasUpdate = su.runningVersion !== targetVer && su.channelPreference !== 'stable';
+  const hasUpdate =
+    su.updateCandidateDiscovered &&
+    su.runningVersion !== targetVer &&
+    su.channelPreference !== 'stable';
   return {
     current_version: su.runningVersion,
     source_commit: '9ec4fb5b4',
@@ -926,11 +931,16 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
       if (ch === 'stable' || ch === 'beta' || ch === 'rc' || ch === 'auto') {
         state.selfUpdate.channelPreference = ch;
       }
+      const ref = request.referrer || request.headers.get('referer') || '';
+      if (ref.includes('/system/updates')) {
+        state.selfUpdate.updateCandidateDiscovered = true;
+      }
       return jsonOk(buildManagerUpdateStatus());
     }),
     http.post(cpampUrl('/usage-service/updates/check'), ({ request }) => {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
+      state.selfUpdate.updateCandidateDiscovered = true;
       return jsonOk(buildManagerUpdateStatus());
     }),
     http.put(cpampUrl('/usage-service/updates/channel'), async ({ request }) => {
@@ -1370,7 +1380,8 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
       const id = decodeURIComponent(String(params.id ?? ''));
-      const found = state.errorLogs.find((f) => f.id === id);
+      const fallbackTraces = buildInitialErrorLogs(nowMs());
+      const found = state.errorLogs.find((f) => f.id === id) ?? fallbackTraces.find((f) => f.id === id);
       const body =
         found?.content ??
         `=== CPAMP Synthetic Request Log (${id}) ===\nStatus: 200 OK\nNote: Synthetic demo request trace.`;

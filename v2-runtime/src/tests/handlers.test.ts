@@ -153,6 +153,29 @@ describe('CPAMP v2 demo MSW handlers', () => {
     expect(monRes.status).toBe(200);
     const monBody = (await monRes.json()) as { events?: { items?: unknown[] } };
     expect((monBody.events?.items ?? []).length).toBeGreaterThan(0);
+
+    const dashRes = await fetch(`${ORIGIN}/v2/api/v2/cpamp/v0/management/dashboard/summary`, {
+      headers: AUTH_HEADERS,
+    });
+    const dashBody = (await dashRes.json()) as {
+      today: { total_calls: number; success_rate: number; average_latency_ms: number };
+    };
+    expect(dashBody.today.total_calls).toBeGreaterThan(100);
+    expect(dashBody.today.success_rate).toBeGreaterThan(0.98);
+    expect(dashBody.today.average_latency_ms).toBeLessThan(1200);
+
+    const initialUpdRes = await fetch(`${ORIGIN}/v2/api/v2/cpamp/usage-service/updates`, {
+      headers: AUTH_HEADERS,
+    });
+    const initialUpd = (await initialUpdRes.json()) as { state: string };
+    expect(initialUpd.state).toBe('up_to_date');
+
+    const checkUpdRes = await fetch(`${ORIGIN}/v2/api/v2/cpamp/usage-service/updates/check`, {
+      method: 'POST',
+      headers: AUTH_HEADERS,
+    });
+    const checkedUpd = (await checkUpdRes.json()) as { state: string };
+    expect(checkedUpd.state).toBe('update_available');
   });
 
   it('dispatches provider-specific quota payloads on /v0/management/api-call', async () => {

@@ -85,7 +85,7 @@ shasum -a 256 site/index.html site/404.html site/favicon.ico site/apple-touch-ic
 | File | Bytes | SHA-256 |
 |---|---:|---|
 | `site/v2/index.html` | `4747` | `20024880ff20cfc798381c85948221a77fca897c4cd8820d502965dde875c283` |
-| `site/v2/demo-boot.js` | `700426` | `6acbc87bb1d7797ad421b82cd487c938cf0503c5252f4a8cdbcc03c4eff2437d` |
+| `site/v2/demo-boot.js` | `700839` | `c3e9eba3b560e52998faac3cd6c739d64f6828d04dfba9be183530f805c0a5cc` |
 | `site/v2/mockServiceWorker.js` | `9666` | `26171599d94d5445297303f3a1f1cedec26835ea3d0057dcfa92ec520cb35cca` |
 | `site/v2/assets/index-Bvc4QJXM.js` (unmodified Full Web entry) | `699976` | `a0127f87398290c7cef29ea73c018312e1688bc7881a313e7ed3f676426f804e` |
 
