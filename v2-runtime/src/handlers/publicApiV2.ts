@@ -1208,7 +1208,7 @@ function synthesizeGatewayYaml(): string {
   setNested('plugins.enabled', state.pluginEnabled);
 
   const header = [
-    '# Managed by CPA Manager Plus v2 (Demo Synthetic Authority)',
+    '# Managed by CPAMP v2 (Demo Synthetic Authority)',
     `# CPA Engine v${DEMO_CPA_VERSION} · Generation ${state.gatewayGeneration}`,
     '',
   ];

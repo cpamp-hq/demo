@@ -23,7 +23,7 @@ function deobfuscateV2LikeProduct(payload: string, host: string): string {
 }
 
 describe('v2 demo auth-seed', () => {
-  it('round-trips enc::v2:: payload identically to CPA-Manager-Plus secureStorage', () => {
+  it('round-trips enc::v2:: payload identically to CPAMP secureStorage', () => {
     const origin = 'https://cpamp-demo.seakee.dev';
     const host = 'cpamp-demo.seakee.dev';
     const payload = buildPersistedAuthPayload(origin);

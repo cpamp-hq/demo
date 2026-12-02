@@ -1,11 +1,11 @@
-# CPA Manager Plus — Demo Site (`cpamp-hq/demo`)
+# CPAMP — Demo Site (`cpamp-hq/demo`)
 
 Live site: **<https://cpamp-demo.seakee.dev/>**
 
-This repository hosts the public online demo for [CPA Manager Plus](https://github.com/seakee/CPA-Manager-Plus) on GitHub Pages.
+This repository hosts the public online demo for [CPAMP](https://github.com/cpamp-hq/cpamp) on GitHub Pages.
 
-- **Current root (`/`)**: Frozen **1.x Stable** demo built from the immutable product tag `v1.14.10` (`a67ed8834a914ab24c36d2490fa6bb6d4166724c`).
-- **v2 Beta (`/v2/`)**: Unmodified **v2 Full Web** console rendered via a local MSW Service Worker (`scope: /v2/`) with dynamic date-shifted synthetic fixtures and in-memory stateful interactions (zero product-repo demo code, zero external network requests).
+- **Current root (`/`)**: **1.x Stable** demo built from the immutable product tag `v1.14.10` (`a67ed8834a914ab24c36d2490fa6bb6d4166724c`), with CPAMP branding and current project links applied at packaging time. Operational examples retain the 1.x Stable commands and image.
+- **v2 Beta (`/v2/`)**: **v2 Full Web** console rendered via a local MSW Service Worker (`scope: /v2/`) with dynamic date-shifted synthetic fixtures and in-memory stateful interactions. Packaging applies CPAMP branding and v2 artifact coordinates to the bundled console without modifying the product source.
 - All data displayed in the demo is synthetic/fictional. The demo is not a deployment or runtime mode and never connects to, manages, or monitors a real CPA instance.
 - No external fonts, CDN scripts, or analytics SDKs are loaded.
 
@@ -34,30 +34,31 @@ This repository hosts the public online demo for [CPA Manager Plus](https://gith
 ├── .github/workflows/deploy.yml   # Uploads site/ directly to GitHub Pages (no build in CI)
 ├── PROVENANCE.md                  # Exact tag, commit, Node version, commands, and SHA-256 digests
 ├── scripts/
-│   ├── build-v1.sh                # Reproduces the frozen 1.x build from a product git tag into site/
-│   ├── inject-v1-badge.mjs        # Post-processes raw dist-demo/index.html to add the 1.x Stable badge
-│   ├── build-v2.sh                # Builds unmodified v2 Full Web + v2-runtime into site/v2/
-│   └── package-v2-site.mjs        # Injects /v2 routing context, demo manifest, and demo-boot shell
+│   ├── build-v1.sh                # Builds the 1.x demo from a pinned product tag into site/
+│   ├── inject-v1-badge.mjs        # Applies branding and adds the 1.x Stable badge
+│   ├── build-v2.sh                # Builds v2 Full Web + v2-runtime into site/v2/
+│   ├── package-v2-site.mjs        # Applies branding and adds /v2 routing and demo-boot shell
+│   └── brand-demo.mjs             # Shared packaging-time branding and coordinate updates
 ├── v2-runtime/                    # MSW v2 network-layer mock handlers, dynamic fixtures, and boot shell
 └── site/
     ├── .nojekyll
     ├── 404.html                   # Preserves /v2/* deep links via sessionStorage; falls back to / for 1.x
     ├── apple-touch-icon.png
     ├── favicon.ico
-    ├── index.html                 # Committed frozen 1.x Stable single-file demo bundle
-    └── v2/                        # Committed unmodified v2 Full Web assets + MSW demo runtime
+    ├── index.html                 # Committed 1.x Stable single-file demo bundle
+    └── v2/                        # Committed v2 Full Web assets + MSW demo runtime
 ```
 
 ## Reproducing Builds
 
-With a local checkout of `seakee/CPA-Manager-Plus`:
+With a local checkout of `cpamp-hq/cpamp` (defaults to `../cpamp` unless `CPAMP_PRODUCT_REPO` or the checkout argument is set):
 
 ```bash
-# 1.x Stable (frozen)
-./scripts/build-v1.sh v1.14.10 /path/to/CPA-Manager-Plus
+# 1.x Stable (pinned)
+./scripts/build-v1.sh v1.14.10 /path/to/cpamp
 
 # v2 Beta (from a pinned commit or release tag, e.g. v2.0.0-beta.1)
-./scripts/build-v2.sh v2.0.0-beta.1 /path/to/CPA-Manager-Plus
+./scripts/build-v2.sh v2.0.0-beta.1 /path/to/cpamp
 ```
 
 See [`PROVENANCE.md`](PROVENANCE.md) for recorded build environment details and SHA-256 checksums.
@@ -66,4 +67,4 @@ See [`PROVENANCE.md`](PROVENANCE.md) for recorded build environment details and 
 
 - Project Home: <https://cpamp.seakee.dev/>
 - Documentation: <https://cpamp-docs.seakee.dev/>
-- Product Repository: <https://github.com/seakee/CPA-Manager-Plus>
+- Product Repository: <https://github.com/cpamp-hq/cpamp>

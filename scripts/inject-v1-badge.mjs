@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { brandDemo } from './brand-demo.mjs';
 
 const [, , inputPath, outputPath] = process.argv;
 
@@ -18,7 +19,7 @@ body:has(.sidebar.open,[role="dialog"]) #cpamp-v1-demo-badge{opacity:0;visibilit
 <div id="cpamp-v1-demo-badge" role="note" aria-label="1.x Stable 演示 / 1.x Stable demo">1.x Stable 演示 / 1.x Stable demo</div>
 `;
 
-const raw = fs.readFileSync(inputPath);
+const raw = Buffer.from(brandDemo(fs.readFileSync(inputPath, 'utf8'), 1), 'utf8');
 const marker = Buffer.from('id="cpamp-v1-demo-badge"', 'utf8');
 if (raw.includes(marker)) {
   console.error('Error: input HTML already contains #cpamp-v1-demo-badge');

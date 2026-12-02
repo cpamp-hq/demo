@@ -13,8 +13,8 @@ Options:
 
 Examples:
   $0 main
-  $0 v2.0.0-beta.1 /path/to/CPA-Manager-Plus
-  $0 --reuse-fullweb-dist /path/to/CPA-Manager-Plus/apps/web/dist/fullweb HEAD
+  $0 v2.0.0-beta.1 /path/to/cpamp
+  $0 --reuse-fullweb-dist /path/to/cpamp/apps/web/dist/fullweb HEAD
 EOF
 }
 
@@ -80,10 +80,10 @@ if [[ ${#POSITIONAL[@]} -lt 1 || -z "${POSITIONAL[0]:-}" || ${#POSITIONAL[@]} -g
 fi
 
 GIT_REF="${POSITIONAL[0]}"
-PRODUCT_REPO="${POSITIONAL[1]:-${CPAMP_PRODUCT_REPO:-/Users/seakee/WorkSpace/Node/CPA-Manager-Plus}}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+PRODUCT_REPO="${POSITIONAL[1]:-${CPAMP_PRODUCT_REPO:-"$REPO_ROOT/../cpamp"}}"
 SITE_DIR="$REPO_ROOT/site"
 RUNTIME_DIR="$REPO_ROOT/v2-runtime"
 

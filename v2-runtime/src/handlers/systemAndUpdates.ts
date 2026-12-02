@@ -603,25 +603,25 @@ function buildTargetReleaseInfo(version = '2.0.0-beta.2') {
     distribution: {
       docker: {
         version_tag: version,
-        images: [
+        images: ['seakee/cpamp', 'ghcr.io/cpamp-hq/cpamp'].flatMap((name) => [
           {
             role: 'slim' as const,
-            name: 'seakee/cpa-manager-plus',
-            tag: `${version}-slim`,
-            digest: `sha256:${sha256HexSync(`${version}-slim`)}`,
+            name,
+            tag: version,
+            digest: `sha256:${sha256HexSync(version)}`,
             platforms: ['linux/amd64'],
           },
           {
             role: 'full' as const,
-            name: 'seakee/cpa-manager-plus',
+            name,
             tag: `${version}-full`,
             digest: `sha256:${sha256HexSync(`${version}-full`)}`,
             platforms: ['linux/amd64'],
           },
-        ],
+        ]),
       },
       native: {
-        assets: [`cpa-manager-plus_${version}_linux_amd64.tar.gz`],
+        assets: [`cpamp-native-v2_${version}_linux_amd64.tar.gz`],
       },
       slot: {
         assets: [
@@ -727,7 +727,7 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
   return [
     // External GitHub update-index interception so zero external calls ever leave the browser
     http.get(
-      'https://raw.githubusercontent.com/seakee/CPA-Manager-Plus/update-channel/update-index.json',
+      'https://raw.githubusercontent.com/cpamp-hq/cpamp/update-channel/update-index.json',
       () =>
         jsonOk({
           schema_version: 2,
@@ -741,14 +741,14 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
 
     // Health & Status & Usage-Service Info
     http.get(cpampUrl('/health'), () =>
-      jsonOk({ status: 'ok', service: 'cpa-manager-plus', version: state.selfUpdate.runningVersion })
+      jsonOk({ status: 'ok', service: 'cpamp', version: state.selfUpdate.runningVersion })
     ),
     http.get(cpampUrl('/status'), ({ request }) => {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
       const now = nowMs();
       return jsonOk({
-        service: 'cpa-manager-plus',
+        service: 'cpamp',
         version: state.selfUpdate.runningVersion,
         startedAt: now - 6 * 3_600_000,
         collector: {
@@ -789,7 +789,7 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
     }),
     http.get(cpampUrl('/usage-service/info'), () =>
       jsonOk({
-        service: 'cpa-manager-plus',
+        service: 'cpamp',
         mode: 'embedded',
         startedAt: nowMs() - 6 * 3_600_000,
         configured: true,
