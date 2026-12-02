@@ -130,12 +130,12 @@ describe('CPAMP v2 demo MSW handlers', () => {
     expect(channels.stable.version).toBe('1.14.10');
     const { docker, native } = channels.beta.distribution;
     expect(docker.images).toMatchObject([
-      { name: 'seakee/cpamp', role: 'slim', tag: '2.0.0-beta.2' },
-      { name: 'seakee/cpamp', role: 'full', tag: '2.0.0-beta.2-full' },
-      { name: 'ghcr.io/cpamp-hq/cpamp', role: 'slim', tag: '2.0.0-beta.2' },
-      { name: 'ghcr.io/cpamp-hq/cpamp', role: 'full', tag: '2.0.0-beta.2-full' },
+      { name: 'seakee/cpamp', role: 'slim', tag: '2.0.0-beta.3' },
+      { name: 'seakee/cpamp', role: 'full', tag: '2.0.0-beta.3-full' },
+      { name: 'ghcr.io/cpamp-hq/cpamp', role: 'slim', tag: '2.0.0-beta.3' },
+      { name: 'ghcr.io/cpamp-hq/cpamp', role: 'full', tag: '2.0.0-beta.3-full' },
     ]);
-    expect(native.assets).toEqual(['cpamp-native-v2_2.0.0-beta.2_linux_amd64.tar.gz']);
+    expect(native.assets).toEqual(['cpamp-native-v2_2.0.0-beta.3_linux_amd64.tar.gz']);
 
     const check = await fetch(`${ORIGIN}/v2/api/v2/cpamp/usage-service/updates/check`, {
       method: 'POST',
@@ -158,6 +158,7 @@ describe('CPAMP v2 demo MSW handlers', () => {
       '/v2/api/v2/cpamp/usage-service/updates',
       '/v2/api/v2/cpamp/v0/management/dashboard/summary',
       '/v2/api/v2/cpamp/v0/management/model-prices',
+      '/v2/api/v2/cpamp/v0/management/model-prices/runtime-models',
       '/v2/api/v2/cpamp/v8/management/credentials',
       '/v2/api/v2/cpamp/v8/management/config/api-keys',
       '/v2/api/v2/cpamp/v0/management/plugins',

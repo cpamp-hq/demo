@@ -5571,6 +5571,28 @@ export function createAnalyticsAndMonitoringHandlers(): RequestHandler[] {
     ),
 
     ...registerCpamp(
+      'get',
+      '/v0/management/model-prices/runtime-models',
+      withAuth(() => {
+        const modelSet = new Set<string>([
+          ...Object.keys(state.modelPrices),
+          ...Object.keys(SYNC_CATALOG_ADDITIONS),
+        ]);
+        for (const ev of state.events) {
+          if (ev.model) modelSet.add(ev.model);
+        }
+        const models = Array.from(modelSet).sort((a, b) => a.localeCompare(b));
+        const unpricedModels = models.filter((model) => !state.modelPrices[model]);
+        return jsonOk({
+          models,
+          unpricedModels,
+          count: models.length,
+          unpricedCount: unpricedModels.length,
+        });
+      })
+    ),
+
+    ...registerCpamp(
       'post',
       '/v0/management/model-prices/sync',
       withAuth(async ({ request }) => {

@@ -67,17 +67,17 @@ shasum -a 256 site/index.html site/404.html site/favicon.ico site/apple-touch-ic
 | Field | Value |
 |---|---|
 | Product repository | `https://github.com/cpamp-hq/cpamp` |
-| Product ref | `v2` (`9ec4fb5b4`, pre-`v2.0.0-beta.1` baseline; refresh with `./scripts/build-v2.sh v2.0.0-beta.1` once tagged) |
-| Product commit SHA | `9ec4fb5b49e7dc0898882eff6471a3c1117302ef` |
+| Product ref | `v2.0.0-beta.2` |
+| Product commit SHA | `bb85090e14b8903f27cf809e8d15bf7f65e5e895` |
 | Node.js version | `v22.21.1` |
 | npm version | `10.9.4` |
 | OS / architecture | `darwin 22.6.0 (x86_64)` |
-| Upstream build date | `2026-11-30` |
+| Upstream build date | `2026-12-02` |
 
 ### Reproduction Command
 
 ```bash
-./scripts/build-v2.sh 9ec4fb5b4 /path/to/cpamp
+./scripts/build-v2.sh v2.0.0-beta.2 /path/to/cpamp
 ```
 
 Packaging applies the current brand, project links, and Docker and native examples to the pinned Full Web bundles. The HTML manifest records the packaging time, so its checksum changes when repackaged.
@@ -86,14 +86,14 @@ Packaging applies the current brand, project links, and Docker and native exampl
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
-| `site/v2/index.html` | `4734` | `fd58fe0fe6b63883e9bd4b8d6b1e08ebc0e1a5dc282f4f1b274a70eeaf966c1f` |
-| `site/v2/demo-boot.js` | `700776` | `f18b71f4411630901a6f6836ee765a36539e139a9e5976bdcdd21c1fe2fa45a2` |
+| `site/v2/index.html` | `4740` | `19202cd81353caaf142bfa810fc39f5092e6fc696eae37dcfaca1f5b5919ead1` |
+| `site/v2/demo-boot.js` | `701330` | `6b30bd0d87c4f42f1cfade855b2a81e99fa1af5cfa30523d714d5db17b051d3b` |
 | `site/v2/mockServiceWorker.js` | `9666` | `26171599d94d5445297303f3a1f1cedec26835ea3d0057dcfa92ec520cb35cca` |
-| `site/v2/assets/index-Bvc4QJXM.js` (packaged Full Web entry) | `699671` | `858a77682693faa6e9feb547b2f0f72e25a4577454094969b5b2ce5614805440` |
+| `site/v2/assets/index-BB1KcP7h.js` (packaged Full Web entry) | `702278` | `ee4e17b3d6ccb59faacbb95576c825183fc6612bcd039e0b6a156301d93a7ea5` |
 
 ### Verification
 
 ```bash
-shasum -a 256 site/index.html site/404.html site/v2/index.html site/v2/demo-boot.js site/v2/mockServiceWorker.js site/v2/assets/index-Bvc4QJXM.js
+shasum -a 256 site/index.html site/404.html site/v2/index.html site/v2/demo-boot.js site/v2/mockServiceWorker.js site/v2/assets/index-BB1KcP7h.js
 ```
 
