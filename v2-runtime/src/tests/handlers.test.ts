@@ -101,7 +101,7 @@ describe('CPAMP v2 demo MSW handlers', () => {
     });
     expect(srcRes.status).toBe(200);
     const src = (await srcRes.json()) as { generation: string; baseline: string; yaml: string };
-    expect(src.yaml.length).toBeGreaterThan(20);
+    expect(src.yaml).toContain('# Managed by CPAMP v2 (Demo Synthetic Authority)');
 
     const saveRes = await fetch(`${ORIGIN}/v2/api/v2/gateway/config/source`, {
       method: 'PUT',
@@ -121,6 +121,34 @@ describe('CPAMP v2 demo MSW handlers', () => {
     const nextSrc = (await nextSrcRes.json()) as { generation: string; yaml: string };
     expect(nextSrc.generation).not.toBe(src.generation);
     expect(nextSrc.yaml).toContain('# demo comment');
+  });
+
+  it('serves the migrated update index and v2 release coordinates', async () => {
+    const index = await fetch('https://raw.githubusercontent.com/cpamp-hq/cpamp/update-channel/update-index.json');
+    expect(index.status).toBe(200);
+    const { channels } = await index.json();
+    expect(channels.stable.version).toBe('1.14.10');
+    const { docker, native } = channels.beta.distribution;
+    expect(docker.images).toMatchObject([
+      { name: 'seakee/cpamp', role: 'slim', tag: '2.0.0-beta.2' },
+      { name: 'seakee/cpamp', role: 'full', tag: '2.0.0-beta.2-full' },
+      { name: 'ghcr.io/cpamp-hq/cpamp', role: 'slim', tag: '2.0.0-beta.2' },
+      { name: 'ghcr.io/cpamp-hq/cpamp', role: 'full', tag: '2.0.0-beta.2-full' },
+    ]);
+    expect(native.assets).toEqual(['cpamp-native-v2_2.0.0-beta.2_linux_amd64.tar.gz']);
+
+    const check = await fetch(`${ORIGIN}/v2/api/v2/cpamp/usage-service/updates/check`, {
+      method: 'POST',
+      headers: AUTH_HEADERS,
+    });
+    expect(check.status).toBe(200);
+    expect((await check.json()).target.distribution).toEqual(channels.beta.distribution);
+  });
+
+  it.each(['/health', '/status', '/usage-service/info'])('reports CPAMP as the service at %s', async (path) => {
+    const response = await fetch(`${ORIGIN}/v2/api/v2/cpamp${path}`, { headers: AUTH_HEADERS });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ service: 'cpamp' });
   });
 
   it('serves analytics, monitoring, usage-service, credentials, providers, plugins, and logs', async () => {

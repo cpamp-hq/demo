@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { brandDemo } from './brand-demo.mjs';
 
 const ROUTING_CONTEXT_PLACEHOLDER = '__CPAMP_ROUTING_CONTEXT__';
 const ROUTING_CONTEXT_JSON = JSON.stringify({
@@ -221,13 +222,13 @@ function main() {
     fail(`Input HTML already appears packaged for v2 demo: ${rawIndexPath}`);
   }
 
-  let html = rawHtml.replaceAll(ROUTING_CONTEXT_PLACEHOLDER, ROUTING_CONTEXT_JSON);
+  let html = brandDemo(rawHtml, 2).replaceAll(ROUTING_CONTEXT_PLACEHOLDER, ROUTING_CONTEXT_JSON);
 
 
   // Replace bootstrap wizard title with clean v2 Demo title.
   html = html.replace(
     /<title>[^<]*<\/title>/i,
-    '<title>CPA Manager Plus — v2 Beta Live Demo</title>'
+    '<title>CPAMP — v2 Beta Live Demo</title>'
   );
   // Rewrite relative ./assets/ references (single or double quotes) to /v2/assets/.
   html = html.replace(/(["'])\.\/assets\//g, `$1${V2_BASE_PATH}/assets/`);
@@ -301,6 +302,13 @@ function main() {
 
   const outAssetsDir = path.join(outDir, 'assets');
   fs.cpSync(fullwebAssetsDir, outAssetsDir, { recursive: true, preserveTimestamps: true });
+  for (const relativePath of fs.readdirSync(outAssetsDir, { recursive: true })) {
+    if (!relativePath.endsWith('.js')) continue;
+    const assetPath = path.join(outAssetsDir, relativePath);
+    const original = fs.readFileSync(assetPath, 'utf8');
+    const branded = brandDemo(original, 2);
+    if (original !== branded) fs.writeFileSync(assetPath, branded, 'utf8');
+  }
 
   for (const runtimeFile of REQUIRED_RUNTIME_FILES) {
     fs.copyFileSync(path.join(runtimeDir, runtimeFile), path.join(outDir, runtimeFile));

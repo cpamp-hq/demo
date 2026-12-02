@@ -8,10 +8,10 @@ if [[ $# -lt 1 || -z "${1:-}" ]]; then
 fi
 
 TAG="$1"
-PRODUCT_REPO="${2:-${CPAMP_PRODUCT_REPO:-/Users/seakee/WorkSpace/Node/CPA-Manager-Plus}}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+PRODUCT_REPO="${2:-${CPAMP_PRODUCT_REPO:-"$REPO_ROOT/../cpamp"}}"
 SITE_DIR="$REPO_ROOT/site"
 
 if [[ ! -d "$PRODUCT_REPO/.git" && ! -f "$PRODUCT_REPO/HEAD" ]]; then
