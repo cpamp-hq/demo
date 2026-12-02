@@ -14,14 +14,14 @@ import { DEMO_CPA_VERSION, DEMO_PRODUCT_VERSION } from '../shared/types';
 
 export const CPA_MANAGEMENT_HEADERS = {
   'x-cpa-version': DEMO_CPA_VERSION,
-  'x-cpa-commit': '9ec4fb5b4',
-  'x-cpa-build-date': '2026-11-28T09:42:18Z',
+  'x-cpa-commit': 'bb85090e1',
+  'x-cpa-build-date': '2026-12-02T14:40:00Z',
   'x-cpa-support-plugin': 'true',
 };
 
 const PINNED_CPA_ARTIFACT_ID = `sha256:${sha256HexSync('cpa-v8.0.55-linux-amd64')}`;
 const TARGET_CPA_ARTIFACT_ID = `sha256:${sha256HexSync('cpa-v8.0.58-linux-amd64')}`;
-const SLOT_B_SHA256 = sha256HexSync('cpamp-slot-2.0.0-beta.2-linux-amd64');
+const SLOT_B_SHA256 = sha256HexSync('cpamp-slot-2.0.0-beta.3-linux-amd64');
 
 interface DemoPluginEntry {
   id: string;
@@ -405,7 +405,7 @@ function createInitialSystemState(): SystemDemoState {
 
 function buildInitialLogLines(now: number): string[] {
   const entries = [
-    [38, 'INFO', 'cpamp-launcher: supervisor active on :18317 (slot=slot-a, version=2.0.0-beta.1)'],
+    [38, 'INFO', 'cpamp-launcher: supervisor active on :18317 (slot=slot-a, version=2.0.0-beta.2)'],
     [36, 'INFO', 'manager-server: embedded CPA runtime healthy (version=8.0.55, pid=1042)'],
     [35, 'INFO', 'collector: connected to embedded usage queue (mode=auto, poll=500ms)'],
     [29, 'INFO', 'gateway: POST /v1/messages model=claude-sonnet-4-5 status=200 latency=1420ms cred=auth_idx_claude_01'],
@@ -576,7 +576,7 @@ export function resetSystemAndUpdatesState(): void {
   state = createInitialSystemState();
 }
 
-function buildTargetReleaseInfo(version = '2.0.0-beta.2') {
+function buildTargetReleaseInfo(version = '2.0.0-beta.3') {
   return {
     schema_version: 2 as const,
     release: {
@@ -586,8 +586,8 @@ function buildTargetReleaseInfo(version = '2.0.0-beta.2') {
     },
     content: {
       summary: {
-        'zh-CN': 'v2.0.0-beta.2 合成演示候选版本：优化槽位预检与多平台凭证配额展示。',
-        en: 'Synthetic v2.0.0-beta.2 demo candidate: improved slot preflight and quota cards.',
+        'zh-CN': 'v2.0.0-beta.3 合成演示候选版本：优化槽位预检与多平台凭证配额展示。',
+        en: 'Synthetic v2.0.0-beta.3 demo candidate: improved slot preflight and quota cards.',
       },
       notes: {
         'zh-CN': '- 增强签名槽位离线包校验提示\n- 优化请求监控筛选响应体验',
@@ -597,7 +597,7 @@ function buildTargetReleaseInfo(version = '2.0.0-beta.2') {
     update: {
       breaking: false,
       migration_required: false,
-      minimum_direct_upgrade_version: '2.0.0-beta.1',
+      minimum_direct_upgrade_version: '2.0.0-beta.2',
       upgrade_guide_url: 'https://cpamp-docs.seakee.dev/next/',
     },
     distribution: {
@@ -645,14 +645,14 @@ function buildTargetReleaseInfo(version = '2.0.0-beta.2') {
 
 function buildManagerUpdateStatus() {
   const su = state.selfUpdate;
-  const targetVer = '2.0.0-beta.2';
+  const targetVer = '2.0.0-beta.3';
   const hasUpdate =
     su.updateCandidateDiscovered &&
     su.runningVersion !== targetVer &&
     su.channelPreference !== 'stable';
   return {
     current_version: su.runningVersion,
-    source_commit: '9ec4fb5b4',
+    source_commit: 'bb85090e1',
     deployment_variant: 'docker-full' as const,
     base_image_version: DEMO_PRODUCT_VERSION,
     active_slot: su.activeSlot,
@@ -734,7 +734,7 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
           generated_at: minutesAgoIso(10),
           channels: {
             stable: { version: '1.14.10' },
-            beta: buildTargetReleaseInfo('2.0.0-beta.2'),
+            beta: buildTargetReleaseInfo('2.0.0-beta.3'),
           },
         })
     ),
@@ -961,7 +961,7 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
       const body = await readJsonBody<{ version?: string; target_version?: string }>(request);
-      const targetVersion = body.version || body.target_version || '2.0.0-beta.2';
+      const targetVersion = body.version || body.target_version || '2.0.0-beta.3';
       state.selfUpdate.prepareOp = {
         id: `slot_prep_${Date.now()}`,
         target_version: targetVersion,
@@ -979,7 +979,7 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
       const targetVersion =
-        new URL(request.url).searchParams.get('version') || '2.0.0-beta.2';
+        new URL(request.url).searchParams.get('version') || '2.0.0-beta.3';
       state.selfUpdate.prepareOp = {
         id: `slot_upload_${Date.now()}`,
         target_version: targetVersion,
@@ -997,7 +997,7 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
       const body = await readJsonBody<{ version?: string; target_version?: string }>(request);
-      const targetVersion = body.version || body.target_version || '2.0.0-beta.2';
+      const targetVersion = body.version || body.target_version || '2.0.0-beta.3';
       const prevVersion = state.selfUpdate.runningVersion;
       state.selfUpdate.runningVersion = targetVersion;
       state.selfUpdate.activeSlot = state.selfUpdate.activeSlot === 'slot-a' ? 'slot-b' : 'slot-a';
