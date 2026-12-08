@@ -7,12 +7,12 @@ This repository ships the CPAMP **1.x Stable** single-file demo at `site/index.h
 | Field | Value |
 |---|---|
 | Product repository | `https://github.com/cpamp-hq/cpamp` |
-| Product tag | `v1.14.10` |
-| Product commit SHA | `a67ed8834a914ab24c36d2490fa6bb6d4166724c` |
+| Product ref | `chore/v1-brand-assets-refresh` (PR `#1308`, `dev` + v2 precision brand kit) |
+| Product commit SHA | `8e39be5a72aefa5d51fe36081a90c12352744f83` |
 | Node.js version | `v22.21.1` (product `.nvmrc` pins `24.22.1`) |
 | npm version | `10.9.4` |
 | OS / architecture | `darwin 22.6.0 (x86_64)` |
-| Build date | `2026-11-12` |
+| Build date | `2026-12-08` |
 
 ## Build & Post-Process Commands
 
@@ -20,7 +20,7 @@ This repository ships the CPAMP **1.x Stable** single-file demo at `site/index.h
 
    ```bash
    WORK_DIR="$(mktemp -d /tmp/cpamp-demo-build-XXXXXX)"
-   git -C /path/to/cpamp archive v1.14.10 | tar -x -C "$WORK_DIR"
+   git -C /path/to/cpamp archive 8e39be5a72aefa5d51fe36081a90c12352744f83 | tar -x -C "$WORK_DIR"
    (
      cd "$WORK_DIR"
      unset VERSION
@@ -39,18 +39,18 @@ This repository ships the CPAMP **1.x Stable** single-file demo at `site/index.h
 3. Single-command reproduction from repository root:
 
    ```bash
-   ./scripts/build-v1.sh v1.14.10 /path/to/cpamp
+   ./scripts/build-v1.sh 8e39be5a72aefa5d51fe36081a90c12352744f83 /path/to/cpamp
    ```
 
 ## Artifact Checksums (SHA-256)
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
-| Raw build (`apps/web/dist-demo/index.html`) | `6643546` | `a31e7be727c0659abad0b3f1bcc6cf687c8f8e55bdcb5963fa4a2b9d5d65ae21` |
-| Shipped build (`site/index.html`) | `6643622` | `c46d3047ebf470510c749579cdfe0bbbe383c20299001eaf63686512f5208361` |
+| Raw build (`apps/web/dist-demo/index.html`) | `—` | `e27640916612035a5a999984c19a0056928a650511f921492afab9c2cb483c43` |
+| Shipped build (`site/index.html`) | `6853949` | `4872cabb43cd32dbfed3890c494989f6b1bb379bab6f17697a02c34d3406c5f9` |
 | `site/404.html` | `1195` | `97e146c05f1c26594514aac9aabe8b0a2643488c68abf0e10738ebe4f1c40e60` |
-| `site/favicon.ico` | `5542` | `0e7d9d8d148662ec97091f9f49503524a91e3284ae9090161e532191e063f3b7` |
-| `site/apple-touch-icon.png` | `2497` | `ad75e89a357fd8ac825efc90be2ef0ac12b820d7e69f369045efecd62f593927` |
+| `site/favicon.ico` | `4081` | `8f603597a239743b9a139ce49ec6c63a9d77045954f736344260654644dc20a4` |
+| `site/apple-touch-icon.png` | `10839` | `c338670e265f50f4478d13d3872929e4672e500710b7a4b9d1cc788ebb1013fa` |
 
 ## Verification
 
@@ -67,17 +67,17 @@ shasum -a 256 site/index.html site/404.html site/favicon.ico site/apple-touch-ic
 | Field | Value |
 |---|---|
 | Product repository | `https://github.com/cpamp-hq/cpamp` |
-| Product ref | `v2.0.0-beta.2` |
-| Product commit SHA | `bb85090e14b8903f27cf809e8d15bf7f65e5e895` |
+| Product ref | `chore/v2-brand-assets-refresh` (PR `#1307`, `v2` + v2 precision brand kit) |
+| Product commit SHA | `4a8663d468a2a56f0047bd2db298c3e471bccf4c` |
 | Node.js version | `v22.21.1` |
 | npm version | `10.9.4` |
 | OS / architecture | `darwin 22.6.0 (x86_64)` |
-| Upstream build date | `2026-12-02` |
+| Upstream build date | `2026-12-08` |
 
 ### Reproduction Command
 
 ```bash
-./scripts/build-v2.sh v2.0.0-beta.2 /path/to/cpamp
+./scripts/build-v2.sh 4a8663d468a2a56f0047bd2db298c3e471bccf4c /path/to/cpamp
 ```
 
 Packaging applies the current brand, project links, and Docker and native examples to the pinned Full Web bundles. The HTML manifest records the packaging time, so its checksum changes when repackaged.
@@ -86,14 +86,14 @@ Packaging applies the current brand, project links, and Docker and native exampl
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
-| `site/v2/index.html` | `4740` | `19202cd81353caaf142bfa810fc39f5092e6fc696eae37dcfaca1f5b5919ead1` |
+| `site/v2/index.html` | `4767` | `bf8b1001de65174cc37aa834e3a06ca0c6434ff201b05d4e5f2f0de5da71897c` |
 | `site/v2/demo-boot.js` | `701330` | `6b30bd0d87c4f42f1cfade855b2a81e99fa1af5cfa30523d714d5db17b051d3b` |
 | `site/v2/mockServiceWorker.js` | `9666` | `26171599d94d5445297303f3a1f1cedec26835ea3d0057dcfa92ec520cb35cca` |
-| `site/v2/assets/index-BB1KcP7h.js` (packaged Full Web entry) | `702278` | `ee4e17b3d6ccb59faacbb95576c825183fc6612bcd039e0b6a156301d93a7ea5` |
+| `site/v2/assets/index-CnnTthjd.js` (packaged Full Web entry) | `739615` | `86055ef8b5d47a3d48c4c6fe78630475aa8c371aadc542b034eaab9af3da60bf` |
 
 ### Verification
 
 ```bash
-shasum -a 256 site/index.html site/404.html site/v2/index.html site/v2/demo-boot.js site/v2/mockServiceWorker.js site/v2/assets/index-BB1KcP7h.js
+shasum -a 256 site/index.html site/404.html site/v2/index.html site/v2/demo-boot.js site/v2/mockServiceWorker.js site/v2/assets/index-CnnTthjd.js
 ```
 
