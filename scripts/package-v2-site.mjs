@@ -13,7 +13,7 @@ const ROUTING_CONTEXT_JSON = JSON.stringify({
 });
 const V2_BASE_PATH = '/v2';
 const REQUIRED_RUNTIME_FILES = ['demo-boot.js', 'mockServiceWorker.js'];
-const ICON_FILES = ['favicon.ico', 'apple-touch-icon.png'];
+const ICON_FILES = ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png'];
 
 function usage(exitCode = 1) {
   const msg = [
@@ -233,18 +233,18 @@ function main() {
   // Rewrite relative ./assets/ references (single or double quotes) to /v2/assets/.
   html = html.replace(/(["'])\.\/assets\//g, `$1${V2_BASE_PATH}/assets/`);
 
-  // Rewrite relative ./favicon.ico and ./apple-touch-icon.png to /v2/...
+  // Rewrite relative ./favicon.ico, ./favicon.svg, and ./apple-touch-icon.png (with optional query) to /v2/...
   html = html.replace(
-    /(["'])\.\/(favicon\.ico|apple-touch-icon\.png)\1/g,
-    `$1${V2_BASE_PATH}/$2$1`
+    /(["'])\.\/(favicon\.ico|favicon\.svg|apple-touch-icon\.png)(\?[^"']*)?\1/g,
+    (_, quote, file, query = '') => `${quote}${V2_BASE_PATH}/${file}${query}${quote}`
   );
 
-  // If icons are copied into outDir, also bind root-relative icon links to /v2/...
+  // If icons are copied into outDir, also bind root-relative icon links (with optional query) to /v2/...
   for (const icon of iconSources.keys()) {
     const escapedIcon = icon.replace(/\./g, '\\.');
     html = html.replace(
-      new RegExp(`(\\bhref\\s*=\\s*)(["'])\\/${escapedIcon}\\2`, 'gi'),
-      `$1$2${V2_BASE_PATH}/${icon}$2`
+      new RegExp(`(\\bhref\\s*=\\s*)(["'])\\/${escapedIcon}(\\?[^"']*)?\\2`, 'gi'),
+      (_, prefix, quote, query = '') => `${prefix}${quote}${V2_BASE_PATH}/${icon}${query}${quote}`
     );
   }
 
