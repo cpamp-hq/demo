@@ -36,7 +36,7 @@ function toBase64(bytes: Uint8Array): string {
  */
 export function obfuscateV2(value: string, host: string = window.location.host): string {
   if (!value) return value;
-  const keyBytes = textEncoder.encode(`${SECRET_SALT}|v2|${host}`);
+  const keyBytes = textEncoder.encode(`${SECRET_SALT}|${host}`);
   const encrypted = xorBytes(textEncoder.encode(value), keyBytes);
   return `${ENC_PREFIX_V2}${toBase64(encrypted)}`;
 }

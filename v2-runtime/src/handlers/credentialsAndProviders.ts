@@ -10,6 +10,7 @@ import {
   textOk,
 } from '../shared/http';
 import { daysAgoIso, hoursAgoIso, isoAhead, minutesAgoIso, nowMs } from '../shared/time';
+import { DEMO_CPA_VERSION } from '../shared/types';
 import { CPA_MANAGEMENT_HEADERS } from './systemAndUpdates';
 
 interface DemoCredentialRecord {
@@ -29,6 +30,9 @@ interface DemoCredentialRecord {
   disabled: boolean;
   unavailable: boolean;
   runtime_only: boolean;
+  supports_quota?: boolean;
+  quota_provider?: string;
+  quota_plugin_id?: string;
   source: string;
   size: number;
   modtime: string;
@@ -182,6 +186,8 @@ const DEMO_MODELS_CATALOG = [
   { id: 'qwen3-coder-plus', owned_by: 'alibaba', display_name: 'Qwen3 Coder Plus', type: 'chat' },
   { id: 'deepseek-reasoner', owned_by: 'deepseek', display_name: 'DeepSeek R1 Reasoner', type: 'chat' },
   { id: 'kimi-k2-thinking', owned_by: 'moonshot', display_name: 'Kimi K2 Thinking', type: 'chat' },
+  { id: 'acme-flagship-4', owned_by: 'acme-cloud', display_name: 'Acme Flagship 4', type: 'chat' },
+  { id: 'acme-fast-lite', owned_by: 'acme-cloud', display_name: 'Acme Fast Lite', type: 'chat' },
 ];
 
 function createInitialCredentialsAndProvidersState(): CredentialsAndProvidersState {
@@ -404,6 +410,67 @@ function createInitialCredentialsAndProvidersState(): CredentialsAndProvidersSta
       priority: 5,
       weight: 50,
       note: 'Auto-disabled after 401 refresh failure (pending reauth)',
+      excluded_models: [],
+    },
+    {
+      id: 'acme-cloud-demo-01.json',
+      name: 'acme-cloud-demo-01.json',
+      runtime_id: 'acme-cloud-demo-01.json',
+      auth_index: 'auth_idx_acme_01',
+      provider: 'acme-cloud',
+      type: 'acme-cloud',
+      email: 'demo-acme-01@example.invalid',
+      account: 'demo-acme-01@example.invalid',
+      label: 'Acme Cloud Team #1',
+      account_id: 'acct_demo_acme_01',
+      plan_type: 'team',
+      status: 'active',
+      disabled: false,
+      unavailable: false,
+      runtime_only: false,
+      supports_quota: true,
+      quota_provider: 'acme-cloud',
+      quota_plugin_id: 'acme-cloud',
+      source: 'plugin',
+      size: 1640,
+      modtime: minutesAgoIso(9, now),
+      created_at: daysAgoIso(11, now),
+      updated_at: minutesAgoIso(9, now),
+      last_refresh: minutesAgoIso(45, now),
+      expired: isoAhead(16 * 3_600_000, now),
+      priority: 9,
+      weight: 95,
+      note: 'Synthetic Acme Cloud plugin provider seat (credits + drawer tab)',
+      excluded_models: [],
+    },
+    {
+      id: 'acme-cloud-demo-02.json',
+      name: 'acme-cloud-demo-02.json',
+      runtime_id: 'acme-cloud-demo-02.json',
+      auth_index: 'auth_idx_acme_02',
+      provider: 'acme-cloud',
+      type: 'acme-cloud',
+      email: 'demo-acme-02@example.invalid',
+      account: 'demo-acme-02@example.invalid',
+      label: 'Acme Cloud Sandbox #2',
+      account_id: 'acct_demo_acme_02',
+      plan_type: 'pro',
+      status: 'active',
+      disabled: false,
+      unavailable: false,
+      runtime_only: false,
+      supports_quota: true,
+      quota_provider: 'acme-cloud',
+      quota_plugin_id: 'acme-cloud',
+      source: 'plugin',
+      size: 1590,
+      modtime: minutesAgoIso(22, now),
+      created_at: daysAgoIso(7, now),
+      updated_at: minutesAgoIso(22, now),
+      last_refresh: hoursAgoIso(2, now),
+      expired: isoAhead(10 * 3_600_000, now),
+      priority: 7,
+      weight: 75,
       excluded_models: [],
     },
   ];
@@ -780,6 +847,46 @@ function buildQuotaWindowsForCredential(cred: DemoCredentialRecord, now: number)
     ];
   }
 
+  if (cred.provider === 'acme-cloud') {
+    const isSecond = cred.auth_index === 'auth_idx_acme_02';
+    const p5h = isSecond ? 59 : 18;
+    const p7d = isSecond ? 44 : 9;
+    return [
+      {
+        provider_window_id: 'five_hour',
+        window_kind: 'five_hour',
+        window_mode: 'rolling' as const,
+        model_scope_kind: 'all' as const,
+        source: 'api_query' as const,
+        observed_at_ms: observedAt,
+        boundary_accuracy: 'exact' as const,
+        cycle_start_ms: now - 120 * 60_000,
+        cycle_end_ms: now + (isSecond ? 85 * 60_000 : 165 * 60_000),
+        duration_seconds: 18_000,
+        used_percent: p5h,
+        remaining_percent: 100 - p5h,
+        plan_type: cred.plan_type,
+        stale: false,
+      },
+      {
+        provider_window_id: 'weekly',
+        window_kind: 'weekly',
+        window_mode: 'rolling' as const,
+        model_scope_kind: 'all' as const,
+        source: 'api_query' as const,
+        observed_at_ms: observedAt,
+        boundary_accuracy: 'exact' as const,
+        cycle_start_ms: now - 3 * 86_400_000,
+        cycle_end_ms: now + 4 * 86_400_000,
+        duration_seconds: 604_800,
+        used_percent: p7d,
+        remaining_percent: 100 - p7d,
+        plan_type: cred.plan_type,
+        stale: false,
+      },
+    ];
+  }
+
   const defaultUsed = cred.disabled ? 96 : 34;
   return [
     {
@@ -814,6 +921,48 @@ function buildV0MergedConfig() {
     'interactions-api-key': cloneData(state.providerFamilies.interactions ?? []),
     'oauth-excluded-models': cloneData(state.oauthExcluded),
     'oauth-model-alias': cloneData(state.oauthModelAlias),
+  };
+}
+
+function buildV8ConfigPayload() {
+  return {
+    observability: {
+      logs: {
+        debug: state.v0Config.debug,
+        'request-log': state.v0Config['request-log'],
+        'logging-to-file': state.v0Config['logging-to-file'],
+        'logs-max-total-size-mb': state.v0Config['logs-max-total-size-mb'],
+        'error-logs-max-files': state.v0Config['error-logs-max-files'],
+      },
+      usage: {
+        'usage-statistics-enabled': state.v0Config['usage-statistics-enabled'],
+      },
+    },
+    routing: {
+      strategy: state.v0Config.routing.strategy,
+      'force-model-prefix': state.v0Config['force-model-prefix'],
+      retry: {
+        'request-retry': state.v0Config['request-retry'],
+      },
+      'quota-exceeded': cloneData(state.v0Config['quota-exceeded']),
+    },
+    requests: {
+      'proxy-url': state.v0Config['proxy-url'],
+    },
+    oauth: {
+      providers: {
+        aistudio: {
+          'ws-auth': state.v0Config['ws-auth'],
+        },
+      },
+      'excluded-models': cloneData(state.oauthExcluded),
+      'model-alias': cloneData(state.oauthModelAlias),
+    },
+    access: {
+      'api-keys': [...state.v0Config['api-keys']],
+    },
+    plugins: cloneData(state.v0Config.plugins),
+    'api-keys': cloneData(state.providerFamilies),
   };
 }
 
@@ -898,150 +1047,247 @@ export function createCredentialsAndProvidersHandlers(): RequestHandler[] {
       if (denied) return denied;
       return jsonOk({ files: cloneData(state.credentials) }, 200, CPA_MANAGEMENT_HEADERS);
     }),
-    http.patch(cpampUrl('/v0/management/auth-files/status'), async ({ request }) => {
-      const denied = requireDemoAuth(request);
-      if (denied) return denied;
-      const body = await readJsonBody<{ name?: string; disabled?: boolean }>(request);
-      const name = String(body.name ?? '').trim();
-      const target = state.credentials.find(
-        (c) => c.name === name || c.id === name || c.runtime_id === name
-      );
-      if (!target) {
-        return jsonError(404, 'not_found', `Credential ${name} not found`);
-      }
-      target.disabled = Boolean(body.disabled);
-      target.status = target.disabled ? 'disabled' : 'active';
-      target.updated_at = new Date().toISOString();
-      return jsonOk({ status: 'ok', disabled: target.disabled }, 200, CPA_MANAGEMENT_HEADERS);
-    }),
-    http.patch(cpampUrl('/v0/management/auth-files/fields'), async ({ request }) => {
-      const denied = requireDemoAuth(request);
-      if (denied) return denied;
-      const body = await readJsonBody<{ name?: string; auth_index?: string; note?: string; priority?: number; weight?: number }>(request);
-      const target = state.credentials.find(
-        (c) => c.name === body.name || c.auth_index === body.auth_index
-      );
-      if (target) {
-        if (typeof body.note === 'string') target.note = body.note;
-        if (typeof body.priority === 'number') target.priority = body.priority;
-        if (typeof body.weight === 'number') target.weight = body.weight;
-        target.updated_at = new Date().toISOString();
-      }
-      return jsonOk({ status: 'ok' }, 200, CPA_MANAGEMENT_HEADERS);
-    }),
-    http.post(cpampUrl('/v0/management/auth-files'), ({ request }) => {
-      const denied = requireDemoAuth(request);
-      if (denied) return denied;
-      const idx = state.credentials.length + 1;
-      const filename = `uploaded-demo-${idx}.json`;
-      const nowIso = new Date().toISOString();
-      state.credentials.unshift({
-        id: filename,
-        name: filename,
-        runtime_id: filename,
-        auth_index: `auth_idx_upload_${idx}`,
-        provider: 'codex',
-        type: 'codex',
-        email: `demo-uploaded-${idx}@example.invalid`,
-        account: `demo-uploaded-${idx}@example.invalid`,
-        label: `Uploaded Demo #${idx}`,
-        account_id: `acct_demo_upload_${idx}`,
-        plan_type: 'plus',
-        status: 'active',
-        disabled: false,
-        unavailable: false,
-        runtime_only: false,
-        source: 'file',
-        size: 1820,
-        modtime: nowIso,
-        created_at: nowIso,
-        updated_at: nowIso,
-        last_refresh: nowIso,
-        priority: 10,
-        weight: 100,
-        excluded_models: [],
-      });
-      return jsonOk(
-        { status: 'ok', uploaded: 1, files: [filename], failed: [] },
-        200,
-        CPA_MANAGEMENT_HEADERS
-      );
-    }),
-    http.delete(cpampUrl('/v0/management/auth-files'), ({ request }) => {
-      const denied = requireDemoAuth(request);
-      if (denied) return denied;
-      const url = new URL(request.url);
-      const name = url.searchParams.get('name');
-      const all = url.searchParams.get('all') === 'true';
-      if (all) {
-        const deleted = state.credentials.map((c) => c.name);
-        state.credentials = [];
-        return jsonOk(
-          { status: 'ok', deleted: deleted.length, files: deleted, failed: [] },
-          200,
-          CPA_MANAGEMENT_HEADERS
+    ...[
+      cpampUrl('/v8/management/credentials/status'),
+      cpampUrl('/v0/management/auth-files/status'),
+    ].map((endpoint) =>
+      http.patch(endpoint, async ({ request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        const body = await readJsonBody<{ name?: string; disabled?: boolean }>(request);
+        const name = String(body.name ?? '').trim();
+        const target = state.credentials.find(
+          (c) => c.name === name || c.id === name || c.runtime_id === name
         );
-      }
-      if (name) {
-        const before = state.credentials.length;
-        state.credentials = state.credentials.filter((c) => c.name !== name && c.id !== name);
+        if (!target) {
+          return jsonError(404, 'not_found', `Credential ${name} not found`);
+        }
+        target.disabled = Boolean(body.disabled);
+        target.status = target.disabled ? 'disabled' : 'active';
+        target.updated_at = new Date().toISOString();
+        return jsonOk({ status: 'ok', disabled: target.disabled }, 200, CPA_MANAGEMENT_HEADERS);
+      })
+    ),
+    ...[
+      cpampUrl('/v8/management/credentials/fields'),
+      cpampUrl('/v0/management/auth-files/fields'),
+    ].map((endpoint) =>
+      http.patch(endpoint, async ({ request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        const body = await readJsonBody<{
+          name?: string;
+          auth_index?: string;
+          note?: string;
+          priority?: number;
+          weight?: number;
+        }>(request);
+        const target = state.credentials.find(
+          (c) => c.name === body.name || c.auth_index === body.auth_index
+        );
+        if (target) {
+          if (typeof body.note === 'string') target.note = body.note;
+          if (typeof body.priority === 'number') target.priority = body.priority;
+          if (typeof body.weight === 'number') target.weight = body.weight;
+          target.updated_at = new Date().toISOString();
+        }
+        return jsonOk({ status: 'ok' }, 200, CPA_MANAGEMENT_HEADERS);
+      })
+    ),
+    ...[cpampUrl('/v8/management/credentials'), cpampUrl('/v0/management/auth-files')].map(
+      (endpoint) =>
+        http.post(endpoint, ({ request }) => {
+          const denied = requireDemoAuth(request);
+          if (denied) return denied;
+          const idx = state.credentials.length + 1;
+          const filename = `uploaded-demo-${idx}.json`;
+          const nowIso = new Date().toISOString();
+          state.credentials.unshift({
+            id: filename,
+            name: filename,
+            runtime_id: filename,
+            auth_index: `auth_idx_upload_${idx}`,
+            provider: 'codex',
+            type: 'codex',
+            email: `demo-uploaded-${idx}@example.invalid`,
+            account: `demo-uploaded-${idx}@example.invalid`,
+            label: `Uploaded Demo #${idx}`,
+            account_id: `acct_demo_upload_${idx}`,
+            plan_type: 'plus',
+            status: 'active',
+            disabled: false,
+            unavailable: false,
+            runtime_only: false,
+            source: 'file',
+            size: 1820,
+            modtime: nowIso,
+            created_at: nowIso,
+            updated_at: nowIso,
+            last_refresh: nowIso,
+            priority: 10,
+            weight: 100,
+            excluded_models: [],
+          });
+          return jsonOk(
+            { status: 'ok', uploaded: 1, files: [filename], failed: [] },
+            200,
+            CPA_MANAGEMENT_HEADERS
+          );
+        })
+    ),
+    ...[cpampUrl('/v8/management/credentials'), cpampUrl('/v0/management/auth-files')].map(
+      (endpoint) =>
+        http.delete(endpoint, ({ request }) => {
+          const denied = requireDemoAuth(request);
+          if (denied) return denied;
+          const url = new URL(request.url);
+          const name = url.searchParams.get('name');
+          const all = url.searchParams.get('all') === 'true';
+          if (all) {
+            const deleted = state.credentials.map((c) => c.name);
+            state.credentials = [];
+            return jsonOk(
+              { status: 'ok', deleted: deleted.length, files: deleted, failed: [] },
+              200,
+              CPA_MANAGEMENT_HEADERS
+            );
+          }
+          if (name) {
+            const before = state.credentials.length;
+            state.credentials = state.credentials.filter((c) => c.name !== name && c.id !== name);
+            return jsonOk(
+              {
+                status: 'ok',
+                deleted: before - state.credentials.length,
+                files: before !== state.credentials.length ? [name] : [],
+                failed: [],
+              },
+              200,
+              CPA_MANAGEMENT_HEADERS
+            );
+          }
+          return jsonOk(
+            { status: 'ok', deleted: 0, files: [], failed: [] },
+            200,
+            CPA_MANAGEMENT_HEADERS
+          );
+        })
+    ),
+    ...[
+      cpampUrl('/v8/management/credentials/download'),
+      cpampUrl('/v0/management/auth-files/download'),
+    ].map((endpoint) =>
+      http.get(endpoint, ({ request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        const url = new URL(request.url);
+        const name = url.searchParams.get('name') ?? 'demo-credential.json';
+        const target = state.credentials.find((c) => c.name === name);
         return jsonOk(
           {
-            status: 'ok',
-            deleted: before - state.credentials.length,
-            files: before !== state.credentials.length ? [name] : [],
-            failed: [],
+            type: target?.provider ?? 'codex',
+            email: target?.email ?? 'demo@example.invalid',
+            synthetic_demo_only: true,
+            token_redacted: 'SYNTHETIC_DEMO_CREDENTIAL_DO_NOT_USE',
           },
           200,
           CPA_MANAGEMENT_HEADERS
         );
-      }
-      return jsonOk({ status: 'ok', deleted: 0, files: [], failed: [] }, 200, CPA_MANAGEMENT_HEADERS);
-    }),
-    http.get(cpampUrl('/v0/management/auth-files/download'), ({ request }) => {
-      const denied = requireDemoAuth(request);
-      if (denied) return denied;
-      const url = new URL(request.url);
-      const name = url.searchParams.get('name') ?? 'demo-credential.json';
-      const target = state.credentials.find((c) => c.name === name);
-      return jsonOk(
-        {
-          type: target?.provider ?? 'codex',
-          email: target?.email ?? 'demo@example.invalid',
-          synthetic_demo_only: true,
-          token_redacted: 'SYNTHETIC_DEMO_CREDENTIAL_DO_NOT_USE',
-        },
-        200,
-        CPA_MANAGEMENT_HEADERS
-      );
-    }),
-    http.get(cpampUrl('/v0/management/auth-files/models'), ({ request }) => {
-      const denied = requireDemoAuth(request);
-      if (denied) return denied;
-      return jsonOk({ models: DEMO_MODELS_CATALOG }, 200, CPA_MANAGEMENT_HEADERS);
-    }),
-    http.get(cpampUrl('/v0/management/model-definitions/:channel'), ({ request }) => {
-      const denied = requireDemoAuth(request);
-      if (denied) return denied;
-      return jsonOk({ models: DEMO_MODELS_CATALOG }, 200, CPA_MANAGEMENT_HEADERS);
-    }),
-    http.post(cpampUrl('/v0/management/reset-quota'), async ({ request }) => {
-      const denied = requireDemoAuth(request);
-      if (denied) return denied;
-      const body = await readJsonBody<{ auth_index?: string }>(request);
-      const authIdx = String(body.auth_index ?? '');
-      const target = state.credentials.find((c) => c.auth_index === authIdx);
-      if (target && target.status === 'cooling') {
-        target.status = 'active';
-      }
-      return jsonOk(
-        { status: 'ok', auth_index: authIdx, models: ['gpt-5.3-codex'] },
-        200,
-        CPA_MANAGEMENT_HEADERS
-      );
-    }),
+      })
+    ),
+    ...[
+      cpampUrl('/v8/management/credentials/models'),
+      cpampUrl('/v0/management/auth-files/models'),
+    ].map((endpoint) =>
+      http.get(endpoint, ({ request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        return jsonOk({ models: DEMO_MODELS_CATALOG }, 200, CPA_MANAGEMENT_HEADERS);
+      })
+    ),
+    ...[
+      cpampUrl('/v8/management/routing/model-definitions/:channel'),
+      cpampUrl('/v0/management/model-definitions/:channel'),
+    ].map((endpoint) =>
+      http.get(endpoint, ({ request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        return jsonOk({ models: DEMO_MODELS_CATALOG }, 200, CPA_MANAGEMENT_HEADERS);
+      })
+    ),
+    ...[
+      cpampUrl('/v8/management/routing/cooldown/reset'),
+      cpampUrl('/v0/management/reset-quota'),
+    ].map((endpoint) =>
+      http.post(endpoint, async ({ request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        const body = await readJsonBody<{ auth_index?: string }>(request);
+        const authIdx = String(body.auth_index ?? '');
+        const target = state.credentials.find((c) => c.auth_index === authIdx);
+        if (target && target.status === 'cooling') {
+          target.status = 'active';
+        }
+        return jsonOk(
+          { status: 'ok', auth_index: authIdx, models: ['gpt-5.3-codex'] },
+          200,
+          CPA_MANAGEMENT_HEADERS
+        );
+      })
+    ),
 
-    // OAuth Excluded Models & Model Alias
+    // OAuth Excluded Models & Model Alias (v8 + v0)
+    http.get(cpampUrl('/v8/management/config/oauth/excluded-models'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      return jsonOk(cloneData(state.oauthExcluded), 200, {
+        ...CPA_MANAGEMENT_HEADERS,
+        ETag: currentV8Etag(),
+      });
+    }),
+    http.put(cpampUrl('/v8/management/config/oauth/excluded-models'), async ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const body = await readJsonBody<Record<string, string[]>>(request);
+      state.oauthExcluded = cloneData(body);
+      return jsonOk(cloneData(state.oauthExcluded), 200, {
+        ...CPA_MANAGEMENT_HEADERS,
+        ETag: bumpV8Etag(),
+      });
+    }),
+    http.put(
+      cpampUrl('/v8/management/config/oauth/excluded-models/:provider'),
+      async ({ params, request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        const provider = decodeURIComponent(String(params.provider ?? ''));
+        const body = await readJsonBody<string[] | { models?: string[] }>(request);
+        if (provider) {
+          state.oauthExcluded[provider] = Array.isArray(body)
+            ? [...body]
+            : Array.isArray(body.models)
+              ? [...body.models]
+              : [];
+        }
+        return jsonOk(state.oauthExcluded[provider] ?? [], 200, {
+          ...CPA_MANAGEMENT_HEADERS,
+          ETag: bumpV8Etag(),
+        });
+      }
+    ),
+    http.delete(
+      cpampUrl('/v8/management/config/oauth/excluded-models/:provider'),
+      ({ params, request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        const provider = decodeURIComponent(String(params.provider ?? ''));
+        if (provider) delete state.oauthExcluded[provider];
+        return jsonOk({ status: 'ok' }, 200, {
+          ...CPA_MANAGEMENT_HEADERS,
+          ETag: bumpV8Etag(),
+        });
+      }
+    ),
     http.get(cpampUrl('/v0/management/oauth-excluded-models'), ({ request }) => {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
@@ -1070,6 +1316,51 @@ export function createCredentialsAndProvidersHandlers(): RequestHandler[] {
       if (provider) delete state.oauthExcluded[provider];
       return jsonOk({ status: 'ok' }, 200, CPA_MANAGEMENT_HEADERS);
     }),
+    http.get(cpampUrl('/v8/management/config/oauth/model-alias'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      return jsonOk(cloneData(state.oauthModelAlias), 200, {
+        ...CPA_MANAGEMENT_HEADERS,
+        ETag: currentV8Etag(),
+      });
+    }),
+    http.put(
+      cpampUrl('/v8/management/config/oauth/model-alias/:channel'),
+      async ({ params, request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        const ch = decodeURIComponent(String(params.channel ?? ''));
+        const body = await readJsonBody<
+          | Array<{ name: string; alias: string; 'display-name'?: string }>
+          | { aliases?: Array<{ name: string; alias: string; 'display-name'?: string }> }
+        >(request);
+        const aliases = Array.isArray(body) ? body : (body.aliases ?? []);
+        if (ch) {
+          if (aliases.length === 0) {
+            delete state.oauthModelAlias[ch];
+          } else {
+            state.oauthModelAlias[ch] = cloneData(aliases);
+          }
+        }
+        return jsonOk(state.oauthModelAlias[ch] ?? [], 200, {
+          ...CPA_MANAGEMENT_HEADERS,
+          ETag: bumpV8Etag(),
+        });
+      }
+    ),
+    http.delete(
+      cpampUrl('/v8/management/config/oauth/model-alias/:channel'),
+      ({ params, request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        const ch = decodeURIComponent(String(params.channel ?? ''));
+        if (ch) delete state.oauthModelAlias[ch];
+        return jsonOk({ status: 'ok' }, 200, {
+          ...CPA_MANAGEMENT_HEADERS,
+          ETag: bumpV8Etag(),
+        });
+      }
+    ),
     http.get(cpampUrl('/v0/management/oauth-model-alias'), ({ request }) => {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
@@ -1165,7 +1456,12 @@ export function createCredentialsAndProvidersHandlers(): RequestHandler[] {
       });
       return jsonOk({ generated_at_ms: now, items });
     }),
-    http.post(cpampUrl('/v0/management/api-call'), async ({ request }) => {
+    ...[
+      cpampUrl('/v8/management/requests/api-call'),
+      cpampUrl('/v8/management/api-call'),
+      cpampUrl('/v0/management/api-call'),
+    ].map((endpoint) =>
+      http.post(endpoint, async ({ request }) => {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
       const reqBody = await readJsonBody<{
@@ -1311,7 +1607,7 @@ export function createCredentialsAndProvidersHandlers(): RequestHandler[] {
         200,
         CPA_MANAGEMENT_HEADERS
       );
-    }),
+    })),
 
     // Codex Inspection
     http.get(cpampUrl('/v0/management/codex-inspection/runs'), ({ request }) => {
@@ -1383,36 +1679,69 @@ export function createCredentialsAndProvidersHandlers(): RequestHandler[] {
     }),
 
     // OAuth & SIWC Simulation (v8 + v0)
+    http.get(cpampUrl('/v8/management/oauth/auth-url'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const url = new URL(request.url);
+      const provider = (url.searchParams.get('provider') ?? 'codex').trim() || 'codex';
+      const stateToken = `demo_oauth_${provider}_${Date.now()}`;
+      state.oauthSessions[stateToken] = { provider, status: 'ok', createdAtMs: nowMs() };
+      const isDevice = provider === 'acme-cloud' || provider === 'qwen';
+      return jsonOk(
+        {
+          status: 'ok',
+          url: isDevice
+            ? `https://auth.example.invalid/device?user_code=ACME-7K9P&state=${stateToken}&demo=1`
+            : `https://auth.example.invalid/oauth/${provider}?state=${stateToken}&demo=1`,
+          state: stateToken,
+          ...(isDevice
+            ? {
+                user_code: 'ACME-7K9P',
+                verification_uri: 'https://auth.example.invalid/device',
+                verification_uri_complete: `https://auth.example.invalid/device?user_code=ACME-7K9P&state=${stateToken}&demo=1`,
+                expires_in: 600,
+                interval: 5,
+              }
+            : {}),
+        },
+        200,
+        CPA_MANAGEMENT_HEADERS
+      );
+    }),
     http.post(cpampUrl('/v8/management/oauth/siwc/bind'), async ({ request }) => {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
       const body = await readJsonBody<{ name?: string }>(request);
       const stateToken = `demo_siwc_${Date.now()}`;
       state.oauthSessions[stateToken] = { provider: 'claude', status: 'ok', createdAtMs: nowMs() };
-      return jsonOk({
-        status: 'ok',
-        state: stateToken,
-        url: `https://auth.example.invalid/siwc/authorize?state=${stateToken}&seat=${encodeURIComponent(body.name ?? 'demo')}`,
-      });
+      return jsonOk(
+        {
+          status: 'ok',
+          state: stateToken,
+          url: `https://auth.example.invalid/siwc/authorize?state=${stateToken}&seat=${encodeURIComponent(body.name ?? 'demo')}`,
+        },
+        200,
+        CPA_MANAGEMENT_HEADERS
+      );
     }),
     http.get(cpampUrl('/v8/management/oauth/status'), ({ request }) => {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
       const st = new URL(request.url).searchParams.get('state') ?? '';
       const sess = state.oauthSessions[st];
-      return jsonOk({ status: sess?.status ?? 'ok', state: st });
+      return jsonOk({ status: sess?.status ?? 'ok', state: st }, 200, CPA_MANAGEMENT_HEADERS);
     }),
     http.post(cpampUrl('/v8/management/oauth/callback'), ({ request }) => {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
-      return jsonOk({ status: 'ok' });
+      return jsonOk({ status: 'ok' }, 200, CPA_MANAGEMENT_HEADERS);
     }),
     http.delete(cpampUrl('/v8/management/oauth/session'), ({ request }) => {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
       const st = new URL(request.url).searchParams.get('state') ?? '';
       delete state.oauthSessions[st];
-      return jsonOk({ status: 'ok' });
+      return jsonOk({ status: 'ok' }, 200, CPA_MANAGEMENT_HEADERS);
     }),
     http.get(cpampUrl('/v0/management/:providerAuthUrl'), ({ params, request }) => {
       const seg = String(params.providerAuthUrl ?? '');
@@ -1530,7 +1859,173 @@ export function createCredentialsAndProvidersHandlers(): RequestHandler[] {
       })
     ),
 
-    // Legacy /v0/management/config & config.yaml & leaf settings
+    // CPA v8 & v0 config, config.yaml & leaf settings
+    http.get(cpampUrl('/v8/management/config'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      return jsonOk(buildV8ConfigPayload(), 200, {
+        ...CPA_MANAGEMENT_HEADERS,
+        ETag: currentV8Etag(),
+      });
+    }),
+    http.get(cpampUrl('/v8/management/config.yaml'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      return textOk(state.configYaml, 'application/yaml; charset=utf-8', 200, {
+        ...CPA_MANAGEMENT_HEADERS,
+        ETag: currentV8Etag(),
+      });
+    }),
+    http.put(cpampUrl('/v8/management/config.yaml'), async ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      state.configYaml = await request.text();
+      return jsonOk({ status: 'ok' }, 200, {
+        ...CPA_MANAGEMENT_HEADERS,
+        ETag: bumpV8Etag(),
+      });
+    }),
+    http.get(cpampUrl('/v8/management/config/access/api-keys'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      return jsonOk([...state.v0Config['api-keys']], 200, {
+        ...CPA_MANAGEMENT_HEADERS,
+        ETag: currentV8Etag(),
+      });
+    }),
+    http.put(cpampUrl('/v8/management/config/access/api-keys'), async ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const keys = await readJsonBody<string[]>(request);
+      if (Array.isArray(keys)) state.v0Config['api-keys'] = [...keys];
+      return jsonOk([...state.v0Config['api-keys']], 200, {
+        ...CPA_MANAGEMENT_HEADERS,
+        ETag: bumpV8Etag(),
+      });
+    }),
+    http.put(cpampUrl('/v8/management/config/observability/logs/debug'), async ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const val = await readJsonBody<boolean | { value?: boolean }>(request);
+      state.v0Config.debug = typeof val === 'boolean' ? val : Boolean(val.value);
+      return jsonOk(state.v0Config.debug, 200, CPA_MANAGEMENT_HEADERS);
+    }),
+    http.put(
+      cpampUrl('/v8/management/config/observability/logs/request-log'),
+      async ({ request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        const val = await readJsonBody<boolean | { value?: boolean }>(request);
+        state.v0Config['request-log'] = typeof val === 'boolean' ? val : Boolean(val.value);
+        return jsonOk(state.v0Config['request-log'], 200, CPA_MANAGEMENT_HEADERS);
+      }
+    ),
+    http.put(
+      cpampUrl('/v8/management/config/observability/logs/logging-to-file'),
+      async ({ request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        const val = await readJsonBody<boolean | { value?: boolean }>(request);
+        state.v0Config['logging-to-file'] = typeof val === 'boolean' ? val : Boolean(val.value);
+        return jsonOk(state.v0Config['logging-to-file'], 200, CPA_MANAGEMENT_HEADERS);
+      }
+    ),
+    http.get(
+      cpampUrl('/v8/management/config/observability/logs/logs-max-total-size-mb'),
+      ({ request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        return jsonOk(state.v0Config['logs-max-total-size-mb'], 200, CPA_MANAGEMENT_HEADERS);
+      }
+    ),
+    http.put(
+      cpampUrl('/v8/management/config/observability/logs/logs-max-total-size-mb'),
+      async ({ request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        const val = await readJsonBody<number | { value?: number }>(request);
+        const n = typeof val === 'number' ? val : Number(val.value);
+        if (Number.isFinite(n)) state.v0Config['logs-max-total-size-mb'] = n;
+        return jsonOk(state.v0Config['logs-max-total-size-mb'], 200, CPA_MANAGEMENT_HEADERS);
+      }
+    ),
+    http.get(
+      cpampUrl('/v8/management/config/observability/logs/error-logs-max-files'),
+      ({ request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        return jsonOk(state.v0Config['error-logs-max-files'], 200, CPA_MANAGEMENT_HEADERS);
+      }
+    ),
+    http.put(
+      cpampUrl('/v8/management/config/observability/logs/error-logs-max-files'),
+      async ({ request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        const val = await readJsonBody<number | { value?: number }>(request);
+        const n = typeof val === 'number' ? val : Number(val.value);
+        if (Number.isFinite(n)) state.v0Config['error-logs-max-files'] = n;
+        return jsonOk(state.v0Config['error-logs-max-files'], 200, CPA_MANAGEMENT_HEADERS);
+      }
+    ),
+    http.put(cpampUrl('/v8/management/config/requests/proxy-url'), async ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const val = await readJsonBody<string | { value?: string }>(request);
+      state.v0Config['proxy-url'] = typeof val === 'string' ? val : String(val.value ?? '');
+      return jsonOk(state.v0Config['proxy-url'], 200, CPA_MANAGEMENT_HEADERS);
+    }),
+    http.delete(cpampUrl('/v8/management/config/requests/proxy-url'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      state.v0Config['proxy-url'] = '';
+      return jsonOk({ status: 'ok' }, 200, CPA_MANAGEMENT_HEADERS);
+    }),
+    http.put(cpampUrl('/v8/management/config/routing/retry/request-retry'), async ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const val = await readJsonBody<number | { value?: number }>(request);
+      const n = typeof val === 'number' ? val : Number(val.value);
+      if (Number.isFinite(n)) state.v0Config['request-retry'] = n;
+      return jsonOk(state.v0Config['request-retry'], 200, CPA_MANAGEMENT_HEADERS);
+    }),
+    http.get(cpampUrl('/v8/management/config/routing/force-model-prefix'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      return jsonOk(state.v0Config['force-model-prefix'], 200, CPA_MANAGEMENT_HEADERS);
+    }),
+    http.put(cpampUrl('/v8/management/config/routing/force-model-prefix'), async ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const val = await readJsonBody<boolean | { value?: boolean }>(request);
+      state.v0Config['force-model-prefix'] = typeof val === 'boolean' ? val : Boolean(val.value);
+      return jsonOk(state.v0Config['force-model-prefix'], 200, CPA_MANAGEMENT_HEADERS);
+    }),
+    http.get(cpampUrl('/v8/management/config/routing/strategy'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      return jsonOk(state.v0Config.routing.strategy, 200, CPA_MANAGEMENT_HEADERS);
+    }),
+    http.put(cpampUrl('/v8/management/config/routing/strategy'), async ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const val = await readJsonBody<string | { value?: string }>(request);
+      const nextStrategy = typeof val === 'string' ? val : String(val.value ?? '');
+      if (nextStrategy) state.v0Config.routing.strategy = nextStrategy;
+      return jsonOk(state.v0Config.routing.strategy, 200, CPA_MANAGEMENT_HEADERS);
+    }),
+    http.put(cpampUrl('/v8/management/config/oauth/providers/aistudio/ws-auth'), async ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const val = await readJsonBody<boolean | { value?: boolean }>(request);
+      state.v0Config['ws-auth'] = typeof val === 'boolean' ? val : Boolean(val.value);
+      return jsonOk(state.v0Config['ws-auth'], 200, CPA_MANAGEMENT_HEADERS);
+    }),
+    http.get(cpampUrl('/v8/management/observability/usage/api-keys'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      return jsonOk({ items: [], summary: {} }, 200, CPA_MANAGEMENT_HEADERS);
+    }),
     http.get(cpampUrl('/v0/management/config'), ({ request }) => {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
@@ -1610,7 +2105,7 @@ export function createCredentialsAndProvidersHandlers(): RequestHandler[] {
     http.post(cpampUrl('/v0/management/cpa-connection/validate'), ({ request }) => {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
-      return jsonOk({ valid: true, version: '8.0.55' });
+      return jsonOk({ valid: true, version: DEMO_CPA_VERSION });
     }),
   ];
 }

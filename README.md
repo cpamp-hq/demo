@@ -24,6 +24,8 @@ This repository hosts the public online demo for [CPAMP](https://github.com/cpam
 - Request Monitoring: <https://cpamp-demo.seakee.dev/v2/monitoring>
 - Usage & Cost Analytics: <https://cpamp-demo.seakee.dev/v2/usage-analytics>
 - Unified Accounts & Quota: <https://cpamp-demo.seakee.dev/v2/accounts>
+- OAuth & Device Code: <https://cpamp-demo.seakee.dev/v2/oauth>
+- Plugins & Extension Marketplace: <https://cpamp-demo.seakee.dev/v2/plugins>
 - Client API Keys: <https://cpamp-demo.seakee.dev/v2/api-keys>
 - Gateway Config: <https://cpamp-demo.seakee.dev/v2/gateway>
 - System & Updates: <https://cpamp-demo.seakee.dev/v2/system/updates>

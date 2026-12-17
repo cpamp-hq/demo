@@ -14,7 +14,7 @@ function deobfuscateV2LikeProduct(payload: string, host: string): string {
   for (let i = 0; i < bin.length; i += 1) {
     bytes[i] = bin.charCodeAt(i);
   }
-  const key = new TextEncoder().encode(`cli-proxy-api-webui::secure-storage|v2|${host}`);
+  const key = new TextEncoder().encode(`cli-proxy-api-webui::secure-storage|${host}`);
   const out = new Uint8Array(bytes.length);
   for (let i = 0; i < bytes.length; i += 1) {
     out[i] = bytes[i] ^ key[i % key.length];

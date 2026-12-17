@@ -127,15 +127,15 @@ describe('CPAMP v2 demo MSW handlers', () => {
     const index = await fetch('https://raw.githubusercontent.com/cpamp-hq/cpamp/update-channel/update-index.json');
     expect(index.status).toBe(200);
     const { channels } = await index.json();
-    expect(channels.stable.version).toBe('1.14.10');
+    expect(channels.stable.version).toBe('1.14.13');
     const { docker, native } = channels.beta.distribution;
     expect(docker.images).toMatchObject([
-      { name: 'seakee/cpamp', role: 'slim', tag: '2.0.0-beta.3' },
-      { name: 'seakee/cpamp', role: 'full', tag: '2.0.0-beta.3-full' },
-      { name: 'ghcr.io/cpamp-hq/cpamp', role: 'slim', tag: '2.0.0-beta.3' },
-      { name: 'ghcr.io/cpamp-hq/cpamp', role: 'full', tag: '2.0.0-beta.3-full' },
+      { name: 'seakee/cpamp', role: 'slim', tag: '2.0.0-beta.8' },
+      { name: 'seakee/cpamp', role: 'full', tag: '2.0.0-beta.8-full' },
+      { name: 'ghcr.io/cpamp-hq/cpamp', role: 'slim', tag: '2.0.0-beta.8' },
+      { name: 'ghcr.io/cpamp-hq/cpamp', role: 'full', tag: '2.0.0-beta.8-full' },
     ]);
-    expect(native.assets).toEqual(['cpamp-native-v2_2.0.0-beta.3_linux_amd64.tar.gz']);
+    expect(native.assets).toEqual(['cpamp-native-v2_2.0.0-beta.8_linux_amd64.tar.gz']);
 
     const check = await fetch(`${ORIGIN}/v2/api/v2/cpamp/usage-service/updates/check`, {
       method: 'POST',
@@ -159,8 +159,16 @@ describe('CPAMP v2 demo MSW handlers', () => {
       '/v2/api/v2/cpamp/v0/management/dashboard/summary',
       '/v2/api/v2/cpamp/v0/management/model-prices',
       '/v2/api/v2/cpamp/v0/management/model-prices/runtime-models',
+      '/v2/api/v2/cpamp/v8/management/config',
+      '/v2/api/v2/cpamp/v8/management/config.yaml',
+      '/v2/api/v2/cpamp/v8/management/config/access/api-keys',
+      '/v2/api/v2/cpamp/v8/management/config/routing/strategy',
       '/v2/api/v2/cpamp/v8/management/credentials',
       '/v2/api/v2/cpamp/v8/management/config/api-keys',
+      '/v2/api/v2/cpamp/v8/management/plugins',
+      '/v2/api/v2/cpamp/v8/management/plugins/store',
+      '/v2/api/v2/cpamp/v8/management/observability/logs',
+      '/v2/api/v2/cpamp/v8/management/server/latest-version',
       '/v2/api/v2/cpamp/v0/management/plugins',
       '/v2/api/v2/cpamp/v0/management/logs',
     ];
@@ -168,8 +176,12 @@ describe('CPAMP v2 demo MSW handlers', () => {
     for (const path of endpoints) {
       const res = await fetch(`${ORIGIN}${path}`, { headers: AUTH_HEADERS });
       expect(res.status, `GET ${path} should return 200`).toBe(200);
+      if (path.includes('/v8/management/')) {
+        expect(res.headers.get('config-version')).toBe('8');
+        expect(res.headers.get('x-cpa-version')).toBe('8.1.29');
+        expect(res.headers.get('x-cpa-support-plugin')).toBe('true');
+      }
     }
-
     const monRes = await fetch(`${ORIGIN}/v2/api/v2/cpamp/v0/management/monitoring/analytics`, {
       method: 'POST',
       headers: AUTH_HEADERS,
@@ -223,6 +235,18 @@ describe('CPAMP v2 demo MSW handlers', () => {
     const claudeBody = JSON.parse(claudeWrap.body) as { five_hour?: { utilization?: number } };
     expect(claudeBody.five_hour?.utilization).toBe(42);
 
+    const claudeV8Res = await fetch(`${ORIGIN}/v2/api/v2/cpamp/v8/management/requests/api-call`, {
+      method: 'POST',
+      headers: AUTH_HEADERS,
+      body: JSON.stringify({
+        authIndex: 'auth_idx_claude_01',
+        method: 'GET',
+        url: 'https://api.anthropic.com/api/oauth/usage',
+      }),
+    });
+    expect(claudeV8Res.status).toBe(200);
+    expect(claudeV8Res.headers.get('config-version')).toBe('8');
+
     const agRes = await fetch(`${ORIGIN}/v2/api/v2/cpamp/v0/management/api-call`, {
       method: 'POST',
       headers: AUTH_HEADERS,
@@ -236,5 +260,91 @@ describe('CPAMP v2 demo MSW handlers', () => {
     const agWrap = (await agRes.json()) as { status_code: number; body: string };
     const agBody = JSON.parse(agWrap.body) as { models?: Record<string, unknown> };
     expect(Object.keys(agBody.models ?? {}).length).toBeGreaterThan(0);
+  });
+
+  it('serves v8 plugin list, acme-cloud manifest v1, quota polling, credentials, and OAuth device flow', async () => {
+    const pluginsRes = await fetch(`${ORIGIN}/v2/api/v2/cpamp/v8/management/plugins`, {
+      headers: AUTH_HEADERS,
+    });
+    expect(pluginsRes.status).toBe(200);
+    expect(pluginsRes.headers.get('config-version')).toBe('8');
+    const pluginsBody = (await pluginsRes.json()) as {
+      plugins: Array<Record<string, unknown>>;
+    };
+    const acme = pluginsBody.plugins.find((p) => p.id === 'acme-cloud');
+    expect(acme).toBeDefined();
+    expect(acme?.effective_enabled).toBe(true);
+    expect(acme?.fused).toBe(false);
+    expect(acme?.runtime_generation).toBe(7);
+    expect(String(acme?.artifact_sha256)).toMatch(/^[a-f0-9]{64}$/);
+    expect(acme?.management_routes).toEqual([
+      { method: 'GET', path: '/v0/management/cpamp-ext/acme-cloud/manifest' },
+    ]);
+    expect(acme?.quota_provider).toBe('acme-cloud');
+    expect(Array.isArray(acme?.oauth_provider_entries)).toBe(true);
+    expect(Array.isArray(acme?.menus)).toBe(true);
+
+    const manifestRes = await fetch(
+      `${ORIGIN}/v2/api/v2/cpamp/v8/management/plugin-routes/acme-cloud/cpamp-ext/acme-cloud/manifest`,
+      { headers: AUTH_HEADERS }
+    );
+    expect(manifestRes.status).toBe(200);
+    expect(manifestRes.headers.get('content-type')).toContain('application/json');
+    const manifest = (await manifestRes.json()) as {
+      schemaVersion: number;
+      ui: { nativeKit: boolean; shell: string };
+      providers: Record<string, { logo: string; logoDark: string; oauth: { flow: string; region: string } }>;
+      drawerTabs: Array<{ id: string; target: string; entry: string }>;
+    };
+    expect(manifest.schemaVersion).toBe(1);
+    expect(manifest.ui).toEqual({ nativeKit: true, shell: 'contained' });
+    expect(manifest.providers['acme-cloud'].oauth).toMatchObject({
+      flow: 'device',
+      region: 'Global',
+    });
+    expect(manifest.drawerTabs[0]).toMatchObject({
+      id: 'credits',
+      target: 'account-detail',
+      entry: '/v0/resource/plugins/acme-cloud/tabs/credits.html',
+    });
+
+    const quotaRes = await fetch(`${ORIGIN}/v2/api/v2/cpamp/v8/management/plugins/acme-cloud/quota`, {
+      method: 'POST',
+      headers: AUTH_HEADERS,
+      body: JSON.stringify({ auth_index: 'auth_idx_acme_01' }),
+    });
+    expect(quotaRes.status).toBe(200);
+    const quotaBody = (await quotaRes.json()) as { groups: Array<{ buckets: unknown[] }> };
+    expect(quotaBody.groups[0]?.buckets.length).toBe(2);
+
+    const credsRes = await fetch(`${ORIGIN}/v2/api/v2/cpamp/v8/management/credentials`, {
+      headers: AUTH_HEADERS,
+    });
+    expect(credsRes.status).toBe(200);
+    const credsBody = (await credsRes.json()) as { files: Array<{ provider: string; quota_provider?: string }> };
+    const acmeCreds = credsBody.files.filter((f) => f.provider === 'acme-cloud');
+    expect(acmeCreds.length).toBe(2);
+    expect(acmeCreds.every((f) => f.quota_provider === 'acme-cloud')).toBe(true);
+
+    const oauthRes = await fetch(
+      `${ORIGIN}/v2/api/v2/cpamp/v8/management/oauth/auth-url?provider=acme-cloud&is_webui=true`,
+      { headers: AUTH_HEADERS }
+    );
+    expect(oauthRes.status).toBe(200);
+    const oauthBody = (await oauthRes.json()) as { user_code?: string; verification_uri?: string };
+    expect(oauthBody.user_code).toBe('ACME-7K9P');
+    expect(oauthBody.verification_uri).toContain('auth.example.invalid/device');
+
+    const toggleRes = await fetch(
+      `${ORIGIN}/v2/api/v2/cpamp/v8/management/config/plugins/configs/acme-cloud`,
+      {
+        method: 'PATCH',
+        headers: AUTH_HEADERS,
+        body: JSON.stringify({ enabled: false }),
+      }
+    );
+    expect(toggleRes.status).toBe(200);
+    const toggleBody = (await toggleRes.json()) as { enabled?: boolean };
+    expect(toggleBody.enabled).toBe(false);
   });
 });

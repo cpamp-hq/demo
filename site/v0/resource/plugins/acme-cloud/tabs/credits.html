@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" data-cpamp-ui="native">
+<head>
+  <meta charset="utf-8" />
+  <title>Acme Cloud Credits &amp; Limits</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --acme-bg: transparent;
+      --acme-card: rgba(255, 255, 255, 0.85);
+      --acme-border: rgba(148, 163, 184, 0.28);
+      --acme-text: #0f172a;
+      --acme-muted: #475569;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --acme-card: rgba(30, 41, 59, 0.72);
+        --acme-border: rgba(148, 163, 184, 0.22);
+        --acme-text: #e2e8f0;
+        --acme-muted: #94a3b8;
+      }
+    }
+    body { margin: 0; background: var(--bg-primary, var(--acme-bg)); color: var(--text-primary, var(--acme-text)); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .acme-wrap { display: grid; gap: 12px; padding: 4px 0; }
+    .acme-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .acme-title { margin: 0; font-size: 15px; font-weight: 600; }
+    .acme-sub { margin: 4px 0 0; font-size: 12.5px; color: var(--text-secondary, var(--acme-muted)); }
+  </style>
+</head>
+<body>
+  <div class="cpamp-page acme-wrap">
+    <div class="cpamp-card">
+      <div class="acme-header">
+        <div>
+          <h3 class="acme-title" id="acme-heading">Acme Cloud Credit Pool (Synthetic Demo)</h3>
+          <p class="acme-sub" id="acme-sub">Extension manifest v1 nativeKit drawer &amp; workspace credit view.</p>
+        </div>
+        <span class="cpamp-badge cpamp-badge-success" id="acme-badge">Native Kit Active</span>
+      </div>
+      <div class="cpamp-drawer-section" style="margin-top: 12px;">
+        <div class="cpamp-drawer-kv"><span>Seat</span><strong id="acme-seat">Acme Cloud Team #1</strong></div>
+        <div class="cpamp-drawer-kv"><span>Remaining Balance</span><strong id="acme-balance">$184.50 USD</strong></div>
+        <div class="cpamp-drawer-kv"><span>5h Burst Headroom</span><strong>82% remaining</strong></div>
+        <div class="cpamp-drawer-kv"><span>Weekly Pool</span><strong>91% remaining</strong></div>
+      </div>
+      <table class="cpamp-table" style="margin-top: 12px;">
+        <thead><tr><th>Model Pool</th><th>RPM Cap</th><th>Concurrency</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>acme-flagship-4</td><td>1,200 req/min</td><td>64 streams</td><td><span class="cpamp-badge cpamp-badge-info">Optimal</span></td></tr>
+          <tr><td>acme-fast-lite</td><td>3,600 req/min</td><td>128 streams</td><td><span class="cpamp-badge cpamp-badge-success">Ready</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <script>
+    (function () {
+      window.addEventListener("message", function (event) {
+        var msg = event && event.data;
+        if (!msg || typeof msg !== "object") return;
+        if (msg.type === "cpamp:host-context" && msg.context && typeof msg.context === "object") {
+          var ctx = msg.context;
+          var account = ctx.account && (ctx.account.label || ctx.account.email || ctx.account.name);
+          if (account) {
+            var seatEl = document.getElementById("acme-seat");
+            if (seatEl) seatEl.textContent = String(account);
+            var balEl = document.getElementById("acme-balance");
+            if (balEl && String(account).indexOf("Sandbox") !== -1) balEl.textContent = "$46.20 USD";
+          }
+          if (ctx.locale && String(ctx.locale).toLowerCase().indexOf("zh") === 0) {
+            var h = document.getElementById("acme-heading");
+            var s = document.getElementById("acme-sub");
+            var b = document.getElementById("acme-badge");
+            if (h) h.textContent = "Acme Cloud 额度池（合成演示）";
+            if (s) s.textContent = "基于扩展清单 v1 的原生样式账号抽屉与额度面板。";
+            if (b) b.textContent = "原生样式桥接已启用";
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
