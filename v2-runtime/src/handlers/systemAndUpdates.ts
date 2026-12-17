@@ -14,27 +14,52 @@ import { DEMO_CPA_VERSION, DEMO_PRODUCT_VERSION } from '../shared/types';
 
 export const CPA_MANAGEMENT_HEADERS = {
   'x-cpa-version': DEMO_CPA_VERSION,
-  'x-cpa-commit': 'bb85090e1',
-  'x-cpa-build-date': '2026-12-02T14:40:00Z',
+  'x-cpa-commit': '62616c1cbd',
+  'x-cpa-build-date': '2026-12-17T08:00:00Z',
   'x-cpa-support-plugin': 'true',
+  'config-version': '8',
 };
 
-const PINNED_CPA_ARTIFACT_ID = `sha256:${sha256HexSync('cpa-v8.0.55-linux-amd64')}`;
-const TARGET_CPA_ARTIFACT_ID = `sha256:${sha256HexSync('cpa-v8.0.58-linux-amd64')}`;
-const SLOT_B_SHA256 = sha256HexSync('cpamp-slot-2.0.0-beta.3-linux-amd64');
+const PINNED_CPA_ARTIFACT_ID = `sha256:${sha256HexSync('cpa-v8.1.29-linux-amd64')}`;
+const TARGET_CPA_ARTIFACT_ID = `sha256:${sha256HexSync('cpa-v8.1.30-linux-amd64')}`;
+const SLOT_B_SHA256 = sha256HexSync('cpamp-slot-2.0.0-beta.8-linux-amd64');
+const ACME_CLOUD_SHA256 = sha256HexSync('acme-cloud-plugin-v2.1.0-linux-amd64');
 
 interface DemoPluginEntry {
   id: string;
   enabled: boolean;
+  fused?: boolean;
+  runtime_generation?: number;
+  artifact_sha256?: string;
+  priority?: number;
   supports_oauth: boolean;
   oauth_provider?: string;
   oauth_providers?: string[];
+  credential_provider?: string;
+  credential_providers?: string[];
+  quota_provider?: string;
+  oauth_provider_entries?: Array<{
+    identifier: string;
+    name: string;
+    logo?: string;
+    logo_dark?: string;
+    credential_provider?: string;
+    flow?: string;
+    supports_callback?: boolean;
+    region?: string;
+    description?: string;
+  }>;
+  management_routes?: Array<{
+    method: string;
+    path: string;
+  }>;
   metadata: {
     name: string;
     version: string;
     author: string;
     github_repository: string;
     logo?: string;
+    credential_provider?: string;
     config_fields: Array<{
       name: string;
       type: string;
@@ -325,14 +350,86 @@ function createInitialSystemState(): SystemDemoState {
     cpaUpdate: {
       currentVersion: DEMO_CPA_VERSION,
       activeArtifactId: PINNED_CPA_ARTIFACT_ID,
-      targetVersion: '8.0.58',
+      targetVersion: '8.1.30',
       preparedVersion: null,
       lastOp: null,
     },
     plugins: [
       {
+        id: 'acme-cloud',
+        enabled: true,
+        fused: false,
+        runtime_generation: 7,
+        artifact_sha256: ACME_CLOUD_SHA256,
+        priority: 10,
+        supports_oauth: true,
+        oauth_provider: 'acme-cloud',
+        oauth_providers: ['acme-cloud'],
+        credential_provider: 'acme-cloud',
+        credential_providers: ['acme-cloud'],
+        quota_provider: 'acme-cloud',
+        oauth_provider_entries: [
+          {
+            identifier: 'acme-cloud',
+            name: 'Acme Cloud',
+            logo: '/v0/resource/plugins/acme-cloud/icon.svg',
+            logo_dark: '/v0/resource/plugins/acme-cloud/icon-dark.svg',
+            credential_provider: 'acme-cloud',
+            flow: 'device',
+            supports_callback: false,
+            region: 'Global',
+            description:
+              'Synthetic third-party cloud provider extension (OAuth device flow & quota polling demo)',
+          },
+        ],
+        management_routes: [
+          {
+            method: 'GET',
+            path: '/v0/management/cpamp-ext/acme-cloud/manifest',
+          },
+        ],
+        metadata: {
+          name: 'Acme Cloud Provider',
+          version: '2.1.0',
+          author: 'acme-cloud-demo',
+          github_repository: 'https://github.com/acme-cloud-demo/cpa-plugin-acme-cloud',
+          logo: '/v0/resource/plugins/acme-cloud/icon.svg',
+          credential_provider: 'acme-cloud',
+          config_fields: [
+            {
+              name: 'endpoint_region',
+              type: 'string',
+              enum_values: ['global', 'us-west', 'eu-central'],
+              description: 'Synthetic Acme Cloud routing region preference',
+              default: 'global',
+            },
+            {
+              name: 'auto_sync_credits',
+              type: 'boolean',
+              description: 'Automatically sync workspace credit balances during quota checks',
+              default: true,
+            },
+          ],
+        },
+        menus: [
+          {
+            path: '/v0/resource/plugins/acme-cloud/tabs/credits.html',
+            menu: 'Acme Cloud',
+            description: 'Synthetic Acme Cloud workspace credit & rate-limit console',
+          },
+        ],
+        config: {
+          endpoint_region: 'global',
+          auto_sync_credits: true,
+        },
+      },
+      {
         id: 'demo-quota-guard',
         enabled: true,
+        fused: false,
+        runtime_generation: 4,
+        artifact_sha256: sha256HexSync('demo-quota-guard-v1.4.2-linux-amd64'),
+        priority: 20,
         supports_oauth: false,
         metadata: {
           name: 'Quota Guard & Budget Alert',
@@ -377,6 +474,10 @@ function createInitialSystemState(): SystemDemoState {
       {
         id: 'demo-prompt-audit',
         enabled: false,
+        fused: false,
+        runtime_generation: 2,
+        artifact_sha256: sha256HexSync('demo-prompt-audit-v0.9.1-linux-amd64'),
+        priority: 30,
         supports_oauth: false,
         metadata: {
           name: 'Redacted Header & Latency Inspector',
@@ -405,15 +506,15 @@ function createInitialSystemState(): SystemDemoState {
 
 function buildInitialLogLines(now: number): string[] {
   const entries = [
-    [38, 'INFO', 'cpamp-launcher: supervisor active on :18317 (slot=slot-a, version=2.0.0-beta.2)'],
-    [36, 'INFO', 'manager-server: embedded CPA runtime healthy (version=8.0.55, pid=1042)'],
+    [38, 'INFO', `cpamp-launcher: supervisor active on :18317 (slot=slot-a, version=${DEMO_PRODUCT_VERSION})`],
+    [36, 'INFO', `manager-server: embedded CPA runtime healthy (version=${DEMO_CPA_VERSION}, pid=1042)`],
     [35, 'INFO', 'collector: connected to embedded usage queue (mode=auto, poll=500ms)'],
+    [32, 'INFO', 'plugin-host: registered third-party extension acme-cloud (gen=7, native_kit=true)'],
     [29, 'INFO', 'gateway: POST /v1/messages model=claude-sonnet-4-5 status=200 latency=1420ms cred=auth_idx_claude_01'],
     [25, 'INFO', 'gateway: POST /v1/responses model=gpt-5.3-codex status=200 latency=1890ms cred=auth_idx_codex_01'],
     [18, 'WARN', 'gateway: POST /v1/responses model=gpt-5.3-codex status=429 code=usage_limit_reached cred=auth_idx_codex_02'],
     [18, 'INFO', 'quota-cooldown: placed codex-team-demo-02.json into 5h window cooldown (recover_in=94m)'],
     [14, 'INFO', 'gateway: rerouted request req_demo_9912a to fallback credential auth_idx_codex_01 -> 200 OK'],
-    [11, 'INFO', 'gateway: POST /v1beta/models/gemini-2.5-pro:generateContent status=200 latency=980ms'],
     [7, 'WARN', 'auth-issue-queue: candidate #1001 recorded for kimi-demo-01.json (401 invalid_token, auto-disabled)'],
     [4, 'INFO', 'model-prices: catalog price table verified (14 models, 2 manual overrides)'],
     [2, 'INFO', 'gateway: POST /v1/messages model=claude-opus-4-1 status=200 cache_read=14200 latency=2310ms'],
@@ -519,7 +620,80 @@ export const DEMO_PLUGIN_SANDBOX_HTML = `<!doctype html>
 </body>
 </html>`;
 
+const ACME_CLOUD_EXTENSION_MANIFEST = {
+  schemaVersion: 1,
+  ui: {
+    nativeKit: true,
+    shell: 'contained',
+  },
+  locales: {
+    en: {
+      name: 'Acme Cloud Provider',
+      description:
+        'Synthetic third-party cloud provider extension with OAuth device flow, quota polling, and account credits inspector.',
+    },
+    'zh-CN': {
+      name: 'Acme Cloud 扩展',
+      description:
+        '合成第三方云服务提供商扩展，展示设备授权登录、通用配额查询与账户详情额度抽屉标签页。',
+    },
+  },
+  providers: {
+    'acme-cloud': {
+      name: 'Acme Cloud',
+      locales: {
+        en: {
+          name: 'Acme Cloud',
+          description: 'Synthetic global cloud inference extension',
+        },
+        'zh-CN': {
+          name: 'Acme Cloud',
+          description: '合成全局云端推理扩展渠道',
+        },
+      },
+      logo: '/v0/resource/plugins/acme-cloud/icon.svg',
+      logoDark: '/v0/resource/plugins/acme-cloud/icon-dark.svg',
+      oauth: {
+        flow: 'device',
+        region: 'Global',
+        supportsCallback: false,
+        description: {
+          en: 'Authorize a synthetic Acme Cloud seat via OAuth 2.0 device verification code.',
+          'zh-CN': '通过 OAuth 2.0 设备验证码授权合成 Acme Cloud 演示账号。',
+        },
+      },
+    },
+  },
+  drawerTabs: [
+    {
+      id: 'credits',
+      target: 'account-detail',
+      providers: ['acme-cloud'],
+      label: {
+        en: 'Credits & Limits',
+        'zh-CN': '额度明细',
+      },
+      entry: '/v0/resource/plugins/acme-cloud/tabs/credits.html',
+      order: 10,
+    },
+  ],
+} as const;
+
 const STORE_CATALOG = [
+  {
+    id: 'acme-cloud',
+    name: 'Acme Cloud Provider',
+    version: '2.1.0',
+    author: 'acme-cloud-demo',
+    description:
+      'Synthetic third-party cloud provider plugin demonstrating manifest v1 OAuth device flow, quota polling, and account drawer tabs.',
+    repository: 'https://github.com/acme-cloud-demo/cpa-plugin-acme-cloud',
+    source_id: 'community',
+    source_name: 'community-registry',
+    logo: '/v0/resource/plugins/acme-cloud/icon.svg',
+    platforms: [{ goos: 'linux', goarch: 'amd64' }],
+    available_versions: ['2.1.0', '2.0.4'],
+  },
   {
     id: 'demo-quota-guard',
     name: 'Quota Guard & Budget Alert',
@@ -576,22 +750,22 @@ export function resetSystemAndUpdatesState(): void {
   state = createInitialSystemState();
 }
 
-function buildTargetReleaseInfo(version = '2.0.0-beta.3') {
+function buildTargetReleaseInfo(version = '2.0.0-beta.8') {
   return {
     schema_version: 2 as const,
     release: {
       version,
       stage: 'beta',
-      source_commit: 'a7f31bc902',
+      source_commit: '62616c1cbd',
     },
     content: {
       summary: {
-        'zh-CN': 'v2.0.0-beta.3 合成演示候选版本：优化槽位预检与多平台凭证配额展示。',
-        en: 'Synthetic v2.0.0-beta.3 demo candidate: improved slot preflight and quota cards.',
+        'zh-CN': 'v2.0.0-beta.8 合成演示候选版本：强化插件清单安全边界与 v8 配置热重载。',
+        en: 'Synthetic v2.0.0-beta.8 demo candidate: hardened plugin manifest boundaries and v8 hot reload.',
       },
       notes: {
-        'zh-CN': '- 增强签名槽位离线包校验提示\n- 优化请求监控筛选响应体验',
-        en: '- Enhanced signed slot offline bundle verification feedback\n- Improved request monitoring filter responsiveness',
+        'zh-CN': '- 增强插件账户详情抽屉原生样式桥接\n- 优化 ConfigV8 增量同步与回滚提示',
+        en: '- Enhanced native kit bridge for plugin account detail drawer tabs\n- Improved ConfigV8 incremental sync and rollback diagnostics',
       },
     },
     update: {
@@ -637,7 +811,7 @@ function buildTargetReleaseInfo(version = '2.0.0-beta.3') {
       },
     },
     compatibility: {
-      minimum_cpa_version: '8.0.55',
+      minimum_cpa_version: DEMO_CPA_VERSION,
     },
     supported_modes: ['new_managed', 'adopt_existing', 'connect_external'],
   };
@@ -645,14 +819,14 @@ function buildTargetReleaseInfo(version = '2.0.0-beta.3') {
 
 function buildManagerUpdateStatus() {
   const su = state.selfUpdate;
-  const targetVer = '2.0.0-beta.3';
+  const targetVer = '2.0.0-beta.8';
   const hasUpdate =
     su.updateCandidateDiscovered &&
     su.runningVersion !== targetVer &&
     su.channelPreference !== 'stable';
   return {
     current_version: su.runningVersion,
-    source_commit: 'bb85090e1',
+    source_commit: '62616c1cbd',
     deployment_variant: 'docker-full' as const,
     base_image_version: DEMO_PRODUCT_VERSION,
     active_slot: su.activeSlot,
@@ -733,8 +907,8 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
           schema_version: 2,
           generated_at: minutesAgoIso(10),
           channels: {
-            stable: { version: '1.14.10' },
-            beta: buildTargetReleaseInfo('2.0.0-beta.3'),
+            stable: { version: '1.14.13' },
+            beta: buildTargetReleaseInfo('2.0.0-beta.8'),
           },
         })
     ),
@@ -961,7 +1135,7 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
       const body = await readJsonBody<{ version?: string; target_version?: string }>(request);
-      const targetVersion = body.version || body.target_version || '2.0.0-beta.3';
+      const targetVersion = body.version || body.target_version || '2.0.0-beta.8';
       state.selfUpdate.prepareOp = {
         id: `slot_prep_${Date.now()}`,
         target_version: targetVersion,
@@ -979,7 +1153,7 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
       const targetVersion =
-        new URL(request.url).searchParams.get('version') || '2.0.0-beta.3';
+        new URL(request.url).searchParams.get('version') || '2.0.0-beta.8';
       state.selfUpdate.prepareOp = {
         id: `slot_upload_${Date.now()}`,
         target_version: targetVersion,
@@ -997,7 +1171,7 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
       const body = await readJsonBody<{ version?: string; target_version?: string }>(request);
-      const targetVersion = body.version || body.target_version || '2.0.0-beta.3';
+      const targetVersion = body.version || body.target_version || '2.0.0-beta.8';
       const prevVersion = state.selfUpdate.runningVersion;
       state.selfUpdate.runningVersion = targetVersion;
       state.selfUpdate.activeSlot = state.selfUpdate.activeSlot === 'slot-a' ? 'slot-b' : 'slot-a';
@@ -1160,6 +1334,18 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
         state: 'succeeded',
       });
     }),
+    http.get(cpampUrl('/v8/management/server/latest-version'), ({ request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      return jsonOk(
+        {
+          'latest-version': `v${DEMO_CPA_VERSION}`,
+          version: `v${DEMO_CPA_VERSION}`,
+        },
+        200,
+        CPA_MANAGEMENT_HEADERS
+      );
+    }),
     http.get(cpampUrl('/v0/management/latest-version'), ({ request }) => {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
@@ -1173,31 +1359,126 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
       );
     }),
 
-    // Plugins & Plugin Store & Sandboxed Plugin Resource
-    http.get(cpampUrl('/v0/management/plugins'), ({ request }) => {
-      const denied = requireDemoAuth(request);
-      if (denied) return denied;
-      return jsonOk(
-        {
-          plugins_enabled: true,
-          plugins_dir: '/data/cpa/plugins',
-          plugins: state.plugins.map((p) => ({
-            id: p.id,
-            path: `/data/cpa/plugins/${p.id}.so`,
-            configured: true,
-            registered: p.enabled,
-            enabled: p.enabled,
-            effective_enabled: p.enabled,
-            supports_oauth: p.supports_oauth,
-            metadata: cloneData(p.metadata),
-            config_fields: cloneData(p.metadata.config_fields),
-            menus: cloneData(p.menus),
-          })),
-        },
-        200,
-        CPA_MANAGEMENT_HEADERS
-      );
-    }),
+    // Plugins & Plugin Store & Sandboxed Plugin Resource (v8 + v0 aliases)
+    ...[cpampUrl('/v8/management/plugins'), cpampUrl('/v0/management/plugins')].map((endpoint) =>
+      http.get(endpoint, ({ request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        return jsonOk(
+          {
+            plugins_enabled: true,
+            plugins_dir: '/data/cpa/plugins',
+            plugins: state.plugins.map((p) => ({
+              id: p.id,
+              path: `/data/cpa/plugins/${p.id}.so`,
+              configured: true,
+              registered: p.enabled,
+              enabled: p.enabled,
+              effective_enabled: p.enabled,
+              fused: p.fused ?? false,
+              runtime_generation: p.runtime_generation ?? 1,
+              artifact_sha256: p.artifact_sha256 ?? sha256HexSync(`${p.id}-plugin`),
+              priority: p.priority ?? 50,
+              supports_oauth: p.supports_oauth,
+              ...(p.oauth_provider ? { oauth_provider: p.oauth_provider } : {}),
+              ...(p.oauth_providers ? { oauth_providers: cloneData(p.oauth_providers) } : {}),
+              ...(p.credential_provider ? { credential_provider: p.credential_provider } : {}),
+              ...(p.credential_providers
+                ? { credential_providers: cloneData(p.credential_providers) }
+                : {}),
+              ...(p.quota_provider ? { quota_provider: p.quota_provider } : {}),
+              ...(p.oauth_provider_entries
+                ? { oauth_provider_entries: cloneData(p.oauth_provider_entries) }
+                : {}),
+              ...(p.management_routes ? { management_routes: cloneData(p.management_routes) } : {}),
+              metadata: cloneData(p.metadata),
+              config_fields: cloneData(p.metadata.config_fields),
+              menus: cloneData(p.menus),
+            })),
+          },
+          200,
+          CPA_MANAGEMENT_HEADERS
+        );
+      })
+    ),
+    http.get(
+      cpampUrl('/v8/management/plugin-routes/:id/cpamp-ext/:extId/manifest'),
+      ({ params, request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        const id = decodeURIComponent(String(params.id ?? ''));
+        const extId = decodeURIComponent(String(params.extId ?? ''));
+        const target = state.plugins.find((p) => p.id === id);
+        if (!target || id !== 'acme-cloud' || extId !== 'acme-cloud') {
+          return jsonError(404, 'manifest_not_found', `Extension manifest for ${id} not found`);
+        }
+        return jsonOk(ACME_CLOUD_EXTENSION_MANIFEST, 200, CPA_MANAGEMENT_HEADERS);
+      }
+    ),
+    ...[
+      cpampUrl('/v8/management/plugins/:id/quota'),
+      cpampUrl('/v0/management/plugins/:id/quota'),
+    ].map((endpoint) =>
+      http.post(endpoint, async ({ params, request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        const id = decodeURIComponent(String(params.id ?? ''));
+        const body = await readJsonBody<{ auth_index?: string }>(request);
+        if (id !== 'acme-cloud') {
+          return jsonError(404, 'quota_not_supported', `Plugin ${id} has no quota provider`);
+        }
+        const now = nowMs();
+        const isSecond = body.auth_index === 'auth_idx_acme_02';
+        return jsonOk(
+          {
+            subscription: {
+              plan: isSecond ? 'pro' : 'team',
+              tierName: isSecond ? 'Acme Pro Sandbox' : 'Acme Team Enterprise',
+              tierId: isSecond ? 'acme_pro_v2' : 'acme_team_v2',
+            },
+            summary: [
+              {
+                key: 'credits_remaining',
+                label: 'Credits Remaining',
+                value: isSecond ? 46.2 : 184.5,
+                format: 'currency',
+                currency: 'USD',
+              },
+              {
+                key: 'rpm_headroom',
+                label: 'RPM Headroom',
+                value: isSecond ? 450 : 1200,
+                unit: 'req/min',
+              },
+            ],
+            groups: [
+              {
+                id: 'acme_models',
+                displayName: 'Acme Flagship Pool',
+                buckets: [
+                  {
+                    id: 'five_hour',
+                    window: '5h Burst',
+                    remainingFraction: isSecond ? 0.41 : 0.82,
+                    resetTime: new Date(now + (isSecond ? 85 : 165) * 60_000).toISOString(),
+                    description: 'Rolling 5-hour token burst window',
+                  },
+                  {
+                    id: 'weekly',
+                    window: '7d Monthly Pool',
+                    remainingFraction: isSecond ? 0.56 : 0.91,
+                    resetTime: new Date(now + 4 * 86_400_000).toISOString(),
+                    description: 'Weekly compute pool allocation',
+                  },
+                ],
+              },
+            ],
+          },
+          200,
+          CPA_MANAGEMENT_HEADERS
+        );
+      })
+    ),
     http.patch(cpampUrl('/v0/management/plugins/:id/enabled'), async ({ params, request }) => {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
@@ -1210,17 +1491,81 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
       target.enabled = Boolean(body.enabled);
       return jsonOk({ id: target.id, enabled: target.enabled }, 200, CPA_MANAGEMENT_HEADERS);
     }),
-    http.delete(cpampUrl('/v0/management/plugins/:id'), ({ params, request }) => {
+    ...[cpampUrl('/v8/management/plugins/:id'), cpampUrl('/v0/management/plugins/:id')].map(
+      (endpoint) =>
+        http.delete(endpoint, ({ params, request }) => {
+          const denied = requireDemoAuth(request);
+          if (denied) return denied;
+          const id = decodeURIComponent(String(params.id ?? ''));
+          const before = state.plugins.length;
+          state.plugins = state.plugins.filter((p) => p.id !== id);
+          if (state.plugins.length === before) {
+            return jsonError(404, 'plugin_not_found', `Plugin ${id} not found`);
+          }
+          return jsonOk({ status: 'ok', id, deleted: true }, 200, CPA_MANAGEMENT_HEADERS);
+        })
+    ),
+    http.get(cpampUrl('/v8/management/config/plugins/configs/:id'), ({ params, request }) => {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
       const id = decodeURIComponent(String(params.id ?? ''));
-      const before = state.plugins.length;
-      state.plugins = state.plugins.filter((p) => p.id !== id);
-      if (state.plugins.length === before) {
+      const target = state.plugins.find((p) => p.id === id);
+      if (!target) {
         return jsonError(404, 'plugin_not_found', `Plugin ${id} not found`);
       }
-      return jsonOk({ status: 'ok', id, deleted: true }, 200, CPA_MANAGEMENT_HEADERS);
+      return jsonOk(
+        { ...cloneData(target.config), enabled: target.enabled },
+        200,
+        { ...CPA_MANAGEMENT_HEADERS, ETag: `"plugin-cfg-${id}-1"` }
+      );
     }),
+    http.put(cpampUrl('/v8/management/config/plugins/configs/:id'), async ({ params, request }) => {
+      const denied = requireDemoAuth(request);
+      if (denied) return denied;
+      const id = decodeURIComponent(String(params.id ?? ''));
+      const target = state.plugins.find((p) => p.id === id);
+      if (!target) {
+        return jsonError(404, 'plugin_not_found', `Plugin ${id} not found`);
+      }
+      const body = await readJsonBody<Record<string, unknown>>(request);
+      const nextCfg =
+        body && typeof body.config === 'object' && body.config !== null
+          ? (body.config as Record<string, unknown>)
+          : body;
+      if (typeof nextCfg.enabled === 'boolean') {
+        target.enabled = nextCfg.enabled;
+      }
+      const { enabled: _enabled, ...rest } = nextCfg;
+      target.config = { ...rest };
+      return jsonOk(
+        { ...cloneData(target.config), enabled: target.enabled },
+        200,
+        CPA_MANAGEMENT_HEADERS
+      );
+    }),
+    http.patch(
+      cpampUrl('/v8/management/config/plugins/configs/:id'),
+      async ({ params, request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        const id = decodeURIComponent(String(params.id ?? ''));
+        const target = state.plugins.find((p) => p.id === id);
+        if (!target) {
+          return jsonError(404, 'plugin_not_found', `Plugin ${id} not found`);
+        }
+        const patch = await readJsonBody<Record<string, unknown>>(request);
+        if (typeof patch.enabled === 'boolean') {
+          target.enabled = patch.enabled;
+        }
+        const { enabled: _enabled, ...rest } = patch;
+        target.config = { ...target.config, ...rest };
+        return jsonOk(
+          { ...cloneData(target.config), enabled: target.enabled },
+          200,
+          CPA_MANAGEMENT_HEADERS
+        );
+      }
+    ),
     http.get(cpampUrl('/v0/management/plugins/:id/config'), ({ params, request }) => {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
@@ -1259,133 +1604,180 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
       target.config = { ...target.config, ...patch };
       return jsonOk({ status: 'ok', config: cloneData(target.config) }, 200, CPA_MANAGEMENT_HEADERS);
     }),
-    http.get(cpampUrl('/v0/management/plugin-store'), ({ request }) => {
-      const denied = requireDemoAuth(request);
-      if (denied) return denied;
-      const installedIds = new Set(state.plugins.map((p) => p.id));
-      return jsonOk(
-        {
-          plugins_enabled: true,
-          sources: [
-            { id: 'official', name: 'official', url: 'https://github.com/router-for-me/plugins' },
-            { id: 'community', name: 'community-registry', url: 'https://plugins.example.invalid' },
-          ],
-          errors: [],
-          plugins: STORE_CATALOG.map((entry) => {
-            const installed = state.plugins.find((p) => p.id === entry.id);
-            return {
-              ...entry,
-              installed: installedIds.has(entry.id),
-              installed_version: installed?.metadata.version ?? '',
-            };
-          }),
-        },
-        200,
-        CPA_MANAGEMENT_HEADERS
-      );
-    }),
-    http.post(cpampUrl('/v0/management/plugin-store/:id/install'), async ({ params, request }) => {
-      const denied = requireDemoAuth(request);
-      if (denied) return denied;
-      const id = decodeURIComponent(String(params.id ?? ''));
-      const body = await readJsonBody<{ version?: string }>(request);
-      const catalogItem = STORE_CATALOG.find((item) => item.id === id);
-      if (!catalogItem) {
-        return jsonError(404, 'plugin_not_found', `Store plugin ${id} not found`);
-      }
-      const version = body.version || catalogItem.version;
-      const existing = state.plugins.find((p) => p.id === id);
-      if (existing) {
-        existing.metadata.version = version;
-      } else {
-        state.plugins.push({
-          id: catalogItem.id,
-          enabled: true,
-          supports_oauth: false,
-          metadata: {
-            name: catalogItem.name,
-            version,
-            author: catalogItem.author,
-            github_repository: catalogItem.repository,
-            config_fields: [],
-          },
-          menus: [],
-          config: {},
-        });
-      }
-      return jsonOk(
-        {
-          status: 'ok',
-          id: catalogItem.id,
-          version,
-          installed: true,
-          restart_required: false,
-        },
-        200,
-        CPA_MANAGEMENT_HEADERS
-      );
-    }),
-    http.get('*/v0/resource/plugins/:pluginId/*', () =>
-      textOk(DEMO_PLUGIN_SANDBOX_HTML, 'text/html; charset=utf-8')
+    ...[cpampUrl('/v8/management/plugins/store'), cpampUrl('/v0/management/plugin-store')].map(
+      (endpoint) =>
+        http.get(endpoint, ({ request }) => {
+          const denied = requireDemoAuth(request);
+          if (denied) return denied;
+          const installedIds = new Set(state.plugins.map((p) => p.id));
+          return jsonOk(
+            {
+              plugins_enabled: true,
+              sources: [
+                { id: 'official', name: 'official', url: 'https://github.com/router-for-me/plugins' },
+                {
+                  id: 'community',
+                  name: 'community-registry',
+                  url: 'https://plugins.example.invalid',
+                },
+              ],
+              errors: [],
+              plugins: STORE_CATALOG.map((entry) => {
+                const installed = state.plugins.find((p) => p.id === entry.id);
+                return {
+                  ...entry,
+                  installed: installedIds.has(entry.id),
+                  installed_version: installed?.metadata.version ?? '',
+                };
+              }),
+            },
+            200,
+            CPA_MANAGEMENT_HEADERS
+          );
+        })
     ),
-
-    // Logs & Request Error Logs
-    http.get(cpampUrl('/v0/management/logs'), ({ request }) => {
-      const denied = requireDemoAuth(request);
-      if (denied) return denied;
+    ...[
+      cpampUrl('/v8/management/plugins/store/:id/install'),
+      cpampUrl('/v0/management/plugin-store/:id/install'),
+    ].map((endpoint) =>
+      http.post(endpoint, async ({ params, request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        const id = decodeURIComponent(String(params.id ?? ''));
+        const body = await readJsonBody<{ version?: string }>(request);
+        const catalogItem = STORE_CATALOG.find((item) => item.id === id);
+        if (!catalogItem) {
+          return jsonError(404, 'plugin_not_found', `Store plugin ${id} not found`);
+        }
+        const version = body.version || catalogItem.version;
+        const existing = state.plugins.find((p) => p.id === id);
+        if (existing) {
+          existing.metadata.version = version;
+        } else {
+          state.plugins.push({
+            id: catalogItem.id,
+            enabled: true,
+            fused: false,
+            runtime_generation: 1,
+            artifact_sha256: sha256HexSync(`${catalogItem.id}-${version}`),
+            priority: 40,
+            supports_oauth: false,
+            metadata: {
+              name: catalogItem.name,
+              version,
+              author: catalogItem.author,
+              github_repository: catalogItem.repository,
+              config_fields: [],
+            },
+            menus: [],
+            config: {},
+          });
+        }
+        return jsonOk(
+          {
+            status: 'ok',
+            id: catalogItem.id,
+            version,
+            installed: true,
+            restart_required: false,
+          },
+          200,
+          CPA_MANAGEMENT_HEADERS
+        );
+      })
+    ),
+    http.get('*/v0/resource/plugins/:pluginId/*', ({ request }) => {
       const url = new URL(request.url);
-      const after = Number(url.searchParams.get('after') ?? '0');
-      const latestTs = Math.floor(nowMs() / 1000);
-      const lines = after >= latestTs ? [] : state.logLines;
-      return jsonOk(
-        {
-          lines,
-          'line-count': state.logLines.length,
-          'latest-timestamp': latestTs,
-          latestAfter: latestTs,
-          nextCursor: String(latestTs),
-        },
-        200,
-        CPA_MANAGEMENT_HEADERS
-      );
-    }),
-    http.delete(cpampUrl('/v0/management/logs'), ({ request }) => {
-      const denied = requireDemoAuth(request);
-      if (denied) return denied;
-      state.logLines = [];
-      return jsonOk({ status: 'ok' }, 200, CPA_MANAGEMENT_HEADERS);
-    }),
-    http.get(cpampUrl('/v0/management/request-error-logs'), ({ request }) => {
-      const denied = requireDemoAuth(request);
-      if (denied) return denied;
-      return jsonOk(
-        {
-          files: state.errorLogs.map(({ name, size, modified }) => ({ name, size, modified })),
-        },
-        200,
-        CPA_MANAGEMENT_HEADERS
-      );
-    }),
-    http.get(cpampUrl('/v0/management/request-error-logs/:filename'), ({ params, request }) => {
-      const denied = requireDemoAuth(request);
-      if (denied) return denied;
-      const filename = decodeURIComponent(String(params.filename ?? ''));
-      const found = state.errorLogs.find((f) => f.name === filename);
-      if (!found) {
-        return jsonError(404, 'not_found', `Error log ${filename} not found`);
+      if (url.pathname.endsWith('.svg')) {
+        const isDark = url.pathname.endsWith('-dark.svg');
+        const stroke = isDark ? '#7dd3fc' : '#4f46e5';
+        return textOk(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>`,
+          'image/svg+xml; charset=utf-8'
+        );
       }
-      return textOk(found.content, 'text/plain; charset=utf-8', 200, CPA_MANAGEMENT_HEADERS);
+      return textOk(DEMO_PLUGIN_SANDBOX_HTML, 'text/html; charset=utf-8');
     }),
-    http.get(cpampUrl('/v0/management/request-log-by-id/:id'), ({ params, request }) => {
-      const denied = requireDemoAuth(request);
-      if (denied) return denied;
-      const id = decodeURIComponent(String(params.id ?? ''));
-      const fallbackTraces = buildInitialErrorLogs(nowMs());
-      const found = state.errorLogs.find((f) => f.id === id) ?? fallbackTraces.find((f) => f.id === id);
-      const body =
-        found?.content ??
-        `=== CPAMP Synthetic Request Log (${id}) ===\nStatus: 200 OK\nNote: Synthetic demo request trace.`;
-      return textOk(body, 'text/plain; charset=utf-8', 200, CPA_MANAGEMENT_HEADERS);
-    }),
+
+    // Logs & Request Error Logs (v8 + v0 aliases)
+    ...[cpampUrl('/v8/management/observability/logs'), cpampUrl('/v0/management/logs')].map(
+      (endpoint) =>
+        http.get(endpoint, ({ request }) => {
+          const denied = requireDemoAuth(request);
+          if (denied) return denied;
+          const url = new URL(request.url);
+          const after = Number(url.searchParams.get('after') ?? '0');
+          const latestTs = Math.floor(nowMs() / 1000);
+          const lines = after >= latestTs ? [] : state.logLines;
+          return jsonOk(
+            {
+              lines,
+              'line-count': state.logLines.length,
+              'latest-timestamp': latestTs,
+              latestAfter: latestTs,
+              nextCursor: String(latestTs),
+            },
+            200,
+            CPA_MANAGEMENT_HEADERS
+          );
+        })
+    ),
+    ...[cpampUrl('/v8/management/observability/logs'), cpampUrl('/v0/management/logs')].map(
+      (endpoint) =>
+        http.delete(endpoint, ({ request }) => {
+          const denied = requireDemoAuth(request);
+          if (denied) return denied;
+          state.logLines = [];
+          return jsonOk({ status: 'ok' }, 200, CPA_MANAGEMENT_HEADERS);
+        })
+    ),
+    ...[
+      cpampUrl('/v8/management/observability/logs/errors'),
+      cpampUrl('/v0/management/request-error-logs'),
+    ].map((endpoint) =>
+      http.get(endpoint, ({ request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        return jsonOk(
+          {
+            files: state.errorLogs.map(({ name, size, modified }) => ({ name, size, modified })),
+          },
+          200,
+          CPA_MANAGEMENT_HEADERS
+        );
+      })
+    ),
+    ...[
+      cpampUrl('/v8/management/observability/logs/errors/:filename'),
+      cpampUrl('/v0/management/request-error-logs/:filename'),
+    ].map((endpoint) =>
+      http.get(endpoint, ({ params, request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        const filename = decodeURIComponent(String(params.filename ?? ''));
+        const found = state.errorLogs.find((f) => f.name === filename);
+        if (!found) {
+          return jsonError(404, 'not_found', `Error log ${filename} not found`);
+        }
+        return textOk(found.content, 'text/plain; charset=utf-8', 200, CPA_MANAGEMENT_HEADERS);
+      })
+    ),
+    ...[
+      cpampUrl('/v8/management/observability/logs/requests/:id'),
+      cpampUrl('/v0/management/request-log-by-id/:id'),
+    ].map((endpoint) =>
+      http.get(endpoint, ({ params, request }) => {
+        const denied = requireDemoAuth(request);
+        if (denied) return denied;
+        const id = decodeURIComponent(String(params.id ?? ''));
+        const fallbackTraces = buildInitialErrorLogs(nowMs());
+        const found =
+          state.errorLogs.find((f) => f.id === id) ?? fallbackTraces.find((f) => f.id === id);
+        const body =
+          found?.content ??
+          `=== CPAMP Synthetic Request Log (${id}) ===\nStatus: 200 OK\nNote: Synthetic demo request trace.`;
+        return textOk(body, 'text/plain; charset=utf-8', 200, CPA_MANAGEMENT_HEADERS);
+      })
+    ),
   ];
 }

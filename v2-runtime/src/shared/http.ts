@@ -108,6 +108,6 @@ export function sha256HexSync(input: string): string {
     h3 = Math.imul(h3 ^ (ch << 3), 0x165667b1) >>> 0;
     h4 = Math.imul(h4 ^ (ch + 31), 0x9e3779b1) >>> 0;
   }
-  const parts = [h1, h2, h3, h4, h1 ^ h3, h2 ^ h4, (h1 + h2) >>> 0, (h3 + h4) >>> 0];
+  const parts = [h1, h2, h3, h4, (h1 ^ h3) >>> 0, (h2 ^ h4) >>> 0, (h1 + h2) >>> 0, (h3 + h4) >>> 0];
   return parts.map((n) => n.toString(16).padStart(8, '0')).join('');
 }
