@@ -590,7 +590,7 @@ export const DEMO_PLUGIN_SANDBOX_HTML = `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Quota Guard Sandbox Demo</title>
+  <title>Quota Guard Plugin Demo</title>
   <style>
     :root { color-scheme: light dark; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
     body { margin: 0; padding: 20px; background: transparent; color: #0f172a; }
@@ -605,9 +605,9 @@ export const DEMO_PLUGIN_SANDBOX_HTML = `<!doctype html>
 </head>
 <body>
   <div class="card">
-    <span class="badge">Opaque-Origin CSP Sandbox Active</span>
+    <span class="badge">Plugin Host Bridge v1 Active</span>
     <h2>Quota Guard &amp; Budget Alert (v1.4.2)</h2>
-    <p>This plugin UI runs inside CPAMP v2's isolated single-origin iframe sandbox (<code>allow-scripts allow-forms</code>, no same-origin session access).</p>
+    <p>This plugin UI runs under CPAMP v2 same-origin plugin hosting, with API calls mediated through <code>Plugin Host Bridge v1</code> (no host credentials exposed to the plugin frame).</p>
     <table>
       <thead><tr><th>Credential</th><th>5h Window</th><th>7d Window</th><th>Guard State</th></tr></thead>
       <tbody>
@@ -934,7 +934,7 @@ function buildTargetReleaseInfo(version = '2.0.0') {
     schema_version: 2 as const,
     release: {
       version,
-      stage: 'ga',
+      stage: 'stable',
       source_commit: '359e9f501',
     },
     content: {
@@ -1297,12 +1297,7 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
       state.selfUpdate.updateCandidateDiscovered = true;
-      return jsonOk({
-        ...buildManagerUpdateStatus(),
-        state: 'update_available',
-        target: buildTargetReleaseInfo('2.0.0'),
-        upgrade_action: 'direct',
-      });
+      return jsonOk(buildManagerUpdateStatus());
     }),
     http.put(cpampUrl('/usage-service/updates/channel'), async ({ request }) => {
       const denied = requireDemoAuth(request);

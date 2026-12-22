@@ -35,7 +35,11 @@ export function normalizeControlRoute(
     return rootTarget;
   }
 
-  const { pathname, search, hash } = parsed;
+  if (!isSafeRelativeRoute(parsed.pathname)) {
+    return rootTarget;
+  }
+  const pathname = parsed.pathname.replace(/^\/+/, '/');
+  const { search, hash } = parsed;
   if (pathname === '/' || pathname === '/index.html') {
     return `${rootTarget}${search}${hash}`;
   }

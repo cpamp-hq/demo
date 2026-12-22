@@ -51,6 +51,23 @@ describe('v2 demo route normalization', () => {
     expect(normalizeControlRoute(input)).toBe(expected);
   });
 
+  it.each([
+    ['/a/..//evil.com', '/'],
+    ['/a/../\\evil.com', '/'],
+    ['/a/..///evil.com?next=1#top', '/'],
+    ['/monitoring', '/monitoring'],
+    ['/monitoring?range=7d#top', '/monitoring?range=7d#top'],
+  ])('safely normalizes %j with empty basePath to %j', (input, expected) => {
+    expect(normalizeControlRoute(input, '')).toBe(expected);
+  });
+
+  it.each([
+    ['/a/..//evil.com', '/v2/'],
+    ['/a/../\\evil.com', '/v2/'],
+  ])('rejects normalized protocol-relative route %j under /v2', (input, expected) => {
+    expect(normalizeControlRoute(input)).toBe(expected);
+  });
+
   it('consumes sessionStorage redirect and normalizes it onto /v2', () => {
     const storage = createMemoryStorage({
       [SESSION_REDIRECT_KEY]: '/monitoring?window=7d#errors',

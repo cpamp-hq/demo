@@ -128,6 +128,7 @@ describe('CPAMP v2 demo MSW handlers', () => {
     expect(index.status).toBe(200);
     const { channels } = await index.json();
     expect(channels.v1.version).toBe('1.14.14');
+    expect(channels.stable.release.stage).toBe('stable');
     const { docker, native } = channels.stable.distribution;
     expect(docker.images).toMatchObject([
       { name: 'seakee/cpamp', role: 'slim', tag: '2.0.0' },
@@ -142,7 +143,10 @@ describe('CPAMP v2 demo MSW handlers', () => {
       headers: AUTH_HEADERS,
     });
     expect(check.status).toBe(200);
-    expect((await check.json()).target.distribution).toEqual(channels.stable.distribution);
+    expect(await check.json()).toMatchObject({
+      current_version: '2.0.0',
+      state: 'up_to_date',
+    });
   });
 
   it.each(['/health', '/status', '/usage-service/info'])('reports CPAMP as the service at %s', async (path) => {
@@ -217,8 +221,9 @@ describe('CPAMP v2 demo MSW handlers', () => {
       method: 'POST',
       headers: AUTH_HEADERS,
     });
-    const checkedUpd = (await checkUpdRes.json()) as { state: string };
-    expect(checkedUpd.state).toBe('update_available');
+    const checkedUpd = (await checkUpdRes.json()) as { state: string; target?: unknown };
+    expect(checkedUpd.state).toBe('up_to_date');
+    expect(checkedUpd.target).toBeUndefined();
   });
 
   it('dispatches provider-specific quota payloads on /v0/management/api-call', async () => {

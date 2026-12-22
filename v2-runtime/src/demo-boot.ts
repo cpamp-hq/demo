@@ -83,21 +83,55 @@ function restoreDeepLinkFrom404(): void {
 
 function renderFallbackScreen(titleZh: string, titleEn: string, bodyZh: string, bodyEn: string): void {
   const root = document.getElementById('root') ?? document.body;
-  root.innerHTML = `
-    <main style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#0f172a;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif;">
-      <section style="max-width:540px;width:100%;padding:28px;border-radius:16px;background:#1e293b;border:1px solid rgba(148,163,184,0.28);box-shadow:0 20px 50px rgba(0,0,0,0.35);">
-        <div style="display:inline-flex;align-items:center;gap:8px;padding:4px 10px;border-radius:999px;background:rgba(56,189,248,0.16);color:#7dd3fc;font-size:12px;font-weight:600;margin-bottom:14px;">CPAMP v2 Demo</div>
-        <h1 style="margin:0 0 8px;font-size:20px;line-height:1.35;color:#f8fafc;">${titleZh}</h1>
-        <p style="margin:0 0 16px;font-size:13px;line-height:1.5;color:#94a3b8;">${titleEn}</p>
-        <p style="margin:0 0 10px;font-size:14px;line-height:1.65;color:#cbd5e1;">${bodyZh}</p>
-        <p style="margin:0 0 22px;font-size:13px;line-height:1.6;color:#94a3b8;">${bodyEn}</p>
-        <div style="display:flex;flex-wrap:wrap;gap:10px;">
-          <a href="/v1/" style="display:inline-flex;align-items:center;padding:9px 14px;border-radius:10px;background:#38bdf8;color:#082f49;font-weight:600;font-size:13px;text-decoration:none;">1.x 演示 / 1.x Demo</a>
-          <a href="https://cpamp-docs.seakee.dev/" style="display:inline-flex;align-items:center;padding:9px 14px;border-radius:10px;background:rgba(148,163,184,0.16);color:#f8fafc;font-weight:600;font-size:13px;text-decoration:none;">v2 文档 / v2 Docs</a>
-        </div>
-      </section>
-    </main>
-  `;
+
+  const main = document.createElement('main');
+  main.style.cssText =
+    "min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#0f172a;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif;";
+
+  const section = document.createElement('section');
+  section.style.cssText =
+    'max-width:540px;width:100%;padding:28px;border-radius:16px;background:#1e293b;border:1px solid rgba(148,163,184,0.28);box-shadow:0 20px 50px rgba(0,0,0,0.35);';
+
+  const badge = document.createElement('div');
+  badge.style.cssText =
+    'display:inline-flex;align-items:center;gap:8px;padding:4px 10px;border-radius:999px;background:rgba(56,189,248,0.16);color:#7dd3fc;font-size:12px;font-weight:600;margin-bottom:14px;';
+  badge.textContent = 'CPAMP v2 Demo';
+
+  const h1 = document.createElement('h1');
+  h1.style.cssText = 'margin:0 0 8px;font-size:20px;line-height:1.35;color:#f8fafc;';
+  h1.textContent = titleZh;
+
+  const titleEnEl = document.createElement('p');
+  titleEnEl.style.cssText = 'margin:0 0 16px;font-size:13px;line-height:1.5;color:#94a3b8;';
+  titleEnEl.textContent = titleEn;
+
+  const bodyZhEl = document.createElement('p');
+  bodyZhEl.style.cssText = 'margin:0 0 10px;font-size:14px;line-height:1.65;color:#cbd5e1;';
+  bodyZhEl.textContent = bodyZh;
+
+  const bodyEnEl = document.createElement('p');
+  bodyEnEl.style.cssText = 'margin:0 0 22px;font-size:13px;line-height:1.6;color:#94a3b8;';
+  bodyEnEl.textContent = bodyEn;
+
+  const actions = document.createElement('div');
+  actions.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;';
+
+  const v1Link = document.createElement('a');
+  v1Link.href = '/v1/';
+  v1Link.style.cssText =
+    'display:inline-flex;align-items:center;padding:9px 14px;border-radius:10px;background:#38bdf8;color:#082f49;font-weight:600;font-size:13px;text-decoration:none;';
+  v1Link.textContent = '1.x 演示 / 1.x Demo';
+
+  const docsLink = document.createElement('a');
+  docsLink.href = 'https://cpamp-docs.seakee.dev/';
+  docsLink.style.cssText =
+    'display:inline-flex;align-items:center;padding:9px 14px;border-radius:10px;background:rgba(148,163,184,0.16);color:#f8fafc;font-weight:600;font-size:13px;text-decoration:none;';
+  docsLink.textContent = 'v2 文档 / v2 Docs';
+
+  actions.append(v1Link, docsLink);
+  section.append(badge, h1, titleEnEl, bodyZhEl, bodyEnEl, actions);
+  main.append(section);
+  root.replaceChildren(main);
 }
 
 async function waitForServiceWorkerController(timeoutMs = 4000): Promise<boolean> {
