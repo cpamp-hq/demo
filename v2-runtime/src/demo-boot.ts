@@ -6,7 +6,8 @@ import {
 } from './auth-seed';
 import { mountDemoBadge } from './demo-badge';
 import { createAllDemoHandlers, resetAllDemoState } from './handlers';
-import { DEMO_PRODUCT_VERSION, DEMO_RUNTIME_ORIGIN_PATH } from './shared/types';
+import { resolveInitialControlRoute } from './route-normalize';
+import { DEMO_CONTROL_BASE_PATH, DEMO_PRODUCT_VERSION, DEMO_RUNTIME_ORIGIN_PATH } from './shared/types';
 
 interface DemoManifest {
   entry: string;
@@ -62,15 +63,21 @@ function readDemoManifest(): DemoManifest {
 }
 
 function restoreDeepLinkFrom404(): void {
+  let storage: Storage | null = null;
   try {
-    const saved = sessionStorage.getItem(SESSION_REDIRECT_KEY);
-    if (!saved) return;
-    sessionStorage.removeItem(SESSION_REDIRECT_KEY);
-    if (saved.startsWith('/') && !saved.startsWith('//')) {
-      window.history.replaceState(null, '', saved);
-    }
+    storage = window.sessionStorage;
   } catch {
-    // Ignore sessionStorage errors.
+    storage = null;
+  }
+  const current = `${window.location.pathname || '/'}${window.location.search || ''}${window.location.hash || ''}`;
+  const normalized = resolveInitialControlRoute({
+    location: window.location,
+    storage,
+    redirectKey: SESSION_REDIRECT_KEY,
+    basePath: DEMO_CONTROL_BASE_PATH,
+  });
+  if (normalized !== current) {
+    window.history.replaceState(null, '', normalized);
   }
 }
 
@@ -148,7 +155,8 @@ async function bootDemo(): Promise<void> {
       // Allow same-origin static assets & navigation documents to bypass cleanly.
       const isStaticAsset =
         url.origin === window.location.origin &&
-        (url.pathname.startsWith('/assets/') ||
+        (url.pathname === '/' ||
+          url.pathname.startsWith('/assets/') ||
           url.pathname === '/v1' ||
           url.pathname.startsWith('/v1/') ||
           url.pathname.startsWith('/v0/') ||

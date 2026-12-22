@@ -1,6 +1,6 @@
 # Provenance — CPAMP Live Demo (`v2 GA` root & `1.x Stable` legacy)
 
-This repository ships the CPAMP **v2 GA Full Web** console with the MSW runtime at the site root (`site/index.html` → `/`) and the frozen **1.x Stable** single-file demo at `site/v1/index.html` (`/v1/`). The legacy `/v2/*` prefix redirects to the v2 root (`/*`). No product build runs in CI; GitHub Actions uploads `site/` directly to GitHub Pages.
+This repository ships the CPAMP **v2 GA Full Web** console with the MSW runtime at the site root (`site/index.html` → `/`) and the frozen **1.x Stable** single-file demo at `site/v1/index.html` (`/v1/`). Root entry URLs (`/`, `/monitoring`, etc.) and `/v2/*` bookmarks boot the single root shell and normalize onto the `/v2` control prefix via `history.replaceState`. No product build runs in CI; GitHub Actions uploads `site/` directly to GitHub Pages.
 
 ## v2 GA Live Demo (`site/` root)
 
@@ -32,14 +32,14 @@ Packaging applies the current brand, project links, and Docker and native exampl
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
-| `site/index.html` | `4585` | `b7b1e2d9f25218453c4e7cc7b88c4c5ee125b65ba4898b78506ed2382e93177c` |
-| `site/demo-boot.js` | `736645` | `c89209809d5b6c8d39d1c564a8c0f56503b6757e4a82d0d565fb22c2ae40a87b` |
+| `site/index.html` | `4585` | `f00e08fe5943c878f3782c41cb13150d82002fc947d78a505ac3c52f14eac924` |
+| `site/demo-boot.js` | `738079` | `f3359f08c2acccaaa4c75c91bf03678312e7272b5547dba5efd9b72182abab3d` |
 | `site/mockServiceWorker.js` | `9666` | `26171599d94d5445297303f3a1f1cedec26835ea3d0057dcfa92ec520cb35cca` |
 | `site/assets/index-DgQbZMZ1.js` (packaged Full Web entry) | `2641650` | `6488c7a1a75c9586a1984254bf50bf412e24cc2bda8994aa5cd9e7dc3c57afc5` |
-| `site/404.html` | `1667` | `41d0b5bbe3d50e2b39f3deb5e2d14f3775420051ea9334c98706db83f36ef0b9` |
+| `site/404.html` | `1575` | `1ca2a38248d3e55a99fe5da69fc81ef65b291b29ef4ac61ad3e2102d8291ca05` |
 | `site/favicon.ico` | `4100` | `ff68e2e47fce4bdbdd2b418c93b09569ff0f2a862cba6905890adafea0e80a3d` |
 | `site/apple-touch-icon.png` | `10839` | `c338670e265f50f4478d13d3872929e4672e500710b7a4b9d1cc788ebb1013fa` |
-| `site/v2/index.html` (`/v2` → `/` redirect) | `764` | `3ca7b7ba5d9c6dc6eaf72f3090b25b26a7e77d10849e21402f237c0effeb9246` |
+| `site/v2/index.html` (`/v2/` → `/` shell handoff) | `1135` | `2e1aa0950163406c000601659a27a6d3b8a17fe8fbc4fbcf53d1ff9cf5013cc0` |
 | `site/v1.html` (`/v1` → `/v1/` redirect) | `777` | `0b5b8e8c75dac25c563bcb1bd8014f9e5b16ca6412766df95591d9f90a827a95` |
 
 ## 1.x Stable Live Demo (`site/v1/`)

@@ -8,26 +8,26 @@
     <link rel="canonical" href="https://cpamp-demo.seakee.dev/" />
     <script>
       (function () {
-        var pathname = window.location.pathname || '';
+        var pathname = window.location.pathname || '/';
         var search = window.location.search || '';
         var hash = window.location.hash || '';
-        var legacyV2 = pathname === '/v2' || pathname.indexOf('/v2/') === 0;
-        if (legacyV2) {
-          // v2 GA now lives at the origin root: /v2/* -> /*, preserving search and hash.
-          var rest = pathname === '/v2' ? '' : pathname.slice('/v2'.length);
-          window.location.replace((rest || '/') + search + hash);
-          return;
-        }
         if (pathname === '/v1' || pathname.indexOf('/v1/') === 0) {
           // The archived 1.x single-file demo is served from /v1/.
-          window.location.replace('/v1/' + (search || '') + hash);
+          window.location.replace('/v1/' + search + hash);
           return;
         }
-        // Unknown path: let the v2 demo runtime at / recover the SPA deep link.
+        // Recover v2 deep links (including /monitoring and /v2/*) via the single root shell.
+        var target = pathname + search + hash;
+        var stored = false;
         try {
-          window.sessionStorage.setItem('cpamp_v2_redirect', pathname + search + hash);
+          window.sessionStorage.setItem('cpamp_v2_redirect', target);
+          stored = window.sessionStorage.getItem('cpamp_v2_redirect') === target;
         } catch (_e) {}
-        window.location.replace('/' + search + hash);
+        if (stored) {
+          window.location.replace('/');
+        } else {
+          window.location.replace('/?__cpamp_v2_redirect=' + encodeURIComponent(target));
+        }
       })();
     </script>
   </head>

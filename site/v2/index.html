@@ -6,14 +6,24 @@
     <meta name="robots" content="noindex" />
     <title>Redirecting — CPAMP v2 Live Demo</title>
     <link rel="canonical" href="https://cpamp-demo.seakee.dev/" />
-    <meta http-equiv="refresh" content="0; url=/" />
     <script>
       (function () {
-        var search = window.location.search || '';
-        var hash = window.location.hash || '';
-        window.location.replace('/' + search + hash);
+        var target = '/v2/' + (window.location.search || '') + (window.location.hash || '');
+        var stored = false;
+        try {
+          window.sessionStorage.setItem('cpamp_v2_redirect', target);
+          stored = window.sessionStorage.getItem('cpamp_v2_redirect') === target;
+        } catch (_e) {}
+        if (stored) {
+          window.location.replace('/');
+        } else {
+          window.location.replace('/?__cpamp_v2_redirect=' + encodeURIComponent(target));
+        }
       })();
     </script>
+    <noscript>
+      <meta http-equiv="refresh" content="0; url=/" />
+    </noscript>
   </head>
   <body>
     <noscript>
