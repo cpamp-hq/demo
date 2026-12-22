@@ -127,22 +127,22 @@ describe('CPAMP v2 demo MSW handlers', () => {
     const index = await fetch('https://raw.githubusercontent.com/cpamp-hq/cpamp/update-channel/update-index.json');
     expect(index.status).toBe(200);
     const { channels } = await index.json();
-    expect(channels.stable.version).toBe('1.14.13');
-    const { docker, native } = channels.beta.distribution;
+    expect(channels.stable.version).toBe('1.14.14');
+    const { docker, native } = channels.rc.distribution;
     expect(docker.images).toMatchObject([
-      { name: 'seakee/cpamp', role: 'slim', tag: '2.0.0-beta.8' },
-      { name: 'seakee/cpamp', role: 'full', tag: '2.0.0-beta.8-full' },
-      { name: 'ghcr.io/cpamp-hq/cpamp', role: 'slim', tag: '2.0.0-beta.8' },
-      { name: 'ghcr.io/cpamp-hq/cpamp', role: 'full', tag: '2.0.0-beta.8-full' },
+      { name: 'seakee/cpamp', role: 'slim', tag: '2.0.0-rc.3' },
+      { name: 'seakee/cpamp', role: 'full', tag: '2.0.0-rc.3-full' },
+      { name: 'ghcr.io/cpamp-hq/cpamp', role: 'slim', tag: '2.0.0-rc.3' },
+      { name: 'ghcr.io/cpamp-hq/cpamp', role: 'full', tag: '2.0.0-rc.3-full' },
     ]);
-    expect(native.assets).toEqual(['cpamp-native-v2_2.0.0-beta.8_linux_amd64.tar.gz']);
+    expect(native.assets).toEqual(['cpamp-native-v2_2.0.0-rc.3_linux_amd64.tar.gz']);
 
     const check = await fetch(`${ORIGIN}/v2/api/v2/cpamp/usage-service/updates/check`, {
       method: 'POST',
       headers: AUTH_HEADERS,
     });
     expect(check.status).toBe(200);
-    expect((await check.json()).target.distribution).toEqual(channels.beta.distribution);
+    expect((await check.json()).target.distribution).toEqual(channels.rc.distribution);
   });
 
   it.each(['/health', '/status', '/usage-service/info'])('reports CPAMP as the service at %s', async (path) => {
@@ -179,6 +179,8 @@ describe('CPAMP v2 demo MSW handlers', () => {
       if (path.includes('/v8/management/')) {
         expect(res.headers.get('config-version')).toBe('8');
         expect(res.headers.get('x-cpa-version')).toBe('8.1.29');
+        expect(res.headers.get('x-cpa-commit')).toBe('8817fc8e7f');
+        expect(res.headers.get('x-cpa-build-date')).toBe('2026-12-22T08:00:00Z');
         expect(res.headers.get('x-cpa-support-plugin')).toBe('true');
       }
     }
@@ -346,5 +348,66 @@ describe('CPAMP v2 demo MSW handlers', () => {
     expect(toggleRes.status).toBe(200);
     const toggleBody = (await toggleRes.json()) as { enabled?: boolean };
     expect(toggleBody.enabled).toBe(false);
+  });
+
+  it('serves the CPAMP plugin store catalog and store-source status', async () => {
+    const storeRes = await fetch(`${ORIGIN}/v2/api/v2/cpamp/v8/management/plugins/store`, {
+      headers: AUTH_HEADERS,
+    });
+    expect(storeRes.status).toBe(200);
+    const store = (await storeRes.json()) as {
+      plugins_enabled: boolean;
+      source_errors: unknown[];
+      sources: Array<{ id: string; is_cpamp?: boolean }>;
+      plugins: Array<{
+        id: string;
+        source_id: string;
+        source_url: string;
+        is_cpamp?: boolean;
+        installed: boolean;
+        installed_version: string;
+        update_available: boolean;
+        cpamp_adaptation?: { tier: string; capabilities: string[] };
+      }>;
+    };
+    expect(store.plugins_enabled).toBe(true);
+    expect(store.source_errors).toEqual([]);
+    expect(store.sources.some((source) => source.id === 'cpamp' && source.is_cpamp === true)).toBe(
+      true
+    );
+    const officialNative = store.plugins.find((plugin) => plugin.source_id === 'cpamp');
+    expect(officialNative?.is_cpamp).toBe(true);
+    expect(officialNative?.source_url).toContain('cpamp-hq/plugins-store');
+    expect(officialNative?.cpamp_adaptation?.tier).toBe('native');
+    expect(officialNative?.cpamp_adaptation?.capabilities.length).toBeGreaterThan(0);
+    const quotaGuard = store.plugins.find((plugin) => plugin.id === 'demo-quota-guard');
+    expect(quotaGuard?.installed).toBe(true);
+    expect(quotaGuard?.installed_version).toBe('1.4.2');
+    expect(quotaGuard?.update_available).toBe(true);
+
+    const sourceRes = await fetch(`${ORIGIN}/v2/api/v2/plugins/store-source`, {
+      headers: AUTH_HEADERS,
+    });
+    expect(sourceRes.status).toBe(200);
+    expect(await sourceRes.json()).toMatchObject({
+      mode: 'managed',
+      managed: true,
+      editable: true,
+      configured: true,
+      source_name: 'CPAMP Plugins Store',
+    });
+
+    const disableRes = await fetch(`${ORIGIN}/v2/api/v2/plugins/store-source`, {
+      method: 'PUT',
+      headers: AUTH_HEADERS,
+      body: JSON.stringify({ enabled: false }),
+    });
+    expect(disableRes.status).toBe(200);
+    expect(await disableRes.json()).toMatchObject({
+      mode: 'managed',
+      managed: true,
+      editable: true,
+      configured: false,
+    });
   });
 });

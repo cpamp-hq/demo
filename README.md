@@ -5,7 +5,7 @@ Live site: **<https://cpamp-demo.seakee.dev/>**
 This repository hosts the public online demo for [CPAMP](https://github.com/cpamp-hq/cpamp) on GitHub Pages.
 
 - **Current root (`/`)**: **1.x Stable** demo built from the immutable product tag `v1.14.10` (`a67ed8834a914ab24c36d2490fa6bb6d4166724c`), with CPAMP branding and current project links applied at packaging time. Operational examples retain the 1.x Stable commands and image.
-- **v2 Beta (`/v2/`)**: **v2 Full Web** console rendered via a local MSW Service Worker (`scope: /v2/`) with dynamic date-shifted synthetic fixtures and in-memory stateful interactions. Packaging applies CPAMP branding and v2 artifact coordinates to the bundled console without modifying the product source.
+- **v2 Release Candidate (`/v2/`)**: **v2 Full Web** console rendered via a local MSW Service Worker (`scope: /v2/`) with dynamic date-shifted synthetic fixtures and in-memory stateful interactions. Packaging applies CPAMP branding and v2 artifact coordinates to the bundled console without modifying the product source.
 - All data displayed in the demo is synthetic/fictional. The demo is not a deployment or runtime mode and never connects to, manages, or monitors a real CPA instance.
 - No external fonts, CDN scripts, or analytics SDKs are loaded.
 
@@ -18,7 +18,7 @@ This repository hosts the public online demo for [CPAMP](https://github.com/cpam
 - Usage & Cost Analytics: <https://cpamp-demo.seakee.dev/#/demo/usage-analytics>
 - Unified Accounts & Quota: <https://cpamp-demo.seakee.dev/#/demo/accounts>
 
-### v2 Beta (`/v2/`)
+### v2 Release Candidate (`/v2/`)
 
 - Dashboard: <https://cpamp-demo.seakee.dev/v2/>
 - Request Monitoring: <https://cpamp-demo.seakee.dev/v2/monitoring>
@@ -59,8 +59,8 @@ With a local checkout of `cpamp-hq/cpamp` (defaults to `../cpamp` unless `CPAMP_
 # 1.x Stable (pinned)
 ./scripts/build-v1.sh v1.14.10 /path/to/cpamp
 
-# v2 Beta (from a pinned commit or release tag, e.g. v2.0.0-beta.1)
-./scripts/build-v2.sh v2.0.0-beta.1 /path/to/cpamp
+# v2 Release Candidate (from a pinned commit or release tag, e.g. v2.0.0-rc.2)
+./scripts/build-v2.sh v2.0.0-rc.2 /path/to/cpamp
 ```
 
 See [`PROVENANCE.md`](PROVENANCE.md) for recorded build environment details and SHA-256 checksums.

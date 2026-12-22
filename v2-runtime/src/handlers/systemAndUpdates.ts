@@ -14,15 +14,15 @@ import { DEMO_CPA_VERSION, DEMO_PRODUCT_VERSION } from '../shared/types';
 
 export const CPA_MANAGEMENT_HEADERS = {
   'x-cpa-version': DEMO_CPA_VERSION,
-  'x-cpa-commit': '62616c1cbd',
-  'x-cpa-build-date': '2026-12-17T08:00:00Z',
+  'x-cpa-commit': '8817fc8e7f',
+  'x-cpa-build-date': '2026-12-22T08:00:00Z',
   'x-cpa-support-plugin': 'true',
   'config-version': '8',
 };
 
 const PINNED_CPA_ARTIFACT_ID = `sha256:${sha256HexSync('cpa-v8.1.29-linux-amd64')}`;
 const TARGET_CPA_ARTIFACT_ID = `sha256:${sha256HexSync('cpa-v8.1.30-linux-amd64')}`;
-const SLOT_B_SHA256 = sha256HexSync('cpamp-slot-2.0.0-beta.8-linux-amd64');
+const SLOT_B_SHA256 = sha256HexSync('cpamp-slot-2.0.0-rc.3-linux-amd64');
 const ACME_CLOUD_SHA256 = sha256HexSync('acme-cloud-plugin-v2.1.0-linux-amd64');
 
 interface DemoPluginEntry {
@@ -309,9 +309,9 @@ function createInitialSystemState(): SystemDemoState {
       {
         cooldownId: 101,
         updatedAtMs: now - 12 * 60_000,
-        authFileName: 'codex-team-demo-02.json',
+        authFileName: 'openai-gateway-eu.json',
         authIndex: 'auth_idx_codex_02',
-        accountSnapshot: 'demo-codex-02@example.invalid',
+        accountSnapshot: 'ops-openai-eu@example.invalid',
         provider: 'codex',
         owner: 'quota-cooldown-worker',
         reasonCode: 'codex_five_hour_exhausted',
@@ -337,7 +337,7 @@ function createInitialSystemState(): SystemDemoState {
       },
     ],
     selfUpdate: {
-      channelPreference: 'beta',
+      channelPreference: 'rc',
       updateCandidateDiscovered: false,
       activeSlot: 'slot-a',
       runningVersion: DEMO_PRODUCT_VERSION,
@@ -391,8 +391,8 @@ function createInitialSystemState(): SystemDemoState {
         metadata: {
           name: 'Acme Cloud Provider',
           version: '2.1.0',
-          author: 'acme-cloud-demo',
-          github_repository: 'https://github.com/acme-cloud-demo/cpa-plugin-acme-cloud',
+          author: 'acme-cloud-labs',
+          github_repository: 'https://github.com/acme-cloud-labs/cpa-plugin-acme-cloud',
           logo: '/v0/resource/plugins/acme-cloud/icon.svg',
           credential_provider: 'acme-cloud',
           config_fields: [
@@ -513,9 +513,9 @@ function buildInitialLogLines(now: number): string[] {
     [29, 'INFO', 'gateway: POST /v1/messages model=claude-sonnet-4-5 status=200 latency=1420ms cred=auth_idx_claude_01'],
     [25, 'INFO', 'gateway: POST /v1/responses model=gpt-5.3-codex status=200 latency=1890ms cred=auth_idx_codex_01'],
     [18, 'WARN', 'gateway: POST /v1/responses model=gpt-5.3-codex status=429 code=usage_limit_reached cred=auth_idx_codex_02'],
-    [18, 'INFO', 'quota-cooldown: placed codex-team-demo-02.json into 5h window cooldown (recover_in=94m)'],
+    [18, 'INFO', 'quota-cooldown: placed openai-gateway-eu.json into 5h window cooldown (recover_in=94m)'],
     [14, 'INFO', 'gateway: rerouted request req_demo_9912a to fallback credential auth_idx_codex_01 -> 200 OK'],
-    [7, 'WARN', 'auth-issue-queue: candidate #1001 recorded for kimi-demo-01.json (401 invalid_token, auto-disabled)'],
+    [7, 'WARN', 'auth-issue-queue: candidate #1001 recorded for kimi-staging-01.json (401 invalid_token, auto-disabled)'],
     [4, 'INFO', 'model-prices: catalog price table verified (14 models, 2 manual overrides)'],
     [2, 'INFO', 'gateway: POST /v1/messages model=claude-opus-4-1 status=200 cache_read=14200 latency=2310ms'],
     [1, 'DEBUG', 'sqlite-checkpoint: PASSIVE wal frames=24 checkpointed=24 duration=2ms'],
@@ -539,7 +539,7 @@ function buildInitialErrorLogs(now: number) {
         'Request-ID: req_err_codex_429',
         'Endpoint: POST /v1/responses',
         'Model: gpt-5.3-codex',
-        'Credential: codex-team-demo-02.json (auth_idx_codex_02)',
+        'Credential: openai-gateway-eu.json (auth_idx_codex_02)',
         'Upstream-Status: 429 Too Many Requests',
         'Response-Headers:',
         '  x-codex-primary-used-percent: 100',
@@ -558,7 +558,7 @@ function buildInitialErrorLogs(now: number) {
         'Request-ID: req_err_kimi_401',
         'Endpoint: POST /v1/chat/completions',
         'Model: kimi-k2-thinking',
-        'Credential: kimi-demo-01.json (auth_idx_kimi_01)',
+        'Credential: kimi-staging-01.json (auth_idx_kimi_01)',
         'Upstream-Status: 401 Unauthorized',
         'Error-Body:',
         '  {"error":{"code":"invalid_authentication","message":"Synthetic OAuth refresh token expired; credential queued in Account Actions."}}',
@@ -574,10 +574,10 @@ function buildInitialErrorLogs(now: number) {
         'Request-ID: req_err_claude_529',
         'Endpoint: POST /v1/messages',
         'Model: claude-opus-4-1',
-        'Credential: claude-pro-demo-01.json (auth_idx_claude_01)',
+        'Credential: anthropic-prod-us.json (auth_idx_claude_01)',
         'Upstream-Status: 529 Overloaded',
         'Error-Body:',
-        '  {"type":"error","error":{"type":"overloaded_error","message":"Synthetic upstream transient overload; automatic retry succeeded on Claude Team #2."}}',
+        '  {"type":"error","error":{"type":"overloaded_error","message":"Synthetic upstream transient overload; automatic retry succeeded on Anthropic Staging EU."}}',
       ].join('\n'),
     },
   ].map((item) => ({
@@ -611,9 +611,9 @@ export const DEMO_PLUGIN_SANDBOX_HTML = `<!doctype html>
     <table>
       <thead><tr><th>Credential</th><th>5h Window</th><th>7d Window</th><th>Guard State</th></tr></thead>
       <tbody>
-        <tr><td>Claude Pro #1</td><td>42%</td><td>38%</td><td>Healthy</td></tr>
-        <tr><td>Codex Plus #1</td><td>61%</td><td>54%</td><td>Healthy</td></tr>
-        <tr><td>Codex Team #2</td><td>100%</td><td>79%</td><td>Cooldown Rerouted</td></tr>
+        <tr><td>Anthropic Prod US</td><td>42%</td><td>38%</td><td>Healthy</td></tr>
+        <tr><td>OpenAI Gateway US</td><td>61%</td><td>54%</td><td>Healthy</td></tr>
+        <tr><td>OpenAI Gateway EU</td><td>100%</td><td>79%</td><td>Cooldown Rerouted</td></tr>
       </tbody>
     </table>
   </div>
@@ -658,7 +658,7 @@ const ACME_CLOUD_EXTENSION_MANIFEST = {
         region: 'Global',
         supportsCallback: false,
         description: {
-          en: 'Authorize a synthetic Acme Cloud seat via OAuth 2.0 device verification code.',
+          en: 'Authorize a synthetic Acme Cloud account via OAuth 2.0 device verification code.',
           'zh-CN': '通过 OAuth 2.0 设备验证码授权合成 Acme Cloud 演示账号。',
         },
       },
@@ -679,66 +679,245 @@ const ACME_CLOUD_EXTENSION_MANIFEST = {
   ],
 } as const;
 
+const CPAMP_STORE_SOURCE_URL =
+  'https://raw.githubusercontent.com/cpamp-hq/plugins-store/main/registry.json';
+const CPA_OFFICIAL_STORE_SOURCE_URL = 'https://github.com/router-for-me/plugins';
+const COMMUNITY_STORE_SOURCE_URL = 'https://plugins.example.invalid/registry.json';
+
 const STORE_CATALOG = [
   {
-    id: 'acme-cloud',
-    name: 'Acme Cloud Provider',
-    version: '2.1.0',
-    author: 'acme-cloud-demo',
+    store_id: 'cpamp/cpamp-gateway-audit',
+    source_id: 'cpamp',
+    source_name: 'CPAMP Plugins Store',
+    source_url: CPAMP_STORE_SOURCE_URL,
+    is_cpamp: true,
+    is_cpamp_repository: true,
+    id: 'cpamp-gateway-audit',
+    name: 'Gateway Audit Trail',
+    version: '1.3.0',
+    author: 'cpamp-hq',
     description:
-      'Synthetic third-party cloud provider plugin demonstrating manifest v1 OAuth device flow, quota polling, and account drawer tabs.',
-    repository: 'https://github.com/acme-cloud-demo/cpa-plugin-acme-cloud',
-    source_id: 'community',
-    source_name: 'community-registry',
-    logo: '/v0/resource/plugins/acme-cloud/icon.svg',
-    platforms: [{ goos: 'linux', goarch: 'amd64' }],
-    available_versions: ['2.1.0', '2.0.4'],
+      'Adds redacted request-audit export, host-bridge hooks, and an account-detail audit drawer tab.',
+    repository: 'https://github.com/cpamp-hq/cpamp-plugin-gateway-audit',
+    install_type: 'github-release',
+    auth_required: false,
+    auth_configured: false,
+    logo: '',
+    homepage: 'https://cpamp.seakee.dev/',
+    license: 'MIT',
+    tags: ['audit', 'observability', 'native-ui', 'host-bridge'],
+    platforms: [
+      { goos: 'linux', goarch: 'amd64' },
+      { goos: 'linux', goarch: 'arm64' },
+      { goos: 'darwin', goarch: 'arm64' },
+    ],
+    available_versions: ['1.3.0', '1.2.1'],
+    cpamp_adaptation: {
+      tier: 'native',
+      capabilities: ['native-kit', 'host-bridge-v1', 'drawer-tabs', 'oauth-grid'],
+      verified_version: '1.3.0',
+      min_cpamp_version: '2.0.0-rc.2',
+      min_cpa_version: '8.1.29',
+      verified_at: '2026-12-21',
+      notes: 'Verified against CPAMP v2 Release Candidate with CPA v8.1.29.',
+    },
   },
   {
+    store_id: 'cpamp/cpamp-cost-guardrails',
+    source_id: 'cpamp',
+    source_name: 'CPAMP Plugins Store',
+    source_url: CPAMP_STORE_SOURCE_URL,
+    is_cpamp: true,
+    is_cpamp_repository: true,
+    id: 'cpamp-cost-guardrails',
+    name: 'Cost Guardrails',
+    version: '0.8.2',
+    author: 'cpamp-hq',
+    description:
+      'Applies per-workspace token and spend thresholds with proactive routing fallbacks and alert hooks.',
+    repository: 'https://github.com/cpamp-hq/cpamp-plugin-cost-guardrails',
+    install_type: 'github-release',
+    auth_required: false,
+    auth_configured: false,
+    logo: '',
+    homepage: 'https://cpamp.seakee.dev/',
+    license: 'MIT',
+    tags: ['cost', 'budget', 'routing'],
+    platforms: [
+      { goos: 'linux', goarch: 'amd64' },
+      { goos: 'linux', goarch: 'arm64' },
+    ],
+    available_versions: ['0.8.2', '0.8.0'],
+    cpamp_adaptation: {
+      tier: 'compatible',
+      capabilities: ['drawer-tabs'],
+      verified_version: '0.8.2',
+      min_cpamp_version: '2.0.0-rc.1',
+      min_cpa_version: '8.1.29',
+      verified_at: '2026-12-18',
+    },
+  },
+  {
+    store_id: 'cpamp/cpamp-retention-planner',
+    source_id: 'cpamp',
+    source_name: 'CPAMP Plugins Store',
+    source_url: CPAMP_STORE_SOURCE_URL,
+    is_cpamp: true,
+    is_cpamp_repository: false,
+    id: 'cpamp-retention-planner',
+    name: 'Retention Planner',
+    version: '0.6.1',
+    author: 'ops-community',
+    description:
+      'Schedules SQLite archive and compaction windows with workspace-level retention previews.',
+    repository: 'https://github.com/ops-community/cpamp-plugin-retention-planner',
+    install_type: 'github-release',
+    auth_required: false,
+    auth_configured: false,
+    logo: '',
+    homepage: 'https://github.com/ops-community/cpamp-plugin-retention-planner',
+    license: 'Apache-2.0',
+    tags: ['retention', 'archive', 'sqlite'],
+    platforms: [
+      { goos: 'linux', goarch: 'amd64' },
+      { goos: 'linux', goarch: 'arm64' },
+    ],
+    available_versions: ['0.6.1', '0.5.4'],
+    cpamp_adaptation: {
+      tier: 'compatible',
+      capabilities: [],
+      verified_version: '0.6.1',
+      min_cpamp_version: '2.0.0-rc.1',
+      min_cpa_version: '8.1.29',
+      verified_at: '2026-12-17',
+    },
+  },
+  {
+    store_id: 'official/demo-quota-guard',
+    source_id: 'official',
+    source_name: 'official',
+    source_url: CPA_OFFICIAL_STORE_SOURCE_URL,
+    is_cpamp: false,
+    is_cpamp_repository: false,
     id: 'demo-quota-guard',
     name: 'Quota Guard & Budget Alert',
-    version: '1.4.2',
+    version: '1.4.3',
     author: 'router-for-me',
     description: 'Proactively reroutes traffic when 5h/7d credential windows cross warning thresholds.',
     repository: 'https://github.com/router-for-me/cpa-plugin-quota-guard',
-    source_id: 'official',
-    source_name: 'official',
-    platforms: [{ goos: 'linux', goarch: 'amd64' }],
-    available_versions: ['1.4.2', '1.4.0'],
+    install_type: 'github-release',
+    auth_required: false,
+    auth_configured: false,
+    logo: '',
+    homepage: 'https://github.com/router-for-me/cpa-plugin-quota-guard',
+    license: 'MIT',
+    tags: ['quota', 'budget', 'routing'],
+    platforms: [
+      { goos: 'linux', goarch: 'amd64' },
+      { goos: 'linux', goarch: 'arm64' },
+    ],
+    available_versions: ['1.4.3', '1.4.2', '1.4.0'],
   },
   {
+    store_id: 'official/demo-prompt-audit',
+    source_id: 'official',
+    source_name: 'official',
+    source_url: CPA_OFFICIAL_STORE_SOURCE_URL,
+    is_cpamp: false,
+    is_cpamp_repository: false,
     id: 'demo-prompt-audit',
     name: 'Redacted Header & Latency Inspector',
     version: '0.9.1',
     author: 'router-for-me',
     description: 'Captures privacy-safe upstream TTFT and cache-hit diagnostics per provider family.',
     repository: 'https://github.com/router-for-me/cpa-plugin-latency-inspector',
-    source_id: 'official',
-    source_name: 'official',
-    platforms: [{ goos: 'linux', goarch: 'amd64' }],
+    install_type: 'github-release',
+    auth_required: false,
+    auth_configured: false,
+    logo: '',
+    homepage: 'https://github.com/router-for-me/cpa-plugin-latency-inspector',
+    license: 'MIT',
+    tags: ['latency', 'diagnostics', 'cache'],
+    platforms: [
+      { goos: 'linux', goarch: 'amd64' },
+      { goos: 'linux', goarch: 'arm64' },
+    ],
     available_versions: ['0.9.1'],
   },
   {
+    store_id: 'official/demo-semantic-router',
+    source_id: 'official',
+    source_name: 'official',
+    source_url: CPA_OFFICIAL_STORE_SOURCE_URL,
+    is_cpamp: false,
+    is_cpamp_repository: false,
     id: 'demo-semantic-router',
     name: 'Complexity-Aware Model Router',
     version: '1.1.0',
     author: 'router-for-me',
     description: 'Routes lightweight classification turns to Flash/Haiku while preserving flagship reasoning models.',
     repository: 'https://github.com/router-for-me/cpa-plugin-semantic-router',
-    source_id: 'official',
-    source_name: 'official',
-    platforms: [{ goos: 'linux', goarch: 'amd64' }],
+    install_type: 'github-release',
+    auth_required: false,
+    auth_configured: false,
+    logo: '',
+    homepage: 'https://github.com/router-for-me/cpa-plugin-semantic-router',
+    license: 'MIT',
+    tags: ['routing', 'classification', 'models'],
+    platforms: [
+      { goos: 'linux', goarch: 'amd64' },
+      { goos: 'linux', goarch: 'arm64' },
+    ],
     available_versions: ['1.1.0', '1.0.3'],
   },
   {
+    store_id: 'community/acme-cloud',
+    source_id: 'community',
+    source_name: 'community-registry',
+    source_url: COMMUNITY_STORE_SOURCE_URL,
+    is_cpamp: false,
+    is_cpamp_repository: false,
+    id: 'acme-cloud',
+    name: 'Acme Cloud Provider',
+    version: '2.1.0',
+    author: 'acme-cloud-labs',
+    description:
+      'Synthetic third-party cloud provider plugin demonstrating manifest v1 OAuth device flow, quota polling, and account drawer tabs.',
+    repository: 'https://github.com/acme-cloud-labs/cpa-plugin-acme-cloud',
+    install_type: 'github-release',
+    auth_required: false,
+    auth_configured: false,
+    logo: '/v0/resource/plugins/acme-cloud/icon.svg',
+    homepage: 'https://acme-cloud.example.invalid/',
+    license: 'Apache-2.0',
+    tags: ['provider', 'oauth', 'quota', 'drawer-tab'],
+    platforms: [
+      { goos: 'linux', goarch: 'amd64' },
+      { goos: 'linux', goarch: 'arm64' },
+    ],
+    available_versions: ['2.1.0', '2.0.4'],
+  },
+  {
+    store_id: 'community/community-webhook-relay',
+    source_id: 'community',
+    source_name: 'community-registry',
+    source_url: COMMUNITY_STORE_SOURCE_URL,
+    is_cpamp: false,
+    is_cpamp_repository: false,
     id: 'community-webhook-relay',
     name: 'Ops Webhook Notifier (Community)',
     version: '0.4.0',
-    author: 'acme-ops-demo',
-    description: 'Sends synthetic alert payloads on credential exhaustion (demonstrates third-party install confirmation gate).',
-    repository: 'https://github.com/acme-ops-demo/cpa-plugin-webhook-relay',
-    source_id: 'community',
-    source_name: 'community-registry',
+    author: 'acme-ops-labs',
+    description:
+      'Sends synthetic alert payloads on credential exhaustion (demonstrates third-party install confirmation gate).',
+    repository: 'https://github.com/acme-ops-labs/cpa-plugin-webhook-relay',
+    install_type: 'github-release',
+    auth_required: false,
+    auth_configured: false,
+    logo: '',
+    homepage: 'https://github.com/acme-ops-labs/cpa-plugin-webhook-relay',
+    license: 'MIT',
+    tags: ['webhook', 'alerts', 'community'],
     platforms: [{ goos: 'linux', goarch: 'amd64' }],
     available_versions: ['0.4.0'],
   },
@@ -750,18 +929,18 @@ export function resetSystemAndUpdatesState(): void {
   state = createInitialSystemState();
 }
 
-function buildTargetReleaseInfo(version = '2.0.0-beta.8') {
+function buildTargetReleaseInfo(version = '2.0.0-rc.3') {
   return {
     schema_version: 2 as const,
     release: {
       version,
-      stage: 'beta',
-      source_commit: '62616c1cbd',
+      stage: 'rc',
+      source_commit: '8817fc8e7f',
     },
     content: {
       summary: {
-        'zh-CN': 'v2.0.0-beta.8 合成演示候选版本：强化插件清单安全边界与 v8 配置热重载。',
-        en: 'Synthetic v2.0.0-beta.8 demo candidate: hardened plugin manifest boundaries and v8 hot reload.',
+        'zh-CN': 'v2.0.0-rc.3 合成演示候选版本：强化插件清单安全边界与 v8 配置热重载。',
+        en: 'Synthetic v2.0.0-rc.3 demo candidate: hardened plugin manifest boundaries and v8 hot reload.',
       },
       notes: {
         'zh-CN': '- 增强插件账户详情抽屉原生样式桥接\n- 优化 ConfigV8 增量同步与回滚提示',
@@ -771,7 +950,7 @@ function buildTargetReleaseInfo(version = '2.0.0-beta.8') {
     update: {
       breaking: false,
       migration_required: false,
-      minimum_direct_upgrade_version: '2.0.0-beta.2',
+      minimum_direct_upgrade_version: '2.0.0-rc.1',
       upgrade_guide_url: 'https://cpamp-docs.seakee.dev/next/',
     },
     distribution: {
@@ -819,19 +998,19 @@ function buildTargetReleaseInfo(version = '2.0.0-beta.8') {
 
 function buildManagerUpdateStatus() {
   const su = state.selfUpdate;
-  const targetVer = '2.0.0-beta.8';
+  const targetVer = '2.0.0-rc.3';
   const hasUpdate =
     su.updateCandidateDiscovered &&
     su.runningVersion !== targetVer &&
     su.channelPreference !== 'stable';
   return {
     current_version: su.runningVersion,
-    source_commit: '62616c1cbd',
+    source_commit: '8817fc8e7f',
     deployment_variant: 'docker-full' as const,
     base_image_version: DEMO_PRODUCT_VERSION,
     active_slot: su.activeSlot,
     channel_preference: su.channelPreference,
-    channel: su.channelPreference === 'auto' ? 'beta' : su.channelPreference,
+    channel: su.channelPreference === 'auto' ? 'rc' : su.channelPreference,
     automatic: false,
     state: hasUpdate
       ? ('update_available' as const)
@@ -907,8 +1086,8 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
           schema_version: 2,
           generated_at: minutesAgoIso(10),
           channels: {
-            stable: { version: '1.14.13' },
-            beta: buildTargetReleaseInfo('2.0.0-beta.8'),
+            stable: { version: '1.14.14' },
+            rc: buildTargetReleaseInfo('2.0.0-rc.3'),
           },
         })
     ),
@@ -1135,7 +1314,7 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
       const body = await readJsonBody<{ version?: string; target_version?: string }>(request);
-      const targetVersion = body.version || body.target_version || '2.0.0-beta.8';
+      const targetVersion = body.version || body.target_version || '2.0.0-rc.3';
       state.selfUpdate.prepareOp = {
         id: `slot_prep_${Date.now()}`,
         target_version: targetVersion,
@@ -1153,7 +1332,7 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
       const targetVersion =
-        new URL(request.url).searchParams.get('version') || '2.0.0-beta.8';
+        new URL(request.url).searchParams.get('version') || '2.0.0-rc.3';
       state.selfUpdate.prepareOp = {
         id: `slot_upload_${Date.now()}`,
         target_version: targetVersion,
@@ -1171,7 +1350,7 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
       const body = await readJsonBody<{ version?: string; target_version?: string }>(request);
-      const targetVersion = body.version || body.target_version || '2.0.0-beta.8';
+      const targetVersion = body.version || body.target_version || '2.0.0-rc.3';
       const prevVersion = state.selfUpdate.runningVersion;
       state.selfUpdate.runningVersion = targetVersion;
       state.selfUpdate.activeSlot = state.selfUpdate.activeSlot === 'slot-a' ? 'slot-b' : 'slot-a';
@@ -1432,9 +1611,9 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
         return jsonOk(
           {
             subscription: {
-              plan: isSecond ? 'pro' : 'team',
-              tierName: isSecond ? 'Acme Pro Sandbox' : 'Acme Team Enterprise',
-              tierId: isSecond ? 'acme_pro_v2' : 'acme_team_v2',
+              plan: isSecond ? 'standard' : 'enterprise',
+              tierName: isSecond ? 'Acme Standard Sandbox' : 'Acme Enterprise Cloud',
+              tierId: isSecond ? 'acme_standard_v2' : 'acme_enterprise_v2',
             },
             summary: [
               {
@@ -1454,7 +1633,7 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
             groups: [
               {
                 id: 'acme_models',
-                displayName: 'Acme Flagship Pool',
+                displayName: 'Acme Flagship Models',
                 buckets: [
                   {
                     id: 'five_hour',
@@ -1465,10 +1644,10 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
                   },
                   {
                     id: 'weekly',
-                    window: '7d Monthly Pool',
+                    window: '7d Monthly Quota',
                     remainingFraction: isSecond ? 0.56 : 0.91,
                     resetTime: new Date(now + 4 * 86_400_000).toISOString(),
-                    description: 'Weekly compute pool allocation',
+                    description: 'Weekly compute allocation',
                   },
                 ],
               },
@@ -1609,25 +1788,40 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
         http.get(endpoint, ({ request }) => {
           const denied = requireDemoAuth(request);
           if (denied) return denied;
-          const installedIds = new Set(state.plugins.map((p) => p.id));
           return jsonOk(
             {
               plugins_enabled: true,
+              plugins_dir: '/data/cpa/plugins',
               sources: [
-                { id: 'official', name: 'official', url: 'https://github.com/router-for-me/plugins' },
+                {
+                  id: 'cpamp',
+                  name: 'CPAMP Plugins Store',
+                  url: CPAMP_STORE_SOURCE_URL,
+                  is_cpamp: true,
+                },
+                { id: 'official', name: 'official', url: CPA_OFFICIAL_STORE_SOURCE_URL },
                 {
                   id: 'community',
                   name: 'community-registry',
-                  url: 'https://plugins.example.invalid',
+                  url: COMMUNITY_STORE_SOURCE_URL,
                 },
               ],
-              errors: [],
+              source_errors: [],
               plugins: STORE_CATALOG.map((entry) => {
                 const installed = state.plugins.find((p) => p.id === entry.id);
+                const installedVersion = installed?.metadata.version ?? '';
+                const updateAvailable =
+                  Boolean(installed) && Boolean(installedVersion) && installedVersion !== entry.version;
                 return {
                   ...entry,
-                  installed: installedIds.has(entry.id),
-                  installed_version: installed?.metadata.version ?? '',
+                  installed: Boolean(installed),
+                  installed_version: installedVersion,
+                  path: installed ? `/data/cpa/plugins/${installed.id}.so` : '',
+                  configured: Boolean(installed),
+                  registered: installed?.enabled ?? false,
+                  enabled: installed?.enabled ?? false,
+                  effective_enabled: installed?.enabled ?? false,
+                  update_available: updateAvailable,
                 };
               }),
             },
@@ -1675,10 +1869,15 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
         }
         return jsonOk(
           {
-            status: 'ok',
+            status: 'installed',
+            source_id: catalogItem.source_id,
+            source_name: catalogItem.source_name,
+            source_url: catalogItem.source_url,
             id: catalogItem.id,
             version,
-            installed: true,
+            install_type: catalogItem.install_type,
+            path: `/data/cpa/plugins/${catalogItem.id}.so`,
+            plugins_enabled: true,
             restart_required: false,
           },
           200,

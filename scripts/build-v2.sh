@@ -13,7 +13,7 @@ Options:
 
 Examples:
   $0 main
-  $0 v2.0.0-beta.1 /path/to/cpamp
+  $0 v2.0.0-rc.2 /path/to/cpamp
   $0 --reuse-fullweb-dist /path/to/cpamp/apps/web/dist/fullweb HEAD
 EOF
 }

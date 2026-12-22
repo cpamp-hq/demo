@@ -123,7 +123,7 @@ export function mountDemoBadge(callbacks: DemoBadgeCallbacks): void {
   const root = document.createElement('div');
   root.id = 'cpamp-v2-demo-badge';
   root.setAttribute('role', 'region');
-  root.setAttribute('aria-label', 'CPAMP v2 Beta Demo Controls');
+  root.setAttribute('aria-label', 'CPAMP v2 Release Candidate Demo Controls');
 
   const dot = document.createElement('span');
   dot.className = 'cpamp-demo-dot';
@@ -155,7 +155,7 @@ export function mountDemoBadge(callbacks: DemoBadgeCallbacks): void {
 
   const syncUi = () => {
     const zh = detectIsZh();
-    label.textContent = zh ? 'v2 Beta 演示' : 'v2 Beta Demo';
+    label.textContent = zh ? 'v2 RC 演示' : 'v2 RC Demo';
     reenterBtn.textContent = zh ? '一键进入演示' : 'Enter Demo';
     resetBtn.textContent = zh ? '重置数据' : 'Reset';
     v1Link.textContent = zh ? '1.x 演示' : '1.x Demo';
