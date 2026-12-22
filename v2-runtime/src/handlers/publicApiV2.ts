@@ -177,7 +177,7 @@ interface RuntimeOperationRecord {
   updatedAt: string;
 }
 
-type UpdateChannelPreference = 'stable' | 'beta' | 'auto';
+type UpdateChannelPreference = 'stable' | 'rc' | 'beta' | 'auto';
 
 interface PublicApiV2State {
   operationRevision: number;
@@ -199,6 +199,7 @@ interface PublicApiV2State {
   pluginEnabled: boolean;
   pluginOperations: Map<string, PluginRuntimeOperation>;
   lastPluginOperation?: PluginRuntimeOperation;
+  cpampStoreSourceEnabled: boolean;
   runtimeGatewayRunning: boolean;
   runtimeGatewayGeneration: number;
   runtimeOperations: Map<string, RuntimeOperationRecord>;
@@ -737,7 +738,7 @@ function seedApiKeys(baseMs: number): DemoKeyRecord[] {
       createdAtMs: baseMs - 16 * dayMs,
       managerState: 'persisted',
       runtimeState: 'effective_observed',
-      name: 'Claude Code Team',
+      name: 'Engineering Workspace',
       nameRevision: 1,
       lifecycle: 'active',
       origin: 'workspace',
@@ -807,10 +808,11 @@ function createInitialState(): PublicApiV2State {
     customYaml: null,
     pluginEnabled: true,
     pluginOperations: new Map(),
+    cpampStoreSourceEnabled: true,
     runtimeGatewayRunning: true,
     runtimeGatewayGeneration: 1,
     runtimeOperations: new Map(),
-    updateChannel: 'beta',
+    updateChannel: 'rc',
   };
 }
 
@@ -1531,7 +1533,7 @@ export function createPublicApiV2Handlers(): RequestHandler[] {
     }>(request);
 
     const raw = (body.channel_preference ?? body.channel ?? '').trim();
-    if (raw !== 'stable' && raw !== 'beta' && raw !== 'auto') {
+    if (raw !== 'stable' && raw !== 'rc' && raw !== 'beta' && raw !== 'auto') {
       return jsonError(400, 'invalid_channel', 'Unsupported update channel preference');
     }
 
@@ -2324,6 +2326,41 @@ export function createPublicApiV2Handlers(): RequestHandler[] {
 
     http.post(apiV2Url('/plugins/runtime'), ({ request }) => handlePluginRuntimeMutation(request)),
     http.put(apiV2Url('/plugins/runtime'), ({ request }) => handlePluginRuntimeMutation(request)),
+
+    http.get(apiV2Url('/plugins/store-source'), ({ request }) => {
+      const authErr = requireDemoAuth(request);
+      if (authErr) return authErr;
+      return jsonOk({
+        mode: 'managed',
+        managed: true,
+        editable: true,
+        preference: true,
+        configured: state.cpampStoreSourceEnabled,
+        source_url: 'https://raw.githubusercontent.com/cpamp-hq/plugins-store/main/registry.json',
+        source_name: 'CPAMP Plugins Store',
+        reason: '',
+      });
+    }),
+
+    http.put(apiV2Url('/plugins/store-source'), async ({ request }) => {
+      const authErr = requireDemoAuth(request);
+      if (authErr) return authErr;
+      const body = await readJsonBody<{ enabled?: unknown }>(request);
+      if (typeof body.enabled !== 'boolean') {
+        return jsonError(422, 'invalid_enabled', 'enabled must be a boolean');
+      }
+      state.cpampStoreSourceEnabled = body.enabled;
+      return jsonOk({
+        mode: 'managed',
+        managed: true,
+        editable: true,
+        preference: true,
+        configured: state.cpampStoreSourceEnabled,
+        source_url: 'https://raw.githubusercontent.com/cpamp-hq/plugins-store/main/registry.json',
+        source_name: 'CPAMP Plugins Store',
+        reason: '',
+      });
+    }),
 
     // 7. Embedded Runtime Supervisor family
     http.get(apiV2Url('/runtime/status'), ({ request }) => {

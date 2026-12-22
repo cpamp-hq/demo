@@ -76,7 +76,7 @@ function renderFallbackScreen(titleZh: string, titleEn: string, bodyZh: string, 
   root.innerHTML = `
     <main style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#0f172a;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif;">
       <section style="max-width:540px;width:100%;padding:28px;border-radius:16px;background:#1e293b;border:1px solid rgba(148,163,184,0.28);box-shadow:0 20px 50px rgba(0,0,0,0.35);">
-        <div style="display:inline-flex;align-items:center;gap:8px;padding:4px 10px;border-radius:999px;background:rgba(56,189,248,0.16);color:#7dd3fc;font-size:12px;font-weight:600;margin-bottom:14px;">CPAMP v2 Beta Demo</div>
+        <div style="display:inline-flex;align-items:center;gap:8px;padding:4px 10px;border-radius:999px;background:rgba(56,189,248,0.16);color:#7dd3fc;font-size:12px;font-weight:600;margin-bottom:14px;">CPAMP v2 Release Candidate Demo</div>
         <h1 style="margin:0 0 8px;font-size:20px;line-height:1.35;color:#f8fafc;">${titleZh}</h1>
         <p style="margin:0 0 16px;font-size:13px;line-height:1.5;color:#94a3b8;">${titleEn}</p>
         <p style="margin:0 0 10px;font-size:14px;line-height:1.65;color:#cbd5e1;">${bodyZh}</p>

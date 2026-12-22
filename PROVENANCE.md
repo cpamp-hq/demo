@@ -1,6 +1,6 @@
-# Provenance — CPAMP Live Demo (`1.x Stable` & `v2 Beta`)
+# Provenance — CPAMP Live Demo (`1.x Stable` & `v2 Release Candidate`)
 
-This repository ships the CPAMP **1.x Stable** single-file demo at `site/index.html` (`/`) and the **v2 Beta Full Web** console with the MSW runtime at `site/v2/` (`/v2/`). Both use pinned product sources with branding and project links applied at packaging time. No product build runs in CI; GitHub Actions uploads `site/` directly to GitHub Pages.
+This repository ships the CPAMP **1.x Stable** single-file demo at `site/index.html` (`/`) and the **v2 Release Candidate Full Web** console with the MSW runtime at `site/v2/` (`/v2/`). Both use pinned product sources with branding and project links applied at packaging time. No product build runs in CI; GitHub Actions uploads `site/` directly to GitHub Pages.
 
 ## Source & Build Environment
 
@@ -60,24 +60,24 @@ shasum -a 256 site/index.html site/404.html site/favicon.ico site/apple-touch-ic
 
 ---
 
-## v2 Beta Live Demo (`site/v2/`)
+## v2 Release Candidate Live Demo (`site/v2/`)
 
 ### Source & Build Environment
 
 | Field | Value |
 |---|---|
 | Product repository | `https://github.com/cpamp-hq/cpamp` |
-| Product ref | `62616c1cbd` (`dev` @ `v2.0.0-beta.7` / `CPA v8.1.29`) |
-| Product commit SHA | `62616c1cbd7a06ea3333b9199eedbb655496ae50` |
+| Product ref | `8817fc8e7f` (`dev` @ `v2.0.0-rc.2` / `CPA v8.1.29`) |
+| Product commit SHA | `8817fc8e7fb5003ecfc0f4b6b4e969464ca2e352` |
 | Node.js version | `v22.21.1` |
 | npm version | `10.9.4` |
 | OS / architecture | `darwin 22.6.0 (x86_64)` |
-| Upstream build date | `2026-12-17` |
+| Upstream build date | `2026-12-22` |
 
 ### Reproduction Command
 
 ```bash
-./scripts/build-v2.sh 62616c1cbd7a06ea3333b9199eedbb655496ae50 /path/to/cpamp
+./scripts/build-v2.sh 8817fc8e7fb5003ecfc0f4b6b4e969464ca2e352 /path/to/cpamp
 ```
 
 Packaging applies the current brand, project links, and Docker and native examples to the pinned Full Web bundles. The HTML manifest records the packaging time, so its checksum changes when repackaged.
@@ -86,18 +86,18 @@ Packaging applies the current brand, project links, and Docker and native exampl
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
-| `site/v2/index.html` | `4612` | `651315e5c6564ec850ba66e329f6460c0f237d7d590d7ec8614b2660f1f3c65b` |
-| `site/v2/demo-boot.js` | `729197` | `b5c1fc25ef0555350169de2cabfacb2dfed9415840f701e9c08f92d876a59b8a` |
+| `site/v2/index.html` | `4655` | `854d87c12e272c67d00af86990d1091678e02ece9016831dcfd1fad42c7a04d4` |
+| `site/v2/demo-boot.js` | `736594` | `0152e1ac91ae65dd2320fa5843f750a6e3034a0c993df5c3f4c8728c71b0fe53` |
 | `site/v2/mockServiceWorker.js` | `9666` | `26171599d94d5445297303f3a1f1cedec26835ea3d0057dcfa92ec520cb35cca` |
-| `site/v2/assets/index-D6P2Q0M8.js` (packaged Full Web entry) | `2591052` | `6dee434d3e80bc473d79e7785a8131a6cbe7a8af54a69c65483ff8d1f440c860` |
+| `site/v2/assets/index-DgQbZMZ1.js` (packaged Full Web entry) | `2641650` | `6488c7a1a75c9586a1984254bf50bf412e24cc2bda8994aa5cd9e7dc3c57afc5` |
 | `site/v0/resource/plugins/acme-cloud/icon.svg` | `495` | `32990e824181c3a6157a2084bbcded06c36492428b62a5be2c5c2bfbe22277bd` |
 | `site/v0/resource/plugins/acme-cloud/icon-dark.svg` | `495` | `bbd2304ffc2bea2025b40e8fdd38ad72a8c22a867ed6762d861900cdc96fe969` |
-| `site/v0/resource/plugins/acme-cloud/tabs/credits.html` | `3985` | `f6920b9db050c9b5187d40a6763ead07be637e4bcff41aaa9cb891fbd685c1cd` |
-| `site/v0/resource/plugins/demo-quota-guard/dashboard.html` | `1780` | `6f5ee3e901145bd249a18ad78756fbf264b8f2607fe3dc86e563e9aa0fb1fcd` |
+| `site/v0/resource/plugins/acme-cloud/tabs/credits.html` | `4006` | `c203b7eee8d39d8480ad31ed147d3d39e56c0da935c821bebe05d73e506739c7` |
+| `site/v0/resource/plugins/demo-quota-guard/dashboard.html` | `1792` | `f7416c69c19bacb0fafd968a49e853281ee0f8e6e04d059279a9e3db4820a442` |
 
 ### Verification
 
 ```bash
-shasum -a 256 site/index.html site/404.html site/v2/index.html site/v2/demo-boot.js site/v2/mockServiceWorker.js site/v2/assets/index-D6P2Q0M8.js site/v0/resource/plugins/acme-cloud/icon.svg site/v0/resource/plugins/acme-cloud/icon-dark.svg site/v0/resource/plugins/acme-cloud/tabs/credits.html site/v0/resource/plugins/demo-quota-guard/dashboard.html
+shasum -a 256 site/index.html site/404.html site/v2/index.html site/v2/demo-boot.js site/v2/mockServiceWorker.js site/v2/assets/index-DgQbZMZ1.js site/v0/resource/plugins/acme-cloud/icon.svg site/v0/resource/plugins/acme-cloud/icon-dark.svg site/v0/resource/plugins/acme-cloud/tabs/credits.html site/v0/resource/plugins/demo-quota-guard/dashboard.html
 ```
 
