@@ -1,0 +1,6 @@
+# CPAMP Live Demo (synthetic sandbox data — not canonical documentation)
+# Canonical homepage: https://cpamp.seakee.dev/
+# Canonical docs: https://cpamp-docs.seakee.dev/
+User-agent: *
+Content-Signal: ai-train=no, search=no, ai-input=no
+Allow: /
