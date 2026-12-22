@@ -71,6 +71,7 @@ from the origin root:
     ├── assets/                    # Committed v2 Full Web assets
     ├── apple-touch-icon.png
     ├── favicon.ico
+    ├── robots.txt                 # Root crawler policy (200) for the synthetic demo
     ├── v0/                        # Static plugin sandbox pages
     ├── v1/                        # Committed 1.x Stable single-file demo bundle
     ├── v1.html                    # /v1 -> /v1/ redirect helper

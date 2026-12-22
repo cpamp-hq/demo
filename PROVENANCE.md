@@ -41,7 +41,8 @@ Packaging applies the current brand, project links, and Docker and native exampl
 | `site/apple-touch-icon.png` | `10839` | `c338670e265f50f4478d13d3872929e4672e500710b7a4b9d1cc788ebb1013fa` |
 | `site/v2/index.html` (`/v2/` → `/` shell handoff) | `1135` | `2e1aa0950163406c000601659a27a6d3b8a17fe8fbc4fbcf53d1ff9cf5013cc0` |
 | `site/v1.html` (`/v1` → `/v1/` redirect) | `777` | `0b5b8e8c75dac25c563bcb1bd8014f9e5b16ca6412766df95591d9f90a827a95` |
-| `site/v0/resource/plugins/demo-quota-guard/dashboard.html` | `1825` | `2f4e684e351f4b87673e01c6e9b5909c6edcc4a7c933ce1fab7e6d170486364d` |
+| `site/v0/resource/plugins/demo-quota-guard/dashboard.html` | `1878` | `9c0a2bb7df6c926972b2afb7e3b910aff4d52d052c2c7fabde3c166d6acb4dfa` |
+| `site/robots.txt` (root crawler policy, served as 200) | `247` | `69c12c20f86e6b46e9114ffa1e47bf4376ab218e14866ba0524bc49687f4650b` |
 
 ## 1.x Stable Live Demo (`site/v1/`)
 
@@ -69,11 +70,18 @@ docs link point to `https://cpamp-docs.seakee.dev/v1/`, and the badge v2 link po
 `https://cpamp-demo.seakee.dev/`. `site/v1/favicon.ico` and `site/v1/apple-touch-icon.png` are
 copied from `site/favicon.ico` and `site/apple-touch-icon.png`.
 
+Crawl hygiene: every shipped HTML page under `site/` carries a robots `noindex` meta tag
+(`site/index.html` and `site/v1/index.html` use `noindex, nofollow, noarchive, nosnippet`; the
+redirect shells `site/404.html`, `site/v1.html`, `site/v2/index.html` and the `site/v0/` plugin
+sandboxes use `noindex, nofollow` / `noindex`), and `site/robots.txt` returns 200 at the site root
+so crawlers can read those directives. `scripts/inject-v1-badge.mjs` and
+`scripts/package-v2-site.mjs` inject and verify the meta tag on rebuild.
+
 ### 1.x Artifact Checksums (SHA-256)
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
-| `site/v1/index.html` | `6854942` | `5e55feeba8e2642d7a9f96f74f5ea7fa69ef23e7fc7a2898e5277f51b4e07876` |
+| `site/v1/index.html` | `6855019` | `7b52542a62d0a56ee123b3d4f6d3d72e46c43de8fc5a53e8af84694bf8a1440d` |
 | `site/v1/favicon.ico` | `4100` | `ff68e2e47fce4bdbdd2b418c93b09569ff0f2a862cba6905890adafea0e80a3d` |
 | `site/v1/apple-touch-icon.png` | `10839` | `c338670e265f50f4478d13d3872929e4672e500710b7a4b9d1cc788ebb1013fa` |
 
@@ -83,6 +91,6 @@ copied from `site/favicon.ico` and `site/apple-touch-icon.png`.
 shasum -a 256 site/index.html site/404.html site/v2/index.html site/v1.html \
   site/demo-boot.js site/mockServiceWorker.js site/assets/index-DgQbZMZ1.js \
   site/favicon.ico site/apple-touch-icon.png \
-  site/v0/resource/plugins/demo-quota-guard/dashboard.html \
+  site/v0/resource/plugins/demo-quota-guard/dashboard.html site/robots.txt \
   site/v1/index.html site/v1/favicon.ico site/v1/apple-touch-icon.png
 ```
