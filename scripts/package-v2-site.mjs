@@ -134,6 +134,47 @@ function removeTagAt(html, index, length) {
   return html.slice(0, start) + html.slice(end);
 }
 
+const ROBOTS_META = '<meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />';
+const ROBOTS_PATTERN = /<meta\b[^>]*\bname\s*=\s*(?:"robots"|'robots'|robots(?=[\s/>]))[^>]*>/i;
+
+function ensureNoindexRobotsMeta(html, label) {
+  const headOpen = /<head\b[^>]*>/i.exec(html);
+  const headCloseRe = /<\/head>/gi;
+  let headClose = null;
+  while ((headClose = headCloseRe.exec(html)) !== null) {
+    if (!headOpen || headClose.index > headOpen.index) break;
+  }
+  if (!headOpen || !headClose) {
+    fail(`<head>/</head> not found in ${label}`);
+  }
+
+  const headStart = headOpen.index + headOpen[0].length;
+  const headContent = html.slice(headStart, headClose.index);
+  const existing = ROBOTS_PATTERN.exec(headContent);
+  if (existing) {
+    const tag = existing[0];
+    const absIndex = headStart + existing.index;
+    if (tag.includes('content="noindex, nofollow, noarchive, nosnippet"')) return html;
+    const replaced = tag.replace(
+      /content\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i,
+      'content="noindex, nofollow, noarchive, nosnippet"'
+    );
+    if (replaced === tag) {
+      return html.slice(0, absIndex) + ROBOTS_META + html.slice(absIndex + tag.length);
+    }
+    return html.slice(0, absIndex) + replaced + html.slice(absIndex + tag.length);
+  }
+
+  const charsetRe = /<meta\s+charset\s*=\s*(?:"UTF-8"|'UTF-8'|UTF-8)\s*\/?>/i;
+  const charset = charsetRe.exec(headContent);
+  if (charset) {
+    const insertAt = headStart + charset.index + charset[0].length;
+    return `${html.slice(0, insertAt)}\n    ${ROBOTS_META}${html.slice(insertAt)}`;
+  }
+
+  return `${html.slice(0, headStart)}\n    ${ROBOTS_META}${html.slice(headStart)}`;
+}
+
 function main() {
   let values;
   try {
@@ -224,6 +265,7 @@ function main() {
 
   let html = brandDemo(rawHtml, 2).replaceAll(ROUTING_CONTEXT_PLACEHOLDER, ROUTING_CONTEXT_JSON);
 
+  html = ensureNoindexRobotsMeta(html, 'index.html');
 
   // Replace bootstrap wizard title with clean v2 Demo title.
   html = html.replace(
@@ -295,6 +337,9 @@ function main() {
   if (!html.includes('id="cpamp-demo-manifest"') || !html.includes(`src="${V2_BASE_PATH}/demo-boot.js"`)) {
     fail('Demo manifest or demo-boot.js script missing from transformed index.html');
   }
+  if (!ROBOTS_PATTERN.test(html) || !html.includes('content="noindex, nofollow, noarchive, nosnippet"')) {
+    fail('Robots noindex meta tag missing from transformed index.html');
+  }
 
   // Clean and populate output directory.
   fs.rmSync(outDir, { recursive: true, force: true });
@@ -340,6 +385,7 @@ function main() {
         '<html lang="en">',
         '<head>',
         '  <meta charset="utf-8" />',
+        '  <meta name="robots" content="noindex, nofollow" />',
         '  <title>Quota Guard Sandbox Demo</title>',
         '  <style>',
         '    :root { color-scheme: light dark; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }',
@@ -414,6 +460,7 @@ function main() {
         '<html lang="en" data-cpamp-ui="native">',
         '<head>',
         '  <meta charset="utf-8" />',
+        '  <meta name="robots" content="noindex, nofollow" />',
         '  <title>Acme Cloud Credits &amp; Limits</title>',
         '  <style>',
         '    :root {',

@@ -19,7 +19,44 @@ body:has(.sidebar.open,[role="dialog"]) #cpamp-v1-demo-badge{opacity:0;visibilit
 <div id="cpamp-v1-demo-badge" role="note" aria-label="1.x Stable 演示 / 1.x Stable demo">1.x Stable 演示 / 1.x Stable demo</div>
 `;
 
-const raw = Buffer.from(brandDemo(fs.readFileSync(inputPath, 'utf8'), 1), 'utf8');
+const ROBOTS_META = '<meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />';
+const ROBOTS_PATTERN = /<meta\b[^>]*\bname\s*=\s*(?:"robots"|'robots'|robots(?=[\s/>]))[^>]*>/i;
+
+function applyRobotsMeta(html) {
+  const headOpen = /<head\b[^>]*>/i.exec(html);
+  const headCloseRe = /<\/head>/gi;
+  let headClose = null;
+  while ((headClose = headCloseRe.exec(html)) !== null) {
+    if (!headOpen || headClose.index > headOpen.index) break;
+  }
+  if (!headOpen || !headClose) {
+    console.error('Error: <head>/</head> not found in input HTML');
+    process.exit(1);
+  }
+
+  const headStart = headOpen.index + headOpen[0].length;
+  const headContent = html.slice(headStart, headClose.index);
+  const existing = ROBOTS_PATTERN.exec(headContent);
+  if (existing) {
+    const tag = existing[0];
+    const absIndex = headStart + existing.index;
+    if (tag.includes('content="noindex, nofollow, noarchive, nosnippet"')) return html;
+    const replaced = tag.replace(/content\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i, 'content="noindex, nofollow, noarchive, nosnippet"');
+    if (replaced === tag) return `${html.slice(0, absIndex)}${ROBOTS_META}${html.slice(absIndex + tag.length)}`;
+    return html.slice(0, absIndex) + replaced + html.slice(absIndex + tag.length);
+  }
+
+  const charsetRe = /<meta\s+charset\s*=\s*(?:"UTF-8"|'UTF-8'|UTF-8)\s*\/?>/i;
+  const charset = charsetRe.exec(headContent);
+  if (charset) {
+    const insertAt = headStart + charset.index + charset[0].length;
+    return `${html.slice(0, insertAt)}\n    ${ROBOTS_META}${html.slice(insertAt)}`;
+  }
+  return `${html.slice(0, headStart)}\n    ${ROBOTS_META}${html.slice(headStart)}`;
+}
+
+const branded = brandDemo(fs.readFileSync(inputPath, 'utf8'), 1);
+const raw = Buffer.from(applyRobotsMeta(branded), 'utf8');
 const marker = Buffer.from('id="cpamp-v1-demo-badge"', 'utf8');
 if (raw.includes(marker)) {
   console.error('Error: input HTML already contains #cpamp-v1-demo-badge');
@@ -38,6 +75,11 @@ const injected = Buffer.concat([
   Buffer.from(BADGE_SNIPPET, 'utf8'),
   raw.subarray(insertOffset),
 ]);
+
+if (!injected.includes(Buffer.from('content="noindex, nofollow, noarchive, nosnippet"', 'utf8'))) {
+  console.error('Error: output HTML is missing robots noindex, nofollow, noarchive, nosnippet meta tag');
+  process.exit(1);
+}
 
 fs.mkdirSync(path.dirname(outputPath), { recursive: true });
 fs.writeFileSync(outputPath, injected);
