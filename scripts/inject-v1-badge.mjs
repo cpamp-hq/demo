@@ -10,13 +10,27 @@ if (!inputPath || !outputPath) {
   process.exit(1);
 }
 
+const V1_DOCS_URL = 'https://cpamp-docs.seakee.dev/v1/';
+const V2_DEMO_URL = 'https://cpamp-demo.seakee.dev/';
+
 const BADGE_SNIPPET = `<style id="cpamp-v1-demo-badge-style">
-#cpamp-v1-demo-badge{position:fixed;right:14px;bottom:14px;z-index:950;display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:rgba(15,23,42,.88);color:#f8fafc;border:1px solid rgba(148,163,184,.36);box-shadow:0 2px 8px rgba(15,23,42,.22);font:600 12px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;letter-spacing:.01em;pointer-events:none;user-select:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:opacity .15s ease}
+#cpamp-v1-demo-badge{position:fixed;right:14px;bottom:14px;z-index:950;display:inline-flex;align-items:center;gap:7px;padding:5px 8px 5px 11px;border-radius:999px;background:rgba(15,23,42,.88);color:#f8fafc;border:1px solid rgba(148,163,184,.36);box-shadow:0 2px 8px rgba(15,23,42,.22);font:600 12px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;letter-spacing:.01em;user-select:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:opacity .15s ease}
 #cpamp-v1-demo-badge::before{content:"";width:7px;height:7px;border-radius:50%;background:#38bdf8;box-shadow:0 0 0 2px rgba(56,189,248,.24);flex:none}
-body:has(.sidebar.open,[role="dialog"]) #cpamp-v1-demo-badge{opacity:0;visibility:hidden}
-@media (max-width:640px){#cpamp-v1-demo-badge{right:10px;bottom:10px;padding:4px 9px;font-size:11px}}
+#cpamp-v1-demo-badge .cpamp-v1-demo-label{white-space:nowrap}
+#cpamp-v1-demo-badge .cpamp-v1-demo-sep{width:1px;height:12px;background:rgba(148,163,184,.35);flex:none}
+#cpamp-v1-demo-badge a{appearance:none;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.1);color:#e2e8f0;font:inherit;font-size:11px;text-decoration:none;white-space:nowrap;transition:background .15s ease,color .15s ease}
+#cpamp-v1-demo-badge a:hover{background:rgba(255,255,255,.2);color:#fff}
+#cpamp-v1-demo-badge a.cpamp-v1-demo-primary{background:rgba(16,185,129,.26);color:#a7f3d0}
+#cpamp-v1-demo-badge a.cpamp-v1-demo-primary:hover{background:rgba(16,185,129,.42);color:#fff}
+body:has(.sidebar.open,[role="dialog"]) #cpamp-v1-demo-badge{opacity:0;visibility:hidden;pointer-events:none}
+@media (max-width:640px){#cpamp-v1-demo-badge{right:10px;bottom:10px;padding:4px 7px 4px 9px;gap:5px;font-size:11px}}
 </style>
-<div id="cpamp-v1-demo-badge" role="note" aria-label="1.x Stable 演示 / 1.x Stable demo">1.x Stable 演示 / 1.x Stable demo</div>
+<div id="cpamp-v1-demo-badge" role="note" aria-label="1.x Stable 演示 / 1.x Stable demo">
+<span class="cpamp-v1-demo-label">1.x Stable 演示 / 1.x Stable demo</span>
+<span class="cpamp-v1-demo-sep" aria-hidden="true"></span>
+<a class="cpamp-v1-demo-primary" href="${V2_DEMO_URL}">v2 演示 / v2 Demo</a>
+<a href="${V1_DOCS_URL}">1.x 文档 / 1.x Docs</a>
+</div>
 `;
 
 const ROBOTS_META = '<meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />';
