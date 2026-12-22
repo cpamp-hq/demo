@@ -11,26 +11,33 @@
         var pathname = window.location.pathname || '';
         var search = window.location.search || '';
         var hash = window.location.hash || '';
-        if (pathname === '/v2' || pathname.indexOf('/v2/') === 0) {
-          if (pathname !== '/v2' || search || hash) {
-            try {
-              window.sessionStorage.setItem('cpamp_v2_redirect', pathname + search + hash);
-            } catch (_e) {}
-          }
-          window.location.replace('/v2/');
+        var legacyV2 = pathname === '/v2' || pathname.indexOf('/v2/') === 0;
+        if (legacyV2) {
+          // v2 GA now lives at the origin root: /v2/* -> /*, preserving search and hash.
+          var rest = pathname === '/v2' ? '' : pathname.slice('/v2'.length);
+          window.location.replace((rest || '/') + search + hash);
           return;
         }
-        window.location.replace('/' + hash);
+        if (pathname === '/v1' || pathname.indexOf('/v1/') === 0) {
+          // The archived 1.x single-file demo is served from /v1/.
+          window.location.replace('/v1/' + (search || '') + hash);
+          return;
+        }
+        // Unknown path: let the v2 demo runtime at / recover the SPA deep link.
+        try {
+          window.sessionStorage.setItem('cpamp_v2_redirect', pathname + search + hash);
+        } catch (_e) {}
+        window.location.replace('/' + search + hash);
       })();
     </script>
   </head>
   <body>
     <noscript>
       <p>
-        <a href="/">前往 CPAMP 1.x Stable 演示 / Continue to 1.x Stable demo</a>
+        <a href="/">前往 CPAMP v2 Full Web 演示 / Continue to CPAMP v2 Full Web demo</a>
       </p>
       <p>
-        <a href="/v2/">前往 CPAMP v2 Full Web 演示 / Continue to v2 Full Web demo</a>
+        <a href="/v1/">前往 CPAMP 1.x Stable 演示 / Continue to 1.x Stable demo</a>
       </p>
     </noscript>
   </body>

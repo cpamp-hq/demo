@@ -11,7 +11,7 @@ export function brandDemo(text, majorVersion) {
   return branded
     .replaceAll('ghcr.io/seakee/cpa-manager-plus', 'ghcr.io/cpamp-hq/cpamp')
     .replaceAll('GHCR (ghcr.io/seakee)', 'GHCR (ghcr.io/cpamp-hq)')
-    .replace(/seakee\/cpa-manager-plus:(?:dev|latest)\b/g, 'seakee/cpamp:2.0.0-rc.2-full')
+    .replace(/seakee\/cpa-manager-plus:(?:dev|latest)\b/g, 'seakee/cpamp:latest')
     .replaceAll('seakee/cpa-manager-plus', 'seakee/cpamp')
     .replaceAll('cpa-manager-plus', 'cpamp');
 }

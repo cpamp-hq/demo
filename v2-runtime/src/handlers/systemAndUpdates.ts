@@ -14,7 +14,7 @@ import { DEMO_CPA_VERSION, DEMO_PRODUCT_VERSION } from '../shared/types';
 
 export const CPA_MANAGEMENT_HEADERS = {
   'x-cpa-version': DEMO_CPA_VERSION,
-  'x-cpa-commit': '8817fc8e7f',
+  'x-cpa-commit': '359e9f501',
   'x-cpa-build-date': '2026-12-22T08:00:00Z',
   'x-cpa-support-plugin': 'true',
   'config-version': '8',
@@ -22,7 +22,7 @@ export const CPA_MANAGEMENT_HEADERS = {
 
 const PINNED_CPA_ARTIFACT_ID = `sha256:${sha256HexSync('cpa-v8.1.29-linux-amd64')}`;
 const TARGET_CPA_ARTIFACT_ID = `sha256:${sha256HexSync('cpa-v8.1.30-linux-amd64')}`;
-const SLOT_B_SHA256 = sha256HexSync('cpamp-slot-2.0.0-rc.3-linux-amd64');
+const SLOT_B_SHA256 = sha256HexSync('cpamp-slot-2.0.0-linux-amd64');
 const ACME_CLOUD_SHA256 = sha256HexSync('acme-cloud-plugin-v2.1.0-linux-amd64');
 
 interface DemoPluginEntry {
@@ -337,7 +337,7 @@ function createInitialSystemState(): SystemDemoState {
       },
     ],
     selfUpdate: {
-      channelPreference: 'rc',
+      channelPreference: 'stable',
       updateCandidateDiscovered: false,
       activeSlot: 'slot-a',
       runningVersion: DEMO_PRODUCT_VERSION,
@@ -929,18 +929,18 @@ export function resetSystemAndUpdatesState(): void {
   state = createInitialSystemState();
 }
 
-function buildTargetReleaseInfo(version = '2.0.0-rc.3') {
+function buildTargetReleaseInfo(version = '2.0.0') {
   return {
     schema_version: 2 as const,
     release: {
       version,
-      stage: 'rc',
-      source_commit: '8817fc8e7f',
+      stage: 'ga',
+      source_commit: '359e9f501',
     },
     content: {
       summary: {
-        'zh-CN': 'v2.0.0-rc.3 合成演示候选版本：强化插件清单安全边界与 v8 配置热重载。',
-        en: 'Synthetic v2.0.0-rc.3 demo candidate: hardened plugin manifest boundaries and v8 hot reload.',
+        'zh-CN': 'v2.0.0 GA 合成演示版本：强化插件清单安全边界与 v8 配置热重载。',
+        en: 'Synthetic v2.0.0 GA demo release: hardened plugin manifest boundaries and v8 hot reload.',
       },
       notes: {
         'zh-CN': '- 增强插件账户详情抽屉原生样式桥接\n- 优化 ConfigV8 增量同步与回滚提示',
@@ -951,7 +951,7 @@ function buildTargetReleaseInfo(version = '2.0.0-rc.3') {
       breaking: false,
       migration_required: false,
       minimum_direct_upgrade_version: '2.0.0-rc.1',
-      upgrade_guide_url: 'https://cpamp-docs.seakee.dev/next/',
+      upgrade_guide_url: 'https://cpamp-docs.seakee.dev/',
     },
     distribution: {
       docker: {
@@ -998,25 +998,28 @@ function buildTargetReleaseInfo(version = '2.0.0-rc.3') {
 
 function buildManagerUpdateStatus() {
   const su = state.selfUpdate;
-  const targetVer = '2.0.0-rc.3';
+  const targetVer = '2.0.0';
   const hasUpdate =
     su.updateCandidateDiscovered &&
     su.runningVersion !== targetVer &&
     su.channelPreference !== 'stable';
+  const upToDate = su.runningVersion === targetVer;
   return {
     current_version: su.runningVersion,
-    source_commit: '8817fc8e7f',
+    source_commit: '359e9f501',
     deployment_variant: 'docker-full' as const,
     base_image_version: DEMO_PRODUCT_VERSION,
     active_slot: su.activeSlot,
     channel_preference: su.channelPreference,
-    channel: su.channelPreference === 'auto' ? 'rc' : su.channelPreference,
+    channel: su.channelPreference === 'auto' ? 'stable' : su.channelPreference,
     automatic: false,
     state: hasUpdate
       ? ('update_available' as const)
-      : su.channelPreference === 'stable'
-        ? ('ahead_of_channel' as const)
-        : ('up_to_date' as const),
+      : upToDate
+        ? ('up_to_date' as const)
+        : su.channelPreference === 'stable'
+          ? ('ahead_of_channel' as const)
+          : ('up_to_date' as const),
     stale: false,
     last_success_at: minutesAgoIso(3),
     ...(hasUpdate ? { target: buildTargetReleaseInfo(targetVer), upgrade_action: 'direct' as const } : {}),
@@ -1086,8 +1089,8 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
           schema_version: 2,
           generated_at: minutesAgoIso(10),
           channels: {
-            stable: { version: '1.14.14' },
-            rc: buildTargetReleaseInfo('2.0.0-rc.3'),
+            v1: { version: '1.14.14' },
+            stable: buildTargetReleaseInfo('2.0.0'),
           },
         })
     ),
@@ -1294,7 +1297,12 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
       state.selfUpdate.updateCandidateDiscovered = true;
-      return jsonOk(buildManagerUpdateStatus());
+      return jsonOk({
+        ...buildManagerUpdateStatus(),
+        state: 'update_available',
+        target: buildTargetReleaseInfo('2.0.0'),
+        upgrade_action: 'direct',
+      });
     }),
     http.put(cpampUrl('/usage-service/updates/channel'), async ({ request }) => {
       const denied = requireDemoAuth(request);
@@ -1314,7 +1322,7 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
       const body = await readJsonBody<{ version?: string; target_version?: string }>(request);
-      const targetVersion = body.version || body.target_version || '2.0.0-rc.3';
+      const targetVersion = body.version || body.target_version || '2.0.0';
       state.selfUpdate.prepareOp = {
         id: `slot_prep_${Date.now()}`,
         target_version: targetVersion,
@@ -1332,7 +1340,7 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
       const targetVersion =
-        new URL(request.url).searchParams.get('version') || '2.0.0-rc.3';
+        new URL(request.url).searchParams.get('version') || '2.0.0';
       state.selfUpdate.prepareOp = {
         id: `slot_upload_${Date.now()}`,
         target_version: targetVersion,
@@ -1350,7 +1358,7 @@ export function createSystemAndUpdatesHandlers(): RequestHandler[] {
       const denied = requireDemoAuth(request);
       if (denied) return denied;
       const body = await readJsonBody<{ version?: string; target_version?: string }>(request);
-      const targetVersion = body.version || body.target_version || '2.0.0-rc.3';
+      const targetVersion = body.version || body.target_version || '2.0.0';
       const prevVersion = state.selfUpdate.runningVersion;
       state.selfUpdate.runningVersion = targetVersion;
       state.selfUpdate.activeSlot = state.selfUpdate.activeSlot === 'slot-a' ? 'slot-b' : 'slot-a';

@@ -6,7 +6,7 @@ import {
 } from './auth-seed';
 import { mountDemoBadge } from './demo-badge';
 import { createAllDemoHandlers, resetAllDemoState } from './handlers';
-import { DEMO_CONTROL_BASE_PATH, DEMO_PRODUCT_VERSION } from './shared/types';
+import { DEMO_PRODUCT_VERSION, DEMO_RUNTIME_ORIGIN_PATH } from './shared/types';
 
 interface DemoManifest {
   entry: string;
@@ -37,8 +37,12 @@ declare global {
   }
 }
 
-const SW_URL = `${DEMO_CONTROL_BASE_PATH}/mockServiceWorker.js`;
-const SW_SCOPE = `${DEMO_CONTROL_BASE_PATH}/`;
+// The static v2 site is served from the origin root, so the Service Worker
+// controls the whole origin (scope '/'). The product console keeps its
+// canonical '/v2' control base for routing authority, so API traffic lives
+// under '/v2/api/v2/*' while the SPA shell and assets are served from '/'.
+const SW_URL = `${DEMO_RUNTIME_ORIGIN_PATH}/mockServiceWorker.js`;
+const SW_SCOPE = `${DEMO_RUNTIME_ORIGIN_PATH}/`;
 
 function readDemoManifest(): DemoManifest {
   const el = document.getElementById('cpamp-demo-manifest');
@@ -46,7 +50,7 @@ function readDemoManifest(): DemoManifest {
     throw new Error('Missing #cpamp-demo-manifest script element');
   }
   const parsed = JSON.parse(el.textContent) as Partial<DemoManifest>;
-  if (!parsed || typeof parsed.entry !== 'string' || !parsed.entry.startsWith('/v2/assets/')) {
+  if (!parsed || typeof parsed.entry !== 'string' || !parsed.entry.startsWith('/assets/')) {
     throw new Error(`Invalid demo manifest entry: ${String(parsed?.entry)}`);
   }
   return {
@@ -62,9 +66,8 @@ function restoreDeepLinkFrom404(): void {
     const saved = sessionStorage.getItem(SESSION_REDIRECT_KEY);
     if (!saved) return;
     sessionStorage.removeItem(SESSION_REDIRECT_KEY);
-    if (saved === '/v2' || saved.startsWith('/v2/')) {
-      const normalized = saved === '/v2' ? '/v2/' : saved;
-      window.history.replaceState(null, '', normalized);
+    if (saved.startsWith('/') && !saved.startsWith('//')) {
+      window.history.replaceState(null, '', saved);
     }
   } catch {
     // Ignore sessionStorage errors.
@@ -76,14 +79,14 @@ function renderFallbackScreen(titleZh: string, titleEn: string, bodyZh: string, 
   root.innerHTML = `
     <main style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#0f172a;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif;">
       <section style="max-width:540px;width:100%;padding:28px;border-radius:16px;background:#1e293b;border:1px solid rgba(148,163,184,0.28);box-shadow:0 20px 50px rgba(0,0,0,0.35);">
-        <div style="display:inline-flex;align-items:center;gap:8px;padding:4px 10px;border-radius:999px;background:rgba(56,189,248,0.16);color:#7dd3fc;font-size:12px;font-weight:600;margin-bottom:14px;">CPAMP v2 Release Candidate Demo</div>
+        <div style="display:inline-flex;align-items:center;gap:8px;padding:4px 10px;border-radius:999px;background:rgba(56,189,248,0.16);color:#7dd3fc;font-size:12px;font-weight:600;margin-bottom:14px;">CPAMP v2 Demo</div>
         <h1 style="margin:0 0 8px;font-size:20px;line-height:1.35;color:#f8fafc;">${titleZh}</h1>
         <p style="margin:0 0 16px;font-size:13px;line-height:1.5;color:#94a3b8;">${titleEn}</p>
         <p style="margin:0 0 10px;font-size:14px;line-height:1.65;color:#cbd5e1;">${bodyZh}</p>
         <p style="margin:0 0 22px;font-size:13px;line-height:1.6;color:#94a3b8;">${bodyEn}</p>
         <div style="display:flex;flex-wrap:wrap;gap:10px;">
-          <a href="/" style="display:inline-flex;align-items:center;padding:9px 14px;border-radius:10px;background:#38bdf8;color:#082f49;font-weight:600;font-size:13px;text-decoration:none;">1.x Stable 演示 / 1.x Demo</a>
-          <a href="https://cpamp-docs.seakee.dev/next/" style="display:inline-flex;align-items:center;padding:9px 14px;border-radius:10px;background:rgba(148,163,184,0.16);color:#f8fafc;font-weight:600;font-size:13px;text-decoration:none;">v2 文档 / v2 Docs</a>
+          <a href="/v1/" style="display:inline-flex;align-items:center;padding:9px 14px;border-radius:10px;background:#38bdf8;color:#082f49;font-weight:600;font-size:13px;text-decoration:none;">1.x 演示 / 1.x Demo</a>
+          <a href="https://cpamp-docs.seakee.dev/" style="display:inline-flex;align-items:center;padding:9px 14px;border-radius:10px;background:rgba(148,163,184,0.16);color:#f8fafc;font-weight:600;font-size:13px;text-decoration:none;">v2 文档 / v2 Docs</a>
         </div>
       </section>
     </main>
@@ -145,14 +148,16 @@ async function bootDemo(): Promise<void> {
       // Allow same-origin static assets & navigation documents to bypass cleanly.
       const isStaticAsset =
         url.origin === window.location.origin &&
-        (url.pathname.startsWith('/v2/assets/') ||
-          url.pathname === '/v2/' ||
+        (url.pathname.startsWith('/assets/') ||
+          url.pathname === '/v1' ||
+          url.pathname.startsWith('/v1/') ||
+          url.pathname.startsWith('/v0/') ||
           url.pathname === '/v2' ||
+          url.pathname === '/v2/' ||
           url.pathname === '/v2/index.html' ||
-          url.pathname === '/v2/demo-boot.js' ||
-          url.pathname === '/v2/mockServiceWorker.js' ||
-          url.pathname === '/v2/favicon.ico' ||
-          url.pathname === '/v2/apple-touch-icon.png' ||
+          url.pathname === '/index.html' ||
+          url.pathname === '/demo-boot.js' ||
+          url.pathname === '/mockServiceWorker.js' ||
           url.pathname === '/favicon.ico' ||
           url.pathname === '/apple-touch-icon.png');
       if (isStaticAsset) {
