@@ -8,29 +8,36 @@
     <link rel="canonical" href="https://cpamp-demo.seakee.dev/" />
     <script>
       (function () {
-        var pathname = window.location.pathname || '';
+        var pathname = window.location.pathname || '/';
         var search = window.location.search || '';
         var hash = window.location.hash || '';
-        if (pathname === '/v2' || pathname.indexOf('/v2/') === 0) {
-          if (pathname !== '/v2' || search || hash) {
-            try {
-              window.sessionStorage.setItem('cpamp_v2_redirect', pathname + search + hash);
-            } catch (_e) {}
-          }
-          window.location.replace('/v2/');
+        if (pathname === '/v1' || pathname.indexOf('/v1/') === 0) {
+          // The archived 1.x single-file demo is served from /v1/.
+          window.location.replace('/v1/' + search + hash);
           return;
         }
-        window.location.replace('/' + hash);
+        // Recover v2 deep links (including /monitoring and /v2/*) via the single root shell.
+        var target = pathname + search + hash;
+        var stored = false;
+        try {
+          window.sessionStorage.setItem('cpamp_v2_redirect', target);
+          stored = window.sessionStorage.getItem('cpamp_v2_redirect') === target;
+        } catch (_e) {}
+        if (stored) {
+          window.location.replace('/');
+        } else {
+          window.location.replace('/?__cpamp_v2_redirect=' + encodeURIComponent(target));
+        }
       })();
     </script>
   </head>
   <body>
     <noscript>
       <p>
-        <a href="/">前往 CPAMP 1.x Stable 演示 / Continue to 1.x Stable demo</a>
+        <a href="/">前往 CPAMP v2 Full Web 演示 / Continue to CPAMP v2 Full Web demo</a>
       </p>
       <p>
-        <a href="/v2/">前往 CPAMP v2 Full Web 演示 / Continue to v2 Full Web demo</a>
+        <a href="/v1/">前往 CPAMP 1.x Stable 演示 / Continue to 1.x Stable demo</a>
       </p>
     </noscript>
   </body>

@@ -13,6 +13,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 PRODUCT_REPO="${2:-${CPAMP_PRODUCT_REPO:-"$REPO_ROOT/../cpamp"}}"
 SITE_DIR="$REPO_ROOT/site"
+V1_SITE_DIR="$SITE_DIR/v1"
 
 if [[ ! -d "$PRODUCT_REPO/.git" && ! -f "$PRODUCT_REPO/HEAD" ]]; then
   echo "Error: product git repository not found at: $PRODUCT_REPO" >&2
@@ -47,15 +48,22 @@ if [[ ! -f "$RAW_HTML" ]]; then
   exit 1
 fi
 
-mkdir -p "$SITE_DIR"
+mkdir -p "$V1_SITE_DIR"
 for asset in favicon.ico apple-touch-icon.png; do
   if [[ -f "$WORK_DIR/apps/web/dist-demo/$asset" ]]; then
-    cp "$WORK_DIR/apps/web/dist-demo/$asset" "$SITE_DIR/$asset"
+    cp "$WORK_DIR/apps/web/dist-demo/$asset" "$V1_SITE_DIR/$asset"
   fi
 done
 
-node "$SCRIPT_DIR/inject-v1-badge.mjs" "$RAW_HTML" "$SITE_DIR/index.html"
+node "$SCRIPT_DIR/inject-v1-badge.mjs" "$RAW_HTML" "$V1_SITE_DIR/index.html"
 : > "$SITE_DIR/.nojekyll"
+# Shared root icons fall back to the same brand assets when v2 has not been
+# packaged yet; v2 packaging writes its own copies on top.
+for asset in favicon.ico apple-touch-icon.png; do
+  if [[ -f "$V1_SITE_DIR/$asset" && ! -f "$SITE_DIR/$asset" ]]; then
+    cp "$V1_SITE_DIR/$asset" "$SITE_DIR/$asset"
+  fi
+done
 
 sha256_file() {
   if command -v shasum >/dev/null 2>&1; then
@@ -66,11 +74,12 @@ sha256_file() {
 }
 
 RAW_SHA256="$(sha256_file "$RAW_HTML")"
-SHIPPED_SHA256="$(sha256_file "$SITE_DIR/index.html")"
+SHIPPED_SHA256="$(sha256_file "$V1_SITE_DIR/index.html")"
 
 echo "==> Build complete"
-echo "    Tag:            $TAG"
-echo "    Commit:         $COMMIT_SHA"
-echo "    Node:           $NODE_VER (npm $NPM_VER)"
-echo "    Raw SHA-256:    $RAW_SHA256"
+echo "    Tag:             $TAG"
+echo "    Commit:          $COMMIT_SHA"
+echo "    Output:          $V1_SITE_DIR/index.html"
+echo "    Node:            $NODE_VER (npm $NPM_VER)"
+echo "    Raw SHA-256:     $RAW_SHA256"
 echo "    Shipped SHA-256: $SHIPPED_SHA256"

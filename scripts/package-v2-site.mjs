@@ -5,15 +5,19 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { brandDemo } from './brand-demo.mjs';
 
+// v2 GA is served from the origin root; 1.x is archived under /v1/.
 const ROUTING_CONTEXT_PLACEHOLDER = '__CPAMP_ROUTING_CONTEXT__';
+// Product routing authority requires a non-root canonical prefix
+// (validAccessPrefix rejects '/'), so the demo keeps the '/v2' control base
+// internally even though the static site now serves the v2 console at '/'.
 const ROUTING_CONTEXT_JSON = JSON.stringify({
   state: 'verified_effective',
   verifiedEffectiveControlBasePath: '/v2',
   revision: 1,
 });
-const V2_BASE_PATH = '/v2';
 const REQUIRED_RUNTIME_FILES = ['demo-boot.js', 'mockServiceWorker.js'];
 const ICON_FILES = ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png'];
+const REQUIRED_OUT_ICONS = ['favicon.ico', 'apple-touch-icon.png'];
 
 function usage(exitCode = 1) {
   const msg = [
@@ -85,7 +89,7 @@ function extractEntryModuleScript(html) {
       continue;
     }
     const srcMatch = attrs.match(
-      /\bsrc\s*=\s*(?:"(\/v2\/assets\/[^"]+\.js)"|'(\/v2\/assets\/[^']+\.js)')/i
+      /\bsrc\s*=\s*(?:"(\/assets\/[^"]+\.js)"|'(\/assets\/[^']+\.js)')/i
     );
     if (!srcMatch) {
       continue;
@@ -99,14 +103,14 @@ function extractEntryModuleScript(html) {
   }
 
   if (matches.length === 0) {
-    fail('No entry <script type="module" ... src="/v2/assets/*.js"></script> tag found in index.html');
+    fail('No entry <script type="module" ... src="/assets/*.js"></script> tag found in index.html');
   }
 
   if (matches.length === 1) {
     return matches[0];
   }
 
-  const indexMatches = matches.filter((item) => /^\/v2\/assets\/index-[^/]+\.js$/.test(item.src));
+  const indexMatches = matches.filter((item) => /^\/assets\/index-[^/]+\.js$/.test(item.src));
   if (indexMatches.length === 1) {
     return indexMatches[0];
   }
@@ -219,7 +223,7 @@ function main() {
   const commit = values.commit || 'unknown';
 
   if (outDir === path.parse(outDir).root) {
-    fail(`Refusing to clean filesystem root as --out-dir: ${outDir}`);
+    fail(`Refusing to package into filesystem root as --out-dir: ${outDir}`);
   }
 
   // Validate required inputs before modifying outDir.
@@ -239,7 +243,8 @@ function main() {
     }
   }
 
-  // Resolve icon sources before transforming HTML.
+  // Resolve icon sources before transforming HTML. Only icons that are actually
+  // copied to the site root take part in root-relative link rewriting.
   const iconSources = new Map();
   for (const icon of ICON_FILES) {
     const primary = path.join(fullwebDir, icon);
@@ -252,6 +257,11 @@ function main() {
       }
     }
   }
+  for (const requiredIcon of REQUIRED_OUT_ICONS) {
+    if (!iconSources.has(requiredIcon)) {
+      fail(`Missing required icon ${requiredIcon} (checked ${fullwebDir} and fallback icons dir)`);
+    }
+  }
 
   // Read and transform index.html (fail closed before touching outDir).
   const rawHtml = fs.readFileSync(rawIndexPath, 'utf8');
@@ -259,7 +269,7 @@ function main() {
   if (!rawHtml.includes(ROUTING_CONTEXT_PLACEHOLDER)) {
     fail(`Placeholder ${ROUTING_CONTEXT_PLACEHOLDER} not found in ${rawIndexPath}`);
   }
-  if (rawHtml.includes('id="cpamp-demo-manifest"') || rawHtml.includes(`src="${V2_BASE_PATH}/demo-boot.js"`)) {
+  if (rawHtml.includes('id="cpamp-demo-manifest"') || rawHtml.includes('src="/demo-boot.js"')) {
     fail(`Input HTML already appears packaged for v2 demo: ${rawIndexPath}`);
   }
 
@@ -270,28 +280,21 @@ function main() {
   // Replace bootstrap wizard title with clean v2 Demo title.
   html = html.replace(
     /<title>[^<]*<\/title>/i,
-    '<title>CPAMP — v2 Release Candidate Live Demo</title>'
+    '<title>CPAMP — v2 Live Demo</title>'
   );
-  // Rewrite relative ./assets/ references (single or double quotes) to /v2/assets/.
-  html = html.replace(/(["'])\.\/assets\//g, `$1${V2_BASE_PATH}/assets/`);
+  // Root deployment: Vite's relative ./assets/ references resolve against `/`.
+  html = html.replace(/(["'])\.\/assets\//g, '$1/assets/');
 
-  // Rewrite relative ./favicon.ico, ./favicon.svg, and ./apple-touch-icon.png (with optional query) to /v2/...
+  // Rewrite relative ./favicon.ico, ./favicon.svg, and ./apple-touch-icon.png (with optional query) to root-relative.
   html = html.replace(
     /(["'])\.\/(favicon\.ico|favicon\.svg|apple-touch-icon\.png)(\?[^"']*)?\1/g,
-    (_, quote, file, query = '') => `${quote}${V2_BASE_PATH}/${file}${query}${quote}`
+    (_, quote, file, query = '') => `${quote}/${file}${query}${quote}`
   );
 
-  // If icons are copied into outDir, also bind root-relative icon links (with optional query) to /v2/...
-  for (const icon of iconSources.keys()) {
-    const escapedIcon = icon.replace(/\./g, '\\.');
-    html = html.replace(
-      new RegExp(`(\\bhref\\s*=\\s*)(["'])\\/${escapedIcon}(\\?[^"']*)?\\2`, 'gi'),
-      (_, prefix, quote, query = '') => `${prefix}${quote}${V2_BASE_PATH}/${icon}${query}${quote}`
-    );
-  }
+  // Root-relative icon links already point at the root and need no prefix.
 
   const entryScript = extractEntryModuleScript(html);
-  const entryRelativePath = entryScript.src.slice(`${V2_BASE_PATH}/`.length);
+  const entryRelativePath = entryScript.src.slice('/'.length);
   const entrySourcePath = path.join(fullwebDir, entryRelativePath);
   if (!isFile(entrySourcePath)) {
     fail(`Entry module referenced by index.html does not exist: ${entrySourcePath}`);
@@ -308,7 +311,7 @@ function main() {
   };
   const injection = [
     `    <script id="cpamp-demo-manifest" type="application/json">${escapeJsonForScript(manifest)}</script>`,
-    `    <script type="module" src="${V2_BASE_PATH}/demo-boot.js"></script>`,
+    `    <script type="module" src="/demo-boot.js"></script>`,
     '',
   ].join('\n');
 
@@ -334,18 +337,25 @@ function main() {
   if (!html.includes(ROUTING_CONTEXT_JSON)) {
     fail('Routing context JSON missing from transformed index.html');
   }
-  if (!html.includes('id="cpamp-demo-manifest"') || !html.includes(`src="${V2_BASE_PATH}/demo-boot.js"`)) {
+  if (!html.includes('id="cpamp-demo-manifest"') || !html.includes('src="/demo-boot.js"')) {
     fail('Demo manifest or demo-boot.js script missing from transformed index.html');
   }
   if (!ROBOTS_PATTERN.test(html) || !html.includes('content="noindex, nofollow, noarchive, nosnippet"')) {
     fail('Robots noindex meta tag missing from transformed index.html');
   }
+  if (/src="\/v2\//.test(html) || /href="\/v2\//.test(html)) {
+    fail('Stale /v2/ asset reference present in transformed index.html');
+  }
 
-  // Clean and populate output directory.
-  fs.rmSync(outDir, { recursive: true, force: true });
+  // Populate the output directory. The site root is shared with preserved
+  // legacy entries (/v1/, the /v2 redirect, 404.html, v0/ plugin sandboxes),
+  // so each generated file is replaced in place without touching them.
   fs.mkdirSync(outDir, { recursive: true });
 
+  // Remove previously generated v2 assets before copying the fresh set so
+  // content-hashed chunks from earlier builds do not accumulate.
   const outAssetsDir = path.join(outDir, 'assets');
+  fs.rmSync(outAssetsDir, { recursive: true, force: true });
   fs.cpSync(fullwebAssetsDir, outAssetsDir, { recursive: true, preserveTimestamps: true });
   for (const relativePath of fs.readdirSync(outAssetsDir, { recursive: true })) {
     if (!relativePath.endsWith('.js')) continue;
@@ -366,12 +376,12 @@ function main() {
   const outIndexPath = path.join(outDir, 'index.html');
   fs.writeFileSync(outIndexPath, html, 'utf8');
 
-  // Emit static sandbox demo page at <site>/v0/resource/plugins/demo-quota-guard/dashboard.html
-  // because PluginResourcePage resolves iframe src at origin root (/v0/resource/plugins/...),
-  // which lies outside the /v2/ Service Worker scope on static GitHub Pages.
-  if (path.basename(outDir) === 'v2') {
+  // Emit static sandbox demo pages at <site>/v0/resource/plugins/... because
+  // PluginResourcePage resolves iframe src at origin root, and the sandbox
+  // pages must be served as static files rather than through the SW.
+  {
     const pluginDemoDir = path.join(
-      path.dirname(outDir),
+      outDir,
       'v0',
       'resource',
       'plugins',
@@ -386,7 +396,7 @@ function main() {
         '<head>',
         '  <meta charset="utf-8" />',
         '  <meta name="robots" content="noindex, nofollow" />',
-        '  <title>Quota Guard Sandbox Demo</title>',
+        '  <title>Quota Guard Plugin Demo</title>',
         '  <style>',
         '    :root { color-scheme: light dark; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }',
         '    body { margin: 0; padding: 20px; background: transparent; color: #0f172a; }',
@@ -401,9 +411,9 @@ function main() {
         '</head>',
         '<body>',
         '  <div class="card">',
-        '    <span class="badge">Opaque-Origin CSP Sandbox Active</span>',
+        '    <span class="badge">Plugin Host Bridge v1 Active</span>',
         '    <h2>Quota Guard &amp; Budget Alert (v1.4.2)</h2>',
-        '    <p>This plugin UI runs inside CPAMP v2 isolated single-origin iframe sandbox (<code>allow-scripts allow-forms</code>, zero admin session access).</p>',
+        '    <p>This plugin UI runs under CPAMP v2 same-origin plugin hosting, with API calls mediated through <code>Plugin Host Bridge v1</code> (no host credentials exposed to the plugin frame).</p>',
         '    <table>',
         '      <thead><tr><th>Credential</th><th>5h Window</th><th>7d Window</th><th>Guard State</th></tr></thead>',
         '      <tbody>',
@@ -421,7 +431,7 @@ function main() {
     );
 
     const acmePluginDir = path.join(
-      path.dirname(outDir),
+      outDir,
       'v0',
       'resource',
       'plugins',

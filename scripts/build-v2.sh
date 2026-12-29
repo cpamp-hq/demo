@@ -13,7 +13,7 @@ Options:
 
 Examples:
   $0 main
-  $0 v2.0.0-rc.2 /path/to/cpamp
+  $0 v2.0.0 /path/to/cpamp
   $0 --reuse-fullweb-dist /path/to/cpamp/apps/web/dist/fullweb HEAD
 EOF
 }
@@ -163,12 +163,12 @@ echo "==> Building v2-runtime ($RUNTIME_DIR)"
   npm run build
 )
 
-echo "==> Packaging site/v2"
+echo "==> Packaging site/ (v2 GA root)"
 SUMMARY_JSON="$(
   node "$SCRIPT_DIR/package-v2-site.mjs" \
     --fullweb-dir "$FULLWEB_DIR" \
     --runtime-dir "$RUNTIME_DIR/dist" \
-    --out-dir "$SITE_DIR/v2" \
+    --out-dir "$SITE_DIR" \
     --ref "$GIT_REF" \
     --commit "$COMMIT_SHA" \
     --fallback-icons-dir "$SITE_DIR"
